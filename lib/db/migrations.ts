@@ -11,7 +11,7 @@
  * replacing the web driver) must not mean rewriting migrations.
  */
 
-import type { Driver, DriverSession } from '@/lib/db/driver'
+import type { Driver, DriverHandle } from '@/lib/db/driver'
 
 export type Migration = {
   /** Positive integer, unique, ascending across the list. Never reused. */
@@ -19,7 +19,7 @@ export type Migration = {
   /** Short human name, recorded alongside the version for debugging. */
   name: string
   /** Applies the change. Runs inside the batch transaction — never commits. */
-  up(tx: DriverSession): Promise<void>
+  up(tx: DriverHandle): Promise<void>
 }
 
 export type MigrateResult = {
@@ -72,6 +72,7 @@ export const MIGRATIONS: Migration[] = [
 // Runner
 // ---------------------------------------------------------------------------
 
+/** Created inside the batch transaction, so it rolls back with a failed batch. */
 const BOOKKEEPING_TABLE = `
   CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY NOT NULL,
@@ -106,9 +107,6 @@ export async function migrate(
 ): Promise<MigrateResult> {
   assertValidList(migrations)
 
-  // The only write outside the transaction, and idempotent.
-  await driver.script(BOOKKEEPING_TABLE)
-
   const from = await schemaVersion(driver)
   const latest = migrations.length
     ? migrations[migrations.length - 1].version
@@ -127,9 +125,12 @@ export async function migrate(
 
   const appliedAt = Date.now()
 
-  // One transaction for the whole batch: a failure part-way through rolls the
-  // store back to `from`, never to somewhere in between.
+  // One transaction for the whole batch — including creating the bookkeeping
+  // table. A failure part-way through rolls the store back to `from`, and a
+  // failure on a fresh install leaves it with nothing at all, not even the
+  // bookkeeping.
   const applied = await driver.transaction(async tx => {
+    await tx.script(BOOKKEEPING_TABLE)
     const done: number[] = []
     for (const migration of pending) {
       try {

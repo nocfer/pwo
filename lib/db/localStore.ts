@@ -11,7 +11,7 @@ import { MIGRATIONS, migrate, type Migration } from '@/lib/db/migrations'
 import { createRepositories, type Repositories } from '@/lib/repositories'
 
 export type LocalStore = {
-  /** The engine underneath. For diagnostics and for later tickets' internals. */
+  /** The engine underneath — for diagnostics, not for features. */
   driver: Driver
   /** The only contract features are allowed to use. */
   repositories: Repositories

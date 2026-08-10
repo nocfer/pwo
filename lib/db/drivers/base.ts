@@ -9,7 +9,7 @@
 
 import type {
   Driver,
-  DriverSession,
+  DriverHandle,
   ExecResult,
   Row,
   SqlValue
@@ -27,7 +27,8 @@ export type DriverOps = {
 export function createDriver(name: string, ops: DriverOps): Driver {
   const lock = createMutex()
 
-  const unlocked: DriverSession = {
+  /** The ops as a handle, with the contract's defaults but no serialisation. */
+  const unlocked: DriverHandle = {
     query: <T extends Row = Row>(
       sql: string,
       params: readonly SqlValue[] = []
@@ -37,26 +38,29 @@ export function createDriver(name: string, ops: DriverOps): Driver {
   }
 
   /**
-   * A transaction handle that stops working once the transaction settles, so a
-   * statement leaked out of the body (a dangling promise, a stored reference)
-   * fails loudly instead of running outside any transaction.
+   * `unlocked` behind a switch that can be flipped off. A transaction revokes
+   * its handle when it settles, so a statement leaked out of the body (a
+   * dangling promise, a stored reference) fails loudly instead of running
+   * outside any transaction.
    */
-  function scopedSession(): { tx: DriverSession; revoke: () => void } {
+  function revocable(): { tx: DriverHandle; revoke: () => void } {
     let live = true
     const guard = () => {
-      if (!live)
+      if (!live) {
         throw new Error('Transaction handle used after the transaction ended')
+      }
     }
+
     return {
       tx: {
         query: <T extends Row = Row>(
           sql: string,
-          params: readonly SqlValue[] = []
+          params?: readonly SqlValue[]
         ) => {
           guard()
           return unlocked.query<T>(sql, params)
         },
-        exec: (sql, params = []) => {
+        exec: (sql, params) => {
           guard()
           return unlocked.exec(sql, params)
         },
@@ -74,18 +78,16 @@ export function createDriver(name: string, ops: DriverOps): Driver {
   return {
     name,
 
-    query: <T extends Row = Row>(
-      sql: string,
-      params: readonly SqlValue[] = []
-    ) => lock(() => unlocked.query<T>(sql, params)),
+    query: <T extends Row = Row>(sql: string, params?: readonly SqlValue[]) =>
+      lock(() => unlocked.query<T>(sql, params)),
 
-    exec: (sql, params = []) => lock(() => unlocked.exec(sql, params)),
+    exec: (sql, params) => lock(() => unlocked.exec(sql, params)),
 
     script: sql => lock(() => unlocked.script(sql)),
 
-    transaction<T>(fn: (tx: DriverSession) => Promise<T>): Promise<T> {
+    transaction<T>(fn: (tx: DriverHandle) => Promise<T>): Promise<T> {
       return lock(async () => {
-        const { tx, revoke } = scopedSession()
+        const { tx, revoke } = revocable()
         await unlocked.script('BEGIN IMMEDIATE')
         try {
           const result = await fn(tx)

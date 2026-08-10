@@ -4,16 +4,15 @@
  * Backed by Node's built-in `node:sqlite`, so the data layer can be tested
  * against the same SQL the device runs without an emulator or a browser (see
  * docs/adr/0004). Test-only by construction: `node:sqlite` does not exist in a
- * React Native or browser runtime, which is why nothing in `lib/db/index.ts`
- * re-exports this module.
+ * React Native or browser runtime, so app code must never reach this module —
+ * which is what the `no-restricted-imports` rule in `eslint.config.js` enforces,
+ * and why `openLocalStore` reaches the device driver through a lazy import.
  */
 
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 
 import type { Driver, ExecResult, Row } from '@/lib/db/driver'
 import { createDriver, type DriverOps } from '@/lib/db/drivers/base'
-
-type SqliteParam = string | number | null | Uint8Array
 
 /**
  * `node:sqlite` returns rows with a null prototype, which compares oddly
@@ -30,12 +29,12 @@ export function createMemoryDriver(): Driver {
   const ops: DriverOps = {
     async query(sql, params) {
       const statement = db.prepare(sql)
-      return statement.all(...(params as SqliteParam[])).map(toRow)
+      return statement.all(...(params as SQLInputValue[])).map(toRow)
     },
 
     async exec(sql, params): Promise<ExecResult> {
       const statement = db.prepare(sql)
-      const result = statement.run(...(params as SqliteParam[]))
+      const result = statement.run(...(params as SQLInputValue[]))
       return {
         rowsAffected: Number(result.changes),
         lastInsertRowId: Number(result.lastInsertRowid)

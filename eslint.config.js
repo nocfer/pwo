@@ -9,8 +9,12 @@ module.exports = defineConfig([
     // Repositories are the only app-facing data contract: features must not
     // reach past them to a Driver, a migration, or the composition root.
     // See docs/adr/0004-sqlite-on-every-platform-including-web.md.
-    files: ['app/**', 'components/**', 'hooks/**', 'context/**'],
-    ignores: ['context/RepositoryContext.tsx'],
+    files: ['app/**', 'components/**', 'hooks/**', 'context/**', 'lib/**'],
+    ignores: [
+      'context/RepositoryContext.tsx',
+      'lib/db/**',
+      'lib/repositories/**'
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

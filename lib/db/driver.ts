@@ -33,7 +33,7 @@ export type ExecResult = {
  * Not re-entrant: a transaction cannot open another transaction, which is why
  * `transaction` lives on Driver rather than here.
  */
-export interface DriverSession {
+export interface DriverHandle {
   /** Runs a single statement and returns its rows. */
   query<T extends Row = Row>(
     sql: string,
@@ -50,7 +50,7 @@ export interface DriverSession {
   script(sql: string): Promise<void>
 }
 
-export interface Driver extends DriverSession {
+export interface Driver extends DriverHandle {
   /** Identifies the engine in logs and test output, e.g. `expo-sqlite`. */
   readonly name: string
 
@@ -63,7 +63,7 @@ export interface Driver extends DriverSession {
    * reach the database only through `tx` — calling back into the Driver from
    * inside it waits on a lock the transaction itself is holding.
    */
-  transaction<T>(fn: (tx: DriverSession) => Promise<T>): Promise<T>
+  transaction<T>(fn: (tx: DriverHandle) => Promise<T>): Promise<T>
 
   close(): Promise<void>
 }

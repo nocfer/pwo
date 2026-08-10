@@ -73,6 +73,43 @@ type RepositoryProviderProps = {
   store?: LocalStore
 }
 
+/**
+ * The startup sequence: open the LocalStore, report the outcome, and close it
+ * again if we were unmounted before it finished. Written as a plain function —
+ * it is the whole of the provider's effect, and the only part with behaviour
+ * worth testing.
+ *
+ * @returns the cleanup to run on unmount.
+ */
+export function startLocalStore(
+  report: (state: LocalStoreState) => void,
+  open: () => Promise<LocalStore> = openLocalStore
+): () => void {
+  let cancelled = false
+  let opened: LocalStore | null = null
+
+  open()
+    .then(store => {
+      opened = store
+      if (cancelled) {
+        void store.close()
+        return
+      }
+      report(readyState(store))
+    })
+    .catch(error => {
+      // Nothing consumes the LocalStore yet, so a failure here must not take
+      // the app down — it is surfaced through state instead.
+      console.error('[LocalStore] failed to open', error)
+      if (!cancelled) report(errorState(error))
+    })
+
+  return () => {
+    cancelled = true
+    void opened?.close()
+  }
+}
+
 export function RepositoryProvider({
   children,
   store
@@ -86,30 +123,7 @@ export function RepositoryProvider({
       setState(readyState(store))
       return
     }
-
-    let cancelled = false
-    let opened: LocalStore | null = null
-
-    openLocalStore()
-      .then(localStore => {
-        opened = localStore
-        if (cancelled) {
-          void localStore.close()
-          return
-        }
-        setState(readyState(localStore))
-      })
-      .catch(error => {
-        // Nothing consumes the LocalStore yet, so a failure here must not take
-        // the app down — it is surfaced through state instead.
-        console.error('[LocalStore] failed to open', error)
-        if (!cancelled) setState(errorState(error))
-      })
-
-    return () => {
-      cancelled = true
-      void opened?.close()
-    }
+    return startLocalStore(setState)
   }, [store])
 
   return (
@@ -119,11 +133,13 @@ export function RepositoryProvider({
   )
 }
 
-/** LocalStore status, for screens that need to wait or show a failure. */
-export function useLocalStore(): LocalStoreState {
+/** LocalStore state, for screens that need to wait or show a failure. */
+export function useLocalStoreState(): LocalStoreState {
   const state = useContext(RepositoryContext)
   if (!state) {
-    throw new Error('useLocalStore must be used within a RepositoryProvider')
+    throw new Error(
+      'useLocalStoreState must be used within a RepositoryProvider'
+    )
   }
   return state
 }

@@ -50,6 +50,16 @@ const broken: Migration = {
   up: tx => tx.script('CREATE TABLE gadget (this is not sql);')
 }
 
+/** Every table SQLite holds, bookkeeping included. */
+async function tableNames(target: Driver): Promise<string[]> {
+  const rows = await target.query<{ name: string }>(
+    `SELECT name FROM sqlite_master
+     WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+     ORDER BY name`
+  )
+  return rows.map(row => row.name)
+}
+
 /** The schema as SQLite itself sees it, ignoring the migration bookkeeping. */
 async function schemaOf(target: Driver): Promise<unknown[]> {
   return target.query(
@@ -169,6 +179,9 @@ describe('migrate — failure', () => {
 
     expect(await schemaVersion(store)).toBe(0)
     expect(await schemaOf(store)).toEqual([])
+    // Not even the bookkeeping table — `schemaOf` filters that out, so ask
+    // SQLite directly. An untouched store means untouched.
+    expect(await tableNames(store)).toEqual([])
   })
 
   it('names the migration that failed and keeps the cause', async () => {
