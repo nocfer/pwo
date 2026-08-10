@@ -1,0 +1,134 @@
+/**
+ * Repository Context — the app's entry point to the data layer.
+ *
+ * Opens the LocalStore once at startup (migrations included) and hands the
+ * Repositories down the tree, the way AuthProvider and DataProvider hand down
+ * their own state. Features call `useRepositories()`; nothing outside `lib/db`
+ * ever sees a Driver or a SQL string.
+ *
+ * Tests pass a ready-made in-memory store via the `store` prop — see
+ * `__tests__/helpers/localStore.tsx`.
+ */
+
+import { openLocalStore, type LocalStore } from '@/lib/db/localStore'
+import type { Repositories } from '@/lib/repositories'
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode
+} from 'react'
+
+export type LocalStoreState =
+  | { status: 'opening'; repositories: null; error: null }
+  | { status: 'ready'; repositories: Repositories; error: null }
+  | { status: 'error'; repositories: null; error: Error }
+
+export const OPENING_STATE: LocalStoreState = {
+  status: 'opening',
+  repositories: null,
+  error: null
+}
+
+export function readyState(store: LocalStore): LocalStoreState {
+  return { status: 'ready', repositories: store.repositories, error: null }
+}
+
+export function errorState(cause: unknown): LocalStoreState {
+  return {
+    status: 'error',
+    repositories: null,
+    error: cause instanceof Error ? cause : new Error(String(cause))
+  }
+}
+
+const RepositoryContext = createContext<LocalStoreState | null>(null)
+
+/**
+ * The one place that turns LocalStore state into Repositories, so every caller
+ * fails the same way. Exported for tests; use `useRepositories` in components.
+ */
+export function readRepositories(state: LocalStoreState | null): Repositories {
+  if (!state) {
+    throw new Error('useRepositories must be used within a RepositoryProvider')
+  }
+  if (state.status === 'error') {
+    throw new Error('LocalStore failed to open', { cause: state.error })
+  }
+  if (state.status === 'opening') {
+    throw new Error(
+      'LocalStore is still opening — check useLocalStore().status before reading Repositories'
+    )
+  }
+  return state.repositories
+}
+
+type RepositoryProviderProps = {
+  children: ReactNode
+  /**
+   * An already-open LocalStore to use instead of opening one. When given, the
+   * provider does not own it and will not close it — whoever opened it does.
+   */
+  store?: LocalStore
+}
+
+export function RepositoryProvider({
+  children,
+  store
+}: RepositoryProviderProps) {
+  const [state, setState] = useState<LocalStoreState>(() =>
+    store ? readyState(store) : OPENING_STATE
+  )
+
+  useEffect(() => {
+    if (store) {
+      setState(readyState(store))
+      return
+    }
+
+    let cancelled = false
+    let opened: LocalStore | null = null
+
+    openLocalStore()
+      .then(localStore => {
+        opened = localStore
+        if (cancelled) {
+          void localStore.close()
+          return
+        }
+        setState(readyState(localStore))
+      })
+      .catch(error => {
+        // Nothing consumes the LocalStore yet, so a failure here must not take
+        // the app down — it is surfaced through state instead.
+        console.error('[LocalStore] failed to open', error)
+        if (!cancelled) setState(errorState(error))
+      })
+
+    return () => {
+      cancelled = true
+      void opened?.close()
+    }
+  }, [store])
+
+  return (
+    <RepositoryContext.Provider value={state}>
+      {children}
+    </RepositoryContext.Provider>
+  )
+}
+
+/** LocalStore status, for screens that need to wait or show a failure. */
+export function useLocalStore(): LocalStoreState {
+  const state = useContext(RepositoryContext)
+  if (!state) {
+    throw new Error('useLocalStore must be used within a RepositoryProvider')
+  }
+  return state
+}
+
+/** The Repositories. Throws unless the LocalStore is open. */
+export function useRepositories(): Repositories {
+  return readRepositories(useContext(RepositoryContext))
+}

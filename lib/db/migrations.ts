@@ -1,0 +1,173 @@
+/**
+ * Versioned schema migrations for the LocalStore.
+ *
+ * The LocalStore holds the only copy of a detached user's data (ADR-0001), so
+ * schema change has to be safe from the first release: every migration is
+ * numbered, applied once, recorded, and — crucially — the whole pending batch
+ * runs in a single transaction. A failure leaves the store exactly as it was
+ * rather than half-migrated.
+ *
+ * Driver-agnostic on purpose: replacing the engine (ADR-0004 anticipates
+ * replacing the web driver) must not mean rewriting migrations.
+ */
+
+import type { Driver, DriverSession } from '@/lib/db/driver'
+
+export type Migration = {
+  /** Positive integer, unique, ascending across the list. Never reused. */
+  version: number
+  /** Short human name, recorded alongside the version for debugging. */
+  name: string
+  /** Applies the change. Runs inside the batch transaction — never commits. */
+  up(tx: DriverSession): Promise<void>
+}
+
+export type MigrateResult = {
+  /** Schema version before this run. 0 for a fresh install. */
+  from: number
+  /** Schema version after this run. */
+  to: number
+  /** Versions applied by this run, in the order they were applied. */
+  applied: number[]
+}
+
+export class MigrationError extends Error {
+  /** The migration that failed, or `null` when the list itself was rejected. */
+  readonly version: number | null
+
+  constructor(
+    message: string,
+    options: { version?: number | null; cause?: unknown } = {}
+  ) {
+    super(message, { cause: options.cause })
+    this.name = 'MigrationError'
+    this.version = options.version ?? null
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The migration list
+// ---------------------------------------------------------------------------
+
+/**
+ * Append only. Never edit an applied migration — installs in the wild have
+ * already run it, so a change to it would only affect fresh installs and the
+ * two would silently diverge.
+ */
+export const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    name: 'meta',
+    up: tx =>
+      tx.script(
+        `CREATE TABLE meta (
+           key TEXT PRIMARY KEY NOT NULL,
+           value TEXT NOT NULL
+         );`
+      )
+  }
+]
+
+// ---------------------------------------------------------------------------
+// Runner
+// ---------------------------------------------------------------------------
+
+const BOOKKEEPING_TABLE = `
+  CREATE TABLE IF NOT EXISTS schema_migrations (
+    version INTEGER PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    applied_at INTEGER NOT NULL
+  );
+`
+
+/** The highest applied version, or 0 if the store has never been migrated. */
+export async function schemaVersion(driver: Driver): Promise<number> {
+  const [table] = await driver.query(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'"
+  )
+  if (!table) return 0
+
+  const [row] = await driver.query<{ version: number | null }>(
+    'SELECT MAX(version) AS version FROM schema_migrations'
+  )
+  return row?.version ?? 0
+}
+
+/**
+ * Brings `driver` up to the newest version in `migrations`, applying only what
+ * is missing. Idempotent: safe to call on every startup.
+ *
+ * @throws MigrationError if the list is malformed, the store is newer than the
+ * list (a downgrade), or a migration fails — in which case nothing was applied.
+ */
+export async function migrate(
+  driver: Driver,
+  migrations: readonly Migration[] = MIGRATIONS
+): Promise<MigrateResult> {
+  assertValidList(migrations)
+
+  // The only write outside the transaction, and idempotent.
+  await driver.script(BOOKKEEPING_TABLE)
+
+  const from = await schemaVersion(driver)
+  const latest = migrations.length
+    ? migrations[migrations.length - 1].version
+    : 0
+
+  if (from > latest) {
+    throw new MigrationError(
+      `LocalStore is at schema version ${from} but this build only knows up to ${latest}. ` +
+        'It was written by a newer version of the app.',
+      { version: from }
+    )
+  }
+
+  const pending = migrations.filter(migration => migration.version > from)
+  if (pending.length === 0) return { from, to: from, applied: [] }
+
+  const appliedAt = Date.now()
+
+  // One transaction for the whole batch: a failure part-way through rolls the
+  // store back to `from`, never to somewhere in between.
+  const applied = await driver.transaction(async tx => {
+    const done: number[] = []
+    for (const migration of pending) {
+      try {
+        await migration.up(tx)
+        await tx.exec(
+          'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+          [migration.version, migration.name, appliedAt]
+        )
+      } catch (cause) {
+        throw new MigrationError(
+          `Migration ${migration.version} (${migration.name}) failed; ` +
+            `LocalStore left at version ${from}.`,
+          { version: migration.version, cause }
+        )
+      }
+      done.push(migration.version)
+    }
+    return done
+  })
+
+  return { from, to: applied[applied.length - 1], applied }
+}
+
+function assertValidList(migrations: readonly Migration[]): void {
+  let previous = 0
+  for (const migration of migrations) {
+    const { version, name } = migration
+    if (!Number.isInteger(version) || version < 1) {
+      throw new MigrationError(
+        `Migration "${name}" has version ${version}; versions must be positive integers.`
+      )
+    }
+    if (version <= previous) {
+      throw new MigrationError(
+        `Migration "${name}" has version ${version}, which does not follow ${previous}; ` +
+          'versions must be unique and ascending.'
+      )
+    }
+    previous = version
+  }
+}

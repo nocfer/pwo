@@ -2,6 +2,7 @@ import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { OfflineBanner } from '@/components/common/OfflineBanner'
 import { AuthProvider } from '@/context/AuthContext'
 import { DataProvider } from '@/context/DataContext'
+import { RepositoryProvider } from '@/context/RepositoryContext'
 import { theme } from '@/theme/theme'
 import {
   DMSans_400Regular,
@@ -76,14 +77,21 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <AuthProvider>
-        <DataProvider>
-          <OfflineBanner />
-          <RootLayoutNav />
-          <StatusBar style="light" />
-          <Toast />
-        </DataProvider>
-      </AuthProvider>
+      {/*
+        Outermost data provider: it opens the LocalStore and runs migrations at
+        startup. Nothing consumes it yet, so it never blocks rendering — see
+        docs/adr/0001.
+      */}
+      <RepositoryProvider>
+        <AuthProvider>
+          <DataProvider>
+            <OfflineBanner />
+            <RootLayoutNav />
+            <StatusBar style="light" />
+            <Toast />
+          </DataProvider>
+        </AuthProvider>
+      </RepositoryProvider>
     </GestureHandlerRootView>
   )
 }

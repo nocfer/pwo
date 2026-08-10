@@ -52,6 +52,7 @@
       ],
       "expo-font",
       "expo-audio",
+      "expo-sqlite",
       "@bacons/apple-targets"
     ],
     "experiments": {
