@@ -5,7 +5,7 @@
  * they outlive edits and deletes of either.
  */
 
-import type { Driver } from '@/lib/db/driver'
+import type { Driver, DriverHandle } from '@/lib/db/driver'
 import { createChangeSignal } from '@/lib/repositories/changes'
 import type { Log, LogSet } from '@/types'
 
@@ -50,6 +50,35 @@ function toLog(row: LogRow, sets: LogSet[]): Log {
   }
 }
 
+/** Inserts `log` and its Sets unless its id is stored; true if it was new. */
+export async function insertLog(tx: DriverHandle, log: Log): Promise<boolean> {
+  const { rowsAffected } = await tx.exec(
+    `INSERT INTO logs (id, program_id, program_name, started_at, completed_at)
+     VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+    [log.id, log.programId, log.programName, log.startedAt, log.completedAt]
+  )
+  if (!rowsAffected) return false
+  for (const [position, set] of log.sets.entries()) {
+    const hold = 'durationSeconds' in set
+    await tx.exec(
+      `INSERT INTO log_sets (log_id, position, exercise_id, exercise_name,
+         weight, reps, duration_seconds, completed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        log.id,
+        position,
+        set.exerciseId,
+        set.exerciseName,
+        hold ? null : set.weight,
+        hold ? null : set.reps,
+        hold ? set.durationSeconds : null,
+        set.completedAt
+      ]
+    )
+  }
+  return true
+}
+
 /** ISO datetimes; `from` inclusive, `to` exclusive, either open-ended. */
 export type LogRange = { from?: string; to?: string }
 
@@ -90,31 +119,7 @@ export function createLogsRepository(
     async append(log: Log): Promise<void> {
       const inserted = await driver.transaction(async tx => {
         if (!log.sets.length) throw new Error('A Log needs at least one Set')
-        const { rowsAffected } = await tx.exec(
-          `INSERT INTO logs (id, program_id, program_name, started_at, completed_at)
-           VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
-          [log.id, log.programId, log.programName, log.startedAt, log.completedAt]
-        )
-        if (!rowsAffected) return false
-        for (const [position, set] of log.sets.entries()) {
-          const hold = 'durationSeconds' in set
-          await tx.exec(
-            `INSERT INTO log_sets (log_id, position, exercise_id, exercise_name,
-               weight, reps, duration_seconds, completed_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              log.id,
-              position,
-              set.exerciseId,
-              set.exerciseName,
-              hold ? null : set.weight,
-              hold ? null : set.reps,
-              hold ? set.durationSeconds : null,
-              set.completedAt
-            ]
-          )
-        }
-        return true
+        return insertLog(tx, log)
       })
       if (inserted) changes.notify()
     }

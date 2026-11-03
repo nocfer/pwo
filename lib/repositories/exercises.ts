@@ -33,6 +33,18 @@ function toExercise(row: ExerciseRow): Exercise {
   }
 }
 
+export async function insertExercise(
+  tx: DriverHandle,
+  e: Omit<Exercise, 'source'>
+): Promise<ExerciseRow> {
+  const [row] = await tx.query<ExerciseRow>(
+    `INSERT INTO exercises (id, name, category, icon, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+    [e.id, e.name, e.category ?? null, e.icon ?? null, e.createdAt, e.updatedAt]
+  )
+  return row
+}
+
 /** Throws unless `input` may be stored under `id` (absent for a new Exercise). */
 async function assertStorable(
   tx: DriverHandle,
@@ -84,19 +96,12 @@ export function createExercisesRepository(
       const now = new Date().toISOString()
       const row = await driver.transaction(async tx => {
         await assertStorable(tx, input, null)
-        const [inserted] = await tx.query<ExerciseRow>(
-          `INSERT INTO exercises (id, name, category, icon, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
-          [
-            uuid.v4(),
-            input.name,
-            input.category ?? null,
-            input.icon ?? null,
-            now,
-            now
-          ]
-        )
-        return inserted
+        return insertExercise(tx, {
+          ...input,
+          id: uuid.v4(),
+          createdAt: now,
+          updatedAt: now
+        })
       })
       changes.notify()
       return toExercise(row)

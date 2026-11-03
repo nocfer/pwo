@@ -14,8 +14,11 @@
 
 import type { Driver } from '@/lib/db/driver'
 import type { ChangeSignal } from '@/lib/repositories/changes'
-import type { ExercisesRepository } from '@/lib/repositories/exercises'
-import type { LogsRepository } from '@/lib/repositories/logs'
+import {
+  insertExercise,
+  type ExercisesRepository
+} from '@/lib/repositories/exercises'
+import { insertLog, type LogsRepository } from '@/lib/repositories/logs'
 import {
   insertBlocks,
   programValues,
@@ -225,18 +228,7 @@ export function createBackupRepository(
           const namesake = await namesakeOf(e)
           survivor.set(e.id, namesake ?? e.id)
           if (namesake) continue
-          await tx.exec(
-            `INSERT INTO exercises (id, name, category, icon, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?)`,
-            [
-              e.id,
-              e.name,
-              e.category ?? null,
-              e.icon ?? null,
-              e.createdAt,
-              e.updatedAt
-            ]
-          )
+          await insertExercise(tx, e)
           counts.exercises++
         }
 
@@ -276,37 +268,11 @@ export function createBackupRepository(
         }
 
         for (const log of backup.logs) {
-          const { rowsAffected } = await tx.exec(
-            `INSERT INTO logs (id, program_id, program_name, started_at, completed_at)
-             VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
-            [
-              log.id,
-              log.programId,
-              log.programName,
-              log.startedAt,
-              log.completedAt
-            ]
-          )
-          if (!rowsAffected) continue
-          for (const [position, set] of log.sets.entries()) {
-            const hold = 'durationSeconds' in set
-            await tx.exec(
-              `INSERT INTO log_sets (log_id, position, exercise_id, exercise_name,
-                 weight, reps, duration_seconds, completed_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-              [
-                log.id,
-                position,
-                survivor.get(set.exerciseId) ?? set.exerciseId,
-                set.exerciseName,
-                hold ? null : set.weight,
-                hold ? null : set.reps,
-                hold ? set.durationSeconds : null,
-                set.completedAt
-              ]
-            )
-          }
-          counts.logs++
+          const sets = log.sets.map(set => ({
+            ...set,
+            exerciseId: survivor.get(set.exerciseId) ?? set.exerciseId
+          }))
+          if (await insertLog(tx, { ...log, sets })) counts.logs++
         }
         return counts
       })
