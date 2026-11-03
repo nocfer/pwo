@@ -2,7 +2,7 @@ const colors = {
   // Core surfaces — dark-first "electric" palette (aligned to redesign spec)
   background: '#0A0B0E',
   surface: '#14161B',
-  surfaceElevated: '#1C1D24', // ≈ #1c1e25 — also the neutral built-in badge fill
+  surfaceElevated: '#1C1D24', // ≈ #1c1e25
   inset: '#0E0F13', // recessed input / segmented-control bg
   text: '#F2F3F5',
   textInverse: '#0A0B0E',

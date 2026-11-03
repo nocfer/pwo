@@ -1,13 +1,5 @@
 import { vi } from 'vitest'
 
-// Mock expo-file-system
-vi.mock('expo-file-system/legacy', () => ({
-  documentDirectory: 'file://mock/',
-  getInfoAsync: vi.fn(),
-  readAsStringAsync: vi.fn(),
-  writeAsStringAsync: vi.fn()
-}))
-
 // react-native is mocked via resolve alias in vitest.config.ts → __mocks__/react-native.ts
 
 // Mock @/lib/mmkv — the native react-native-mmkv module can't be parsed under
@@ -20,7 +12,6 @@ vi.mock('@/lib/mmkv', () => {
       getString: (k: string) => map.get(k) as string | undefined,
       getNumber: (k: string) => map.get(k) as number | undefined,
       set: (k: string, v: unknown) => map.set(k, v),
-      delete: (k: string) => map.delete(k),
       remove: (k: string) => map.delete(k),
       clearAll: () => map.clear()
     }

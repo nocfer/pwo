@@ -22,20 +22,20 @@ afterEach(async () => {
 
 describe('MetaRepository', () => {
   it('returns null for a key that was never set', async () => {
-    expect(await meta.get('owner-id')).toBeNull()
+    expect(await meta.get('display-name')).toBeNull()
   })
 
   it('round-trips a value', async () => {
-    await meta.set('owner-id', 'abc')
+    await meta.set('display-name', 'Ada')
 
-    expect(await meta.get('owner-id')).toBe('abc')
+    expect(await meta.get('display-name')).toBe('Ada')
   })
 
   it('overwrites an existing value', async () => {
-    await meta.set('sync-cursor', '1')
-    await meta.set('sync-cursor', '2')
+    await meta.set('display-name', '1')
+    await meta.set('display-name', '2')
 
-    expect(await meta.get('sync-cursor')).toBe('2')
+    expect(await meta.get('display-name')).toBe('2')
   })
 
   it('keeps keys independent', async () => {
