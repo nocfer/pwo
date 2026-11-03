@@ -1,4 +1,5 @@
 import { ConfirmationModal } from '@/components/common/ConfirmationModal'
+import { ErrorScreen } from '@/components/common/ErrorScreen'
 import { MaxWidthContainer } from '@/components/common/MaxWidthContainer'
 import { ExerciseAccordionItem } from '@/components/workout/ExerciseAccordionItem'
 import {
@@ -35,6 +36,7 @@ import {
 } from '@/hooks/workout'
 import { haptics } from '@/lib/haptics'
 import { buildInitialState } from '@/lib/buildInitialState'
+import { recordPendingSession } from '@/lib/completeSession'
 import { buildWorkoutRecap } from '@/lib/workoutRecap'
 import { formatHold } from '@/lib/utils/format'
 import { showToast } from '@/lib/toast'
@@ -44,6 +46,7 @@ import type { PersonalRecordType, Program } from '@/types'
 import type { ExerciseState } from '@/types/workout'
 import { isTimedSet } from '@/types/workout'
 import { usePreventRemove } from '@react-navigation/native'
+import { useLocalStoreState } from '@/context/RepositoryContext'
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -473,8 +476,8 @@ function WorkoutSessionContent() {
   )
 
   // Write the finished Session's Log once. Both natural completion and End
-  // workout land here; on failure the Session stays in MMKV and DataProvider
-  // retries it on the next launch.
+  // workout land here; on failure the Session stays in MMKV and is recorded
+  // on the next launch, or before the next Session starts.
   const recordedRef = useRef(false)
   useEffect(() => {
     if (!state.isCompleted || recordedRef.current) return
@@ -693,20 +696,30 @@ export default function ProgramSession() {
 
   const persisted = useMemo(readPersistedWorkout, [])
   const persistedState =
-    persisted?.programSlug === id && persisted.sessionIndex === index
+    persisted &&
+    !persisted.isCompleted &&
+    persisted.programSlug === id &&
+    persisted.sessionIndex === index
       ? persisted
       : null
 
-  // A finished Session whose Log never landed is about to be replaced in MMKV
-  // by this one, so record it now.
-  const { completeSession } = useDataActions()
+  // A finished Session whose Log never landed is still in MMKV. Record it
+  // before this one can replace it there; if that fails, don't start.
+  const localStore = useLocalStoreState()
+  const logs = localStore.repositories?.logs
+  const [pendingRecorded, setPendingRecorded] = useState<boolean | Error>(
+    !persisted?.isCompleted
+  )
   useEffect(() => {
-    if (!persisted?.isCompleted || persisted === persistedState) return
-    completeSession(persisted).catch(error =>
-      console.error('Failed to record an earlier finished Session:', error)
+    if (pendingRecorded !== false || !logs) return
+    recordPendingSession(logs).then(
+      () => setPendingRecorded(true),
+      (error: Error) => {
+        console.error('Failed to record an earlier finished Session:', error)
+        setPendingRecorded(error)
+      }
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the Session read on mount
-  }, [])
+  }, [logs, pendingRecorded])
 
   const { data: programs, loading: programsLoading } = usePrograms()
   const { loading: exercisesLoading } = useExercises()
@@ -738,8 +751,20 @@ export default function ProgramSession() {
   const initialState = persistedState ?? freshState
 
   if (
-    !persistedState &&
-    (programsLoading || exercisesLoading || prefillLoading)
+    pendingRecorded instanceof Error ||
+    (!pendingRecorded && localStore.error)
+  ) {
+    return (
+      <ErrorScreen
+        title="Couldn't save your last workout"
+        message="It's still on this device. Go back and try again."
+      />
+    )
+  }
+
+  if (
+    !pendingRecorded ||
+    (!persistedState && (programsLoading || exercisesLoading || prefillLoading))
   ) {
     return (
       <View style={styles.container}>
