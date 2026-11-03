@@ -69,7 +69,9 @@ export async function completeSession(
  * landed. Run before anything can replace it in MMKV; if this rejects, it is
  * still there.
  */
-export async function recordPendingSession(logs: LogsRepository): Promise<void> {
+export async function recordPendingSession(
+  logs: LogsRepository
+): Promise<void> {
   const pending = readPersistedWorkout()
   if (pending?.isCompleted) await completeSession(logs, pending)
 }

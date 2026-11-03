@@ -1,7 +1,4 @@
-import {
-  useLiveQuery,
-  type LocalStoreState
-} from '@/context/RepositoryContext'
+import { useLiveQuery, type LocalStoreState } from '@/context/RepositoryContext'
 import type { ExercisesRepository } from '@/lib/repositories/exercises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -11,6 +11,7 @@ import { LogActionBar } from '@/components/workout/LogActionBar'
 import { RestSheet } from '@/components/workout/RestSheet'
 import { WorkoutHeader } from '@/components/workout/WorkoutHeader'
 import { WorkoutRecap } from '@/components/workout/WorkoutRecap'
+import { useLocalStoreState } from '@/context/RepositoryContext'
 import {
   findNextPendingSet,
   WorkoutExecutionProvider
@@ -46,7 +47,6 @@ import type { PersonalRecordType, Program } from '@/types'
 import type { ExerciseState } from '@/types/workout'
 import { isTimedSet } from '@/types/workout'
 import { usePreventRemove } from '@react-navigation/native'
-import { useLocalStoreState } from '@/context/RepositoryContext'
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -707,19 +707,19 @@ export default function ProgramSession() {
   // before this one can replace it there; if that fails, don't start.
   const localStore = useLocalStoreState()
   const logs = localStore.repositories?.logs
-  const [pendingRecorded, setPendingRecorded] = useState<boolean | Error>(
-    !persisted?.isCompleted
+  const [pending, setPending] = useState<'recording' | 'recorded' | Error>(
+    persisted?.isCompleted ? 'recording' : 'recorded'
   )
   useEffect(() => {
-    if (pendingRecorded !== false || !logs) return
+    if (pending !== 'recording' || !logs) return
     recordPendingSession(logs).then(
-      () => setPendingRecorded(true),
+      () => setPending('recorded'),
       (error: Error) => {
-        console.error('Failed to record an earlier finished Session:', error)
-        setPendingRecorded(error)
+        console.error('[Logs] failed to record a finished Session', error)
+        setPending(error)
       }
     )
-  }, [logs, pendingRecorded])
+  }, [logs, pending])
 
   const { data: programs, loading: programsLoading } = usePrograms()
   const { loading: exercisesLoading } = useExercises()
@@ -751,8 +751,8 @@ export default function ProgramSession() {
   const initialState = persistedState ?? freshState
 
   if (
-    pendingRecorded instanceof Error ||
-    (!pendingRecorded && localStore.error)
+    pending instanceof Error ||
+    (pending === 'recording' && localStore.error)
   ) {
     return (
       <ErrorScreen
@@ -762,8 +762,17 @@ export default function ProgramSession() {
     )
   }
 
+  if (localStore.error && !persistedState) {
+    return (
+      <ErrorScreen
+        title="Couldn't start this session"
+        message="Your library couldn't be read on this device."
+      />
+    )
+  }
+
   if (
-    !pendingRecorded ||
+    pending === 'recording' ||
     (!persistedState && (programsLoading || exercisesLoading || prefillLoading))
   ) {
     return (

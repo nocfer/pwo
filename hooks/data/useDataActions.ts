@@ -22,25 +22,34 @@ export function useDataActions() {
     const repositories = () => readRepositories(localStore)
     return {
       /** Writes a finished Session's Log, then clears it from MMKV. */
-      completeSession: (session: WorkoutState) =>
+      completeSession: async (session: WorkoutState) =>
         completeSession(repositories().logs, session),
-      upsertExercise: ({ id, ...input }: ExerciseInput & { id?: string }) =>
+      upsertExercise: async ({
+        id,
+        ...input
+      }: ExerciseInput & { id?: string }) =>
         id
           ? repositories().exercises.update(id, input)
           : repositories().exercises.create(input),
-      deleteExercise: (id: string) => repositories().exercises.remove([id]),
-      deleteExercises: (ids: string[]) => repositories().exercises.remove(ids),
+      deleteExercise: async (id: string) =>
+        repositories().exercises.remove([id]),
+      deleteExercises: async (ids: string[]) =>
+        repositories().exercises.remove(ids),
       /** Why deleting these Exercises would be refused, or null. */
-      exerciseRemovalRefusal: (ids: string[]) =>
+      exerciseRemovalRefusal: async (ids: string[]) =>
         repositories().exercises.removalRefusal(ids),
-      upsertProgram: ({ id, ...input }: ProgramInput & { id?: string }) =>
+      upsertProgram: async ({
+        id,
+        ...input
+      }: ProgramInput & { id?: string }) =>
         id
           ? repositories().programs.update(id, input)
           : repositories().programs.create(input),
-      importProgram: (shared: ShareableProgramData) =>
+      importProgram: async (shared: ShareableProgramData) =>
         importSharedProgram(repositories(), shared),
-      deleteProgram: (id: string) => repositories().programs.remove([id]),
-      deletePrograms: (ids: string[]) => repositories().programs.remove(ids)
+      deleteProgram: async (id: string) => repositories().programs.remove([id]),
+      deletePrograms: async (ids: string[]) =>
+        repositories().programs.remove(ids)
     }
   }, [localStore])
 }
