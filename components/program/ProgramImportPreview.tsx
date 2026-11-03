@@ -11,7 +11,7 @@ import {
   getFirstReps
 } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
-import type { ShareableProgramData } from '@/lib/utils/programShare'
+import type { ShareableProgramData } from '@/lib/repositories/programs'
 import { ProgramBlock } from '@/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMemo } from 'react'

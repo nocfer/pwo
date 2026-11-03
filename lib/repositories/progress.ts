@@ -9,7 +9,7 @@
  * over those rows, so day boundaries follow the device's local time.
  */
 
-import type { Driver } from '@/lib/db/driver'
+import { placeholders, type Driver } from '@/lib/db/driver'
 import type { LogsRepository } from '@/lib/repositories/logs'
 import { addDays, formatLocalDate, getWeekStart } from '@/lib/utils/date'
 import type { PersonalRecord, PersonalRecordType, WeeklyStats } from '@/types'
@@ -159,9 +159,6 @@ function consistencyLevel(count: number): ConsistencyLevel {
 
 const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate())
-
-/** `?, ?, …`, one placeholder per value. */
-const placeholders = (values: unknown[]) => values.map(() => '?').join(', ')
 
 /** How long a Logged Session took. */
 const duration = (row: SummaryRow) =>

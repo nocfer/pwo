@@ -5,8 +5,14 @@
  * an Exercise a Program still uses.
  */
 
-import type { Driver, DriverHandle, SqlValue } from '@/lib/db/driver'
+import {
+  placeholders,
+  type Driver,
+  type DriverHandle,
+  type SqlValue
+} from '@/lib/db/driver'
 import { createChangeSignal } from '@/lib/repositories/changes'
+import { createExercise, exerciseNamed } from '@/lib/repositories/exercises'
 import { validateProgram } from '@/lib/validation'
 import type { Program, ProgramBlock } from '@/types'
 import { uuid } from 'expo-modules-core'
@@ -19,6 +25,12 @@ export type ProgramInput = Pick<
   | 'initialWarmup'
   | 'defaultRestBetweenExercises'
 >
+
+/** A Program shared from another device: each Block may carry its Exercise's name. */
+export type SharedBlock = ProgramBlock & { exerciseName?: string }
+export type ShareableProgramData = Omit<ProgramInput, 'blocks'> & {
+  blocks: SharedBlock[]
+}
 
 type ProgramRow = {
   id: string
@@ -73,7 +85,7 @@ function toProgram(row: ProgramRow, blocks: BlockRow[]): Program {
 const json = (value: unknown): string | null =>
   value === undefined ? null : JSON.stringify(value)
 
-export function programValues(input: ProgramInput): SqlValue[] {
+function programValues(input: ProgramInput): SqlValue[] {
   return [
     input.name,
     input.description ?? null,
@@ -91,7 +103,7 @@ function assertValid(input: ProgramInput): void {
   }
 }
 
-export async function insertBlocks(
+async function insertBlocks(
   tx: DriverHandle,
   programId: string,
   blocks: readonly ProgramBlock[]
@@ -118,9 +130,40 @@ export async function insertBlocks(
   return rows
 }
 
+export async function insertProgram(
+  tx: DriverHandle,
+  p: ProgramInput & Pick<Program, 'id' | 'createdAt' | 'updatedAt'>
+): Promise<Program> {
+  const [row] = await tx.query<ProgramRow>(
+    `INSERT INTO programs (id, name, description, initial_warmup_seconds,
+       default_rest_seconds, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+    [p.id, ...programValues(p), p.createdAt, p.updatedAt]
+  )
+  return toProgram(row, await insertBlocks(tx, p.id, p.blocks))
+}
+
+/** Replaces the Program's fields and Blocks; undefined when there is no such Program. */
+export async function updateProgram(
+  tx: DriverHandle,
+  id: string,
+  p: ProgramInput & Pick<Program, 'updatedAt'>
+): Promise<Program | undefined> {
+  const [row] = await tx.query<ProgramRow>(
+    `UPDATE programs SET name = ?, description = ?, initial_warmup_seconds = ?,
+       default_rest_seconds = ?, updated_at = ?
+     WHERE id = ? RETURNING *`,
+    [...programValues(p), p.updatedAt, id]
+  )
+  if (!row) return undefined
+  await tx.exec('DELETE FROM program_blocks WHERE program_id = ?', [id])
+  return toProgram(row, await insertBlocks(tx, id, p.blocks))
+}
+
 export function createProgramsRepository(
   driver: Driver,
-  changes = createChangeSignal()
+  changes = createChangeSignal(),
+  exerciseChanges = createChangeSignal()
 ) {
   return {
     subscribe: changes.subscribe,
@@ -146,14 +189,59 @@ export function createProgramsRepository(
       const now = new Date().toISOString()
       const program = await driver.transaction(async tx => {
         assertValid(input)
-        const [row] = await tx.query<ProgramRow>(
-          `INSERT INTO programs (id, name, description, initial_warmup_seconds,
-             default_rest_seconds, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`,
-          [uuid.v4(), ...programValues(input), now, now]
-        )
-        return toProgram(row, await insertBlocks(tx, row.id, input.blocks))
+        return insertProgram(tx, {
+          ...input,
+          id: uuid.v4(),
+          createdAt: now,
+          updatedAt: now
+        })
       })
+      changes.notify()
+      return program
+    },
+
+    /**
+     * Saves a copy of a shared Program. Each Block keeps its Exercise when this
+     * device has that id, else takes the Exercise with the same name, else a
+     * new Exercise is created under that name. All of it or nothing is stored.
+     */
+    async importShared(shared: ShareableProgramData): Promise<Program> {
+      const now = new Date().toISOString()
+      let createdExercise = false
+      const program = await driver.transaction(async tx => {
+        assertValid(shared)
+        const blocks: ProgramBlock[] = []
+        for (const { exerciseName, ...block } of shared.blocks) {
+          const [known] = await tx.query(
+            'SELECT 1 FROM exercises WHERE id = ?',
+            [block.exerciseId]
+          )
+          let exerciseId = known
+            ? block.exerciseId
+            : exerciseName && (await exerciseNamed(tx, exerciseName))
+          if (!exerciseId) {
+            if (!exerciseName) {
+              throw new Error(
+                'This code names an Exercise this device does not have'
+              )
+            }
+            exerciseId = (await createExercise(tx, { name: exerciseName })).id
+            createdExercise = true
+          }
+          blocks.push({ ...block, exerciseId })
+        }
+        return insertProgram(tx, {
+          name: shared.name,
+          description: shared.description,
+          blocks,
+          initialWarmup: shared.initialWarmup,
+          defaultRestBetweenExercises: shared.defaultRestBetweenExercises,
+          id: uuid.v4(),
+          createdAt: now,
+          updatedAt: now
+        })
+      })
+      if (createdExercise) exerciseChanges.notify()
       changes.notify()
       return program
     },
@@ -161,15 +249,12 @@ export function createProgramsRepository(
     async update(id: string, input: ProgramInput): Promise<Program> {
       const program = await driver.transaction(async tx => {
         assertValid(input)
-        const [row] = await tx.query<ProgramRow>(
-          `UPDATE programs SET name = ?, description = ?, initial_warmup_seconds = ?,
-             default_rest_seconds = ?, updated_at = ?
-           WHERE id = ? RETURNING *`,
-          [...programValues(input), new Date().toISOString(), id]
-        )
-        if (!row) throw new Error(`Program ${id} not found`)
-        await tx.exec('DELETE FROM program_blocks WHERE program_id = ?', [id])
-        return toProgram(row, await insertBlocks(tx, id, input.blocks))
+        const updated = await updateProgram(tx, id, {
+          ...input,
+          updatedAt: new Date().toISOString()
+        })
+        if (!updated) throw new Error(`Program ${id} not found`)
+        return updated
       })
       changes.notify()
       return program
@@ -178,7 +263,7 @@ export function createProgramsRepository(
     async remove(ids: readonly string[]): Promise<void> {
       if (!ids.length) return
       await driver.exec(
-        `DELETE FROM programs WHERE id IN (${ids.map(() => '?').join(', ')})`,
+        `DELETE FROM programs WHERE id IN (${placeholders(ids)})`,
         ids
       )
       changes.notify()

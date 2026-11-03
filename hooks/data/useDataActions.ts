@@ -4,11 +4,10 @@ import {
 } from '@/context/RepositoryContext'
 import { completeSession } from '@/lib/completeSession'
 import type { ExerciseInput } from '@/lib/repositories/exercises'
-import type { ProgramInput } from '@/lib/repositories/programs'
-import {
-  importSharedProgram,
-  type ShareableProgramData
-} from '@/lib/utils/programShare'
+import type {
+  ProgramInput,
+  ShareableProgramData
+} from '@/lib/repositories/programs'
 import type { WorkoutState } from '@/types/workout'
 import { useMemo } from 'react'
 
@@ -46,7 +45,7 @@ export function useDataActions() {
           ? repositories().programs.update(id, input)
           : repositories().programs.create(input),
       importProgram: async (shared: ShareableProgramData) =>
-        importSharedProgram(repositories(), shared),
+        repositories().programs.importShared(shared),
       deleteProgram: async (id: string) => repositories().programs.remove([id]),
       deletePrograms: async (ids: string[]) =>
         repositories().programs.remove(ids)

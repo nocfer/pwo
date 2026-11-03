@@ -5,7 +5,7 @@
  * they outlive edits and deletes of either.
  */
 
-import type { Driver, DriverHandle } from '@/lib/db/driver'
+import { placeholders, type Driver, type DriverHandle } from '@/lib/db/driver'
 import { createChangeSignal } from '@/lib/repositories/changes'
 import type { Log, LogSet } from '@/types'
 
@@ -100,7 +100,7 @@ export function createLogsRepository(
       if (!logs.length) return []
       const sets = await driver.query<SetRow>(
         `SELECT * FROM log_sets
-         WHERE log_id IN (${logs.map(() => '?').join(', ')})
+         WHERE log_id IN (${placeholders(logs)})
          ORDER BY log_id, position`,
         logs.map(log => log.id)
       )

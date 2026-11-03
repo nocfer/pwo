@@ -7,7 +7,8 @@
  *
  * `meta` is the LocalStore's own key/value store. `progress` only reads: it derives
  * aggregates from Logs and signals when `logs` does. `backup` writes across
- * Exercises, Programs and Logs, so it signals their readers too.
+ * Exercises, Programs and Logs, so it signals their readers too; so does `programs`
+ * when importing a shared Program creates Exercises.
  */
 
 import type { Driver } from '@/lib/db/driver'
@@ -54,7 +55,11 @@ export function createRepositories(driver: Driver): Repositories {
   }
   const exercises = createExercisesRepository(driver, changes.exercises)
   const logs = createLogsRepository(driver, changes.logs)
-  const programs = createProgramsRepository(driver, changes.programs)
+  const programs = createProgramsRepository(
+    driver,
+    changes.programs,
+    changes.exercises
+  )
   return {
     backup: createBackupRepository(
       driver,

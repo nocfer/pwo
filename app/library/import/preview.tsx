@@ -5,10 +5,8 @@
 import { ErrorScreen, ScreenHeader } from '@/components/common'
 import ProgramImportPreview from '@/components/program/ProgramImportPreview'
 import { useDataActions } from '@/hooks/data'
-import {
-  decodeProgramFromShare,
-  type ShareableProgramData
-} from '@/lib/utils/programShare'
+import type { ShareableProgramData } from '@/lib/repositories/programs'
+import { decodeProgramFromShare } from '@/lib/utils/programShare'
 import { theme } from '@/theme/theme'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'

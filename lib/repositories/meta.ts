@@ -4,27 +4,17 @@
  */
 
 import type { Driver } from '@/lib/db/driver'
-import {
-  createChangeSignal,
-  type Unsubscribe
-} from '@/lib/repositories/changes'
-
-export interface MetaRepository {
-  /** The stored value, or `null` when the key was never set. */
-  get(key: string): Promise<string | null>
-  set(key: string, value: string): Promise<void>
-  remove(key: string): Promise<void>
-  subscribe(listener: () => void): Unsubscribe
-}
+import { createChangeSignal } from '@/lib/repositories/changes'
 
 export function createMetaRepository(
   driver: Driver,
   changes = createChangeSignal()
-): MetaRepository {
+) {
   return {
     subscribe: changes.subscribe,
 
-    async get(key) {
+    /** The stored value, or `null` when the key was never set. */
+    async get(key: string): Promise<string | null> {
       const [row] = await driver.query<{ value: string }>(
         'SELECT value FROM meta WHERE key = ?',
         [key]
@@ -32,7 +22,7 @@ export function createMetaRepository(
       return row?.value ?? null
     },
 
-    async set(key, value) {
+    async set(key: string, value: string): Promise<void> {
       await driver.exec(
         `INSERT INTO meta (key, value) VALUES (?, ?)
          ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
@@ -41,9 +31,11 @@ export function createMetaRepository(
       changes.notify()
     },
 
-    async remove(key) {
+    async remove(key: string): Promise<void> {
       await driver.exec('DELETE FROM meta WHERE key = ?', [key])
       changes.notify()
     }
   }
 }
+
+export type MetaRepository = ReturnType<typeof createMetaRepository>

@@ -17,6 +17,10 @@
 /** Everything SQLite can hold. Booleans are stored as 0/1 by Repositories. */
 export type SqlValue = string | number | null | Uint8Array
 
+/** `?, ?, …`, one placeholder per value. */
+export const placeholders = (values: readonly unknown[]) =>
+  values.map(() => '?').join(', ')
+
 /** One row as returned by a query — column name to value. */
 export type Row = Record<string, SqlValue>
 

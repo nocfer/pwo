@@ -15,13 +15,15 @@
 import type { Driver } from '@/lib/db/driver'
 import type { ChangeSignal } from '@/lib/repositories/changes'
 import {
+  exerciseNamed,
   insertExercise,
+  updateExercise,
   type ExercisesRepository
 } from '@/lib/repositories/exercises'
 import { insertLog, type LogsRepository } from '@/lib/repositories/logs'
 import {
-  insertBlocks,
-  programValues,
+  insertProgram,
+  updateProgram,
   type ProgramsRepository
 } from '@/lib/repositories/programs'
 import { validateExercise, validateProgram } from '@/lib/validation'
@@ -197,13 +199,7 @@ export function createBackupRepository(
           )
           if (local) localUpdatedAt.set(e.id, local.updated_at)
         }
-        const namesakeOf = async (e: Exercise) =>
-          (
-            await tx.query<{ id: string }>(
-              'SELECT id FROM exercises WHERE name = ? COLLATE NOCASE AND id IS NOT ?',
-              [e.name, e.id]
-            )
-          )[0]?.id
+        const namesakeOf = (e: Exercise) => exerciseNamed(tx, e.name, e.id)
 
         // Known ids first, so a rename frees its old name before names match.
         for (const e of backup.exercises.filter(e =>
@@ -212,11 +208,7 @@ export function createBackupRepository(
           survivor.set(e.id, e.id)
           if (!isNewer(e.updatedAt, localUpdatedAt.get(e.id)!)) continue
           if (await namesakeOf(e)) continue
-          await tx.exec(
-            `UPDATE exercises SET name = ?, category = ?, icon = ?, updated_at = ?
-             WHERE id = ?`,
-            [e.name, e.category ?? null, e.icon ?? null, e.updatedAt, e.id]
-          )
+          await updateExercise(tx, e.id, e)
           counts.exercises++
         }
         for (const e of backup.exercises.filter(
@@ -234,33 +226,16 @@ export function createBackupRepository(
             'SELECT updated_at FROM programs WHERE id = ?',
             [p.id]
           )
-          if (local) {
-            if (!isNewer(p.updatedAt, local.updated_at)) continue
-            await tx.exec(
-              `UPDATE programs SET name = ?, description = ?, initial_warmup_seconds = ?,
-                 default_rest_seconds = ?, updated_at = ?
-               WHERE id = ?`,
-              [...programValues(p), p.updatedAt, p.id]
-            )
-            await tx.exec('DELETE FROM program_blocks WHERE program_id = ?', [
-              p.id
-            ])
-          } else {
-            await tx.exec(
-              `INSERT INTO programs (id, name, description, initial_warmup_seconds,
-                 default_rest_seconds, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)`,
-              [p.id, ...programValues(p), p.createdAt, p.updatedAt]
-            )
-          }
-          await insertBlocks(
-            tx,
-            p.id,
-            p.blocks.map(b => ({
+          if (local && !isNewer(p.updatedAt, local.updated_at)) continue
+          const program = {
+            ...p,
+            blocks: p.blocks.map(b => ({
               ...b,
               exerciseId: survivor.get(b.exerciseId)!
             }))
-          )
+          }
+          if (local) await updateProgram(tx, p.id, program)
+          else await insertProgram(tx, program)
           counts.programs++
         }
 

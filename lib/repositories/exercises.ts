@@ -4,7 +4,7 @@
  * while a Program uses it) and signals readers after every write.
  */
 
-import type { Driver, DriverHandle } from '@/lib/db/driver'
+import { placeholders, type Driver, type DriverHandle } from '@/lib/db/driver'
 import { createChangeSignal } from '@/lib/repositories/changes'
 import { validateExercise } from '@/lib/validation'
 import type { Exercise } from '@/types'
@@ -44,6 +44,35 @@ export async function insertExercise(
   return row
 }
 
+export async function updateExercise(
+  tx: DriverHandle,
+  id: string,
+  e: ExerciseInput & Pick<Exercise, 'updatedAt'>
+): Promise<ExerciseRow | undefined> {
+  const [row] = await tx.query<ExerciseRow>(
+    `UPDATE exercises SET name = ?, category = ?, icon = ?, updated_at = ?
+     WHERE id = ? RETURNING *`,
+    [e.name, e.category ?? null, e.icon ?? null, e.updatedAt, id]
+  )
+  return row
+}
+
+/**
+ * The id of the Exercise other than `exceptId` holding `name` in any case,
+ * matching the unique index on `exercises.name`.
+ */
+export async function exerciseNamed(
+  tx: DriverHandle,
+  name: string,
+  exceptId: string | null = null
+): Promise<string | undefined> {
+  const [row] = await tx.query<{ id: string }>(
+    'SELECT id FROM exercises WHERE name = ? COLLATE NOCASE AND id IS NOT ?',
+    [name, exceptId]
+  )
+  return row?.id
+}
+
 /** Throws unless `input` may be stored under `id` (absent for a new Exercise). */
 async function assertStorable(
   tx: DriverHandle,
@@ -56,11 +85,24 @@ async function assertStorable(
       `Validation failed: ${errors.map(e => e.message).join('; ')}`
     )
   }
-  const [clash] = await tx.query(
-    'SELECT 1 FROM exercises WHERE name = ? COLLATE NOCASE AND id IS NOT ?',
-    [input.name, id]
-  )
-  if (clash) throw new Error(`Name "${input.name}" is already in use`)
+  if (await exerciseNamed(tx, input.name, id)) {
+    throw new Error(`Name "${input.name}" is already in use`)
+  }
+}
+
+/** Validates and stores a new Exercise under a fresh id. */
+export async function createExercise(
+  tx: DriverHandle,
+  input: ExerciseInput
+): Promise<ExerciseRow> {
+  await assertStorable(tx, input, null)
+  const now = new Date().toISOString()
+  return insertExercise(tx, {
+    ...input,
+    id: uuid.v4(),
+    createdAt: now,
+    updatedAt: now
+  })
 }
 
 /**
@@ -77,7 +119,7 @@ async function removalRefusal(
      FROM program_blocks b
      JOIN exercises e ON e.id = b.exercise_id
      JOIN programs p ON p.id = b.program_id
-     WHERE b.exercise_id IN (${ids.map(() => '?').join(', ')})
+     WHERE b.exercise_id IN (${placeholders(ids)})
      ORDER BY e.name COLLATE NOCASE, p.name COLLATE NOCASE`,
     ids
   )
@@ -109,16 +151,7 @@ export function createExercisesRepository(
     },
 
     async create(input: ExerciseInput): Promise<Exercise> {
-      const now = new Date().toISOString()
-      const row = await driver.transaction(async tx => {
-        await assertStorable(tx, input, null)
-        return insertExercise(tx, {
-          ...input,
-          id: uuid.v4(),
-          createdAt: now,
-          updatedAt: now
-        })
-      })
+      const row = await driver.transaction(tx => createExercise(tx, input))
       changes.notify()
       return toExercise(row)
     },
@@ -126,18 +159,10 @@ export function createExercisesRepository(
     async update(id: string, input: ExerciseInput): Promise<Exercise> {
       const row = await driver.transaction(async tx => {
         await assertStorable(tx, input, id)
-        const [updated] = await tx.query<ExerciseRow>(
-          `UPDATE exercises SET name = ?, category = ?, icon = ?, updated_at = ?
-           WHERE id = ? RETURNING *`,
-          [
-            input.name,
-            input.category ?? null,
-            input.icon ?? null,
-            new Date().toISOString(),
-            id
-          ]
-        )
-        return updated
+        return updateExercise(tx, id, {
+          ...input,
+          updatedAt: new Date().toISOString()
+        })
       })
       if (!row) throw new Error(`Exercise ${id} not found`)
       changes.notify()
@@ -153,7 +178,7 @@ export function createExercisesRepository(
         const refusal = await removalRefusal(tx, ids)
         if (refusal) throw new Error(refusal)
         await tx.exec(
-          `DELETE FROM exercises WHERE id IN (${ids.map(() => '?').join(', ')})`,
+          `DELETE FROM exercises WHERE id IN (${placeholders(ids)})`,
           ids
         )
       })

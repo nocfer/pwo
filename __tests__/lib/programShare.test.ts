@@ -1,9 +1,8 @@
 import {
   decodeProgramFromShare,
-  encodeProgramForShare,
-  importSharedProgram
+  encodeProgramForShare
 } from '@/lib/utils/programShare'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestLocalStore, type TestLocalStore } from '../helpers/localStore'
 
@@ -35,7 +34,7 @@ describe('importing a shared Program', () => {
   it('saves a copy on the same device, reusing its Exercises', async () => {
     const shared = await shareLegDay()
 
-    const copy = await importSharedProgram(phone.repositories, shared)
+    const copy = await phone.repositories.programs.importShared(shared)
 
     const [squat] = await phone.repositories.exercises.list()
     expect(copy.blocks).toEqual([
@@ -49,33 +48,49 @@ describe('importing a shared Program', () => {
     const shared = await shareLegDay()
     const theirs = await friend.repositories.exercises.create({ name: 'SQUAT' })
 
-    const copy = await importSharedProgram(friend.repositories, shared)
+    const copy = await friend.repositories.programs.importShared(shared)
 
     expect(copy.blocks[0].exerciseId).toBe(theirs.id)
     expect(await friend.repositories.exercises.list()).toHaveLength(1)
   })
 
-  it('creates the Exercises another device does not have', async () => {
+  it('creates the Exercises another device does not have, signalling their readers', async () => {
     const shared = await shareLegDay()
+    const exerciseReader = vi.fn()
+    friend.repositories.exercises.subscribe(exerciseReader)
 
-    const copy = await importSharedProgram(friend.repositories, shared)
+    const copy = await friend.repositories.programs.importShared(shared)
 
     const [created] = await friend.repositories.exercises.list()
     expect(created.name).toBe('Squat')
     expect(copy.blocks[0].exerciseId).toBe(created.id)
+    expect(exerciseReader).toHaveBeenCalled()
   })
 
   it('refuses a code naming no Exercise this device can resolve, storing nothing', async () => {
     await expect(
-      importSharedProgram(friend.repositories, {
+      friend.repositories.programs.importShared({
         name: 'Old',
         blocks: [
           { type: 'exercise', exerciseId: 'a', exerciseName: 'Squat' },
-          { type: 'exercise', exerciseId: 'server-id' }
+          { type: 'exercise', exerciseId: 'unknown-id' }
         ]
       })
     ).rejects.toThrow(/Exercise/)
     expect(await friend.repositories.programs.list()).toEqual([])
+    expect(await friend.repositories.exercises.list()).toEqual([])
+  })
+
+  it('stores nothing when an Exercise it would create is invalid', async () => {
+    await expect(
+      friend.repositories.programs.importShared({
+        name: 'Old',
+        blocks: [
+          { type: 'exercise', exerciseId: 'a', exerciseName: 'Squat' },
+          { type: 'exercise', exerciseId: 'b', exerciseName: 'Squat!' }
+        ]
+      })
+    ).rejects.toThrow(/name format/)
     expect(await friend.repositories.exercises.list()).toEqual([])
   })
 })
