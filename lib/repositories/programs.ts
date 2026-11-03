@@ -59,7 +59,6 @@ function toProgram(row: ProgramRow, blocks: BlockRow[]): Program {
     id: row.id,
     name: row.name,
     blocks: blocks.map(toBlock),
-    source: 'user',
     createdAt: row.created_at,
     updatedAt: row.updated_at
   }

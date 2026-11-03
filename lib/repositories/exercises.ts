@@ -27,7 +27,6 @@ function toExercise(row: ExerciseRow): Exercise {
     name: row.name,
     category: (row.category ?? undefined) as Exercise['category'],
     icon: row.icon ?? undefined,
-    source: 'user',
     createdAt: row.created_at,
     updatedAt: row.updated_at
   }
@@ -35,7 +34,7 @@ function toExercise(row: ExerciseRow): Exercise {
 
 export async function insertExercise(
   tx: DriverHandle,
-  e: Omit<Exercise, 'source'>
+  e: Exercise
 ): Promise<ExerciseRow> {
   const [row] = await tx.query<ExerciseRow>(
     `INSERT INTO exercises (id, name, category, icon, created_at, updated_at)

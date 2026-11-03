@@ -19,7 +19,6 @@ type ListItem = {
   id: string
   name: string
   description?: string
-  source: 'user' | 'pt'
   createdAt?: string
   updatedAt?: string
   category?: string
@@ -74,7 +73,6 @@ export function DataList({
       const baseItem: ListItem = {
         id: item.id,
         name: item.name,
-        source: item.source,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt
       }

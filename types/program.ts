@@ -2,8 +2,6 @@
  * Training Program model
  */
 
-export type ProgramSource = 'user' | 'pt'
-
 export type ProgramExerciseBlock = {
   type: 'exercise'
   exerciseId: string
@@ -52,7 +50,6 @@ export type Program = {
   blocks: ProgramBlock[]
   createdAt: string // ISO
   updatedAt: string // ISO
-  source: ProgramSource
   /**
    * Optional initial warmup configuration for the program.
    * When configured, displays as a distinct warmup block at the start.

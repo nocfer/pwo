@@ -57,7 +57,7 @@ describe('ProgramsRepository', () => {
     expect(created.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
     )
-    expect(created).toMatchObject({ ...legDay(), source: 'user' })
+    expect(created).toMatchObject(legDay())
     expect(await programs().list()).toEqual([created])
   })
 
@@ -136,7 +136,6 @@ describe('ProgramsRepository', () => {
       id: created.id,
       name: 'Plank Day',
       blocks: [{ type: 'exercise', exerciseId: plank, sets: 1 }],
-      source: 'user',
       createdAt: created.createdAt,
       updatedAt: updated.updatedAt
     })

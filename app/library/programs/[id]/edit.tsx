@@ -98,17 +98,14 @@ export default function EditProgramScreen() {
         exercises={exercises ?? []}
       />
 
-      {/* Delete Section - Only for user content */}
-      {program.source === 'user' && (
-        <View style={styles.deleteSection}>
-          <DeleteButton
-            onPress={handleDeletePress}
-            disabled={saving || deleting}
-            loading={deleting}
-            accessibilityLabel={`Delete ${program.name}`}
-          />
-        </View>
-      )}
+      <View style={styles.deleteSection}>
+        <DeleteButton
+          onPress={handleDeletePress}
+          disabled={saving || deleting}
+          loading={deleting}
+          accessibilityLabel={`Delete ${program.name}`}
+        />
+      </View>
 
       {/* Confirmation Modal */}
       <ConfirmationModal

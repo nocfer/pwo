@@ -18,8 +18,8 @@ their targets.
 _Avoid_: Item, entry, slot
 
 **Exercise**:
-A named movement that can be prescribed and performed. Authored by the user or supplied
-by a trainer. There are no built-in Exercises.
+A named movement that can be prescribed and performed. The user authors every Exercise;
+there are no built-in ones.
 _Avoid_: Movement, lift
 
 ### Execution

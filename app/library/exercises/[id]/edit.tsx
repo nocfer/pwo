@@ -90,17 +90,14 @@ export default function EditExerciseScreen() {
         saving={saving}
       />
 
-      {/* Delete Section - Only for user content */}
-      {exercise.source === 'user' && (
-        <View style={styles.deleteSection}>
-          <DeleteButton
-            onPress={handleDeletePress}
-            disabled={saving || deleting}
-            loading={deleting}
-            accessibilityLabel={`Delete ${exercise.name}`}
-          />
-        </View>
-      )}
+      <View style={styles.deleteSection}>
+        <DeleteButton
+          onPress={handleDeletePress}
+          disabled={saving || deleting}
+          loading={deleting}
+          accessibilityLabel={`Delete ${exercise.name}`}
+        />
+      </View>
 
       {/* Confirmation Modal */}
       <ConfirmationModal

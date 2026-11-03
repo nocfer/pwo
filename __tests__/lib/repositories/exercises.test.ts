@@ -36,8 +36,7 @@ describe('ExercisesRepository', () => {
     expect(created).toMatchObject({
       name: 'Push Up',
       category: 'strength',
-      icon: 'barbell',
-      source: 'user'
+      icon: 'barbell'
     })
   })
 

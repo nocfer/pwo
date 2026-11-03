@@ -6,15 +6,14 @@
 export type { Log, LogSet } from './log'
 
 // Exercise types
-export type { Exercise, ExerciseCategory, ExerciseSource } from './exercise'
+export type { Exercise, ExerciseCategory } from './exercise'
 
 // Program types
 export type {
   Program,
   ProgramBlock,
   ProgramExerciseBlock,
-  ProgramSession,
-  ProgramSource
+  ProgramSession
 } from './program'
 
 // Progress types

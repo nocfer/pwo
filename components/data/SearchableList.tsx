@@ -2,11 +2,7 @@
  * SearchableList - Enhanced list component with metadata display and search capabilities
  */
 
-import {
-  formatCategoryLabel,
-  getCategoryColors,
-  getSourceBadge
-} from '@/lib/utils'
+import { formatCategoryLabel, getCategoryColors } from '@/lib/utils'
 import { layoutShift } from '@/lib/motion'
 import { theme } from '@/theme/theme'
 import type { Program } from '@/types'
@@ -24,7 +20,6 @@ type ListItem = {
   id: string
   name: string
   description?: string
-  source: 'user' | 'pt'
   createdAt?: string
   updatedAt?: string
   category?: string
@@ -124,7 +119,7 @@ export function SearchableList({
 
   const renderItem = ({ item }: { item: ListItem }) => {
     const isSelected = selectedItems.includes(item.id)
-    const canDelete = item.source === 'user' && onItemDelete && !selectionMode
+    const canDelete = onItemDelete && !selectionMode
 
     // Use ProgramListItem for programs when inline actions are enabled
     if (showInlineActions && dataType === 'programs') {
@@ -132,7 +127,6 @@ export function SearchableList({
         id: item.id,
         name: item.name,
         description: item.description || '',
-        source: item.source,
         createdAt: item.createdAt || new Date().toISOString(),
         updatedAt: item.updatedAt || new Date().toISOString(),
         blocks: (item.blocks as Program['blocks']) || []
@@ -173,7 +167,6 @@ export function SearchableList({
 
     // Default exercise item rendering
     const catColors = getCategoryColors(item.category)
-    const sourceBadge = getSourceBadge(item.source)
     const content = (
       <Pressable
         style={({ pressed }) => [
@@ -202,26 +195,11 @@ export function SearchableList({
             </Text>
           </View>
 
-          {showMetadata && (
+          {showMetadata && item.category && (
             <View style={styles.chipsRow}>
-              {item.category && (
-                <View style={[styles.chip, { backgroundColor: catColors.bg }]}>
-                  <Text style={[styles.chipText, { color: catColors.color }]}>
-                    {formatCategoryLabel(item.category)}
-                  </Text>
-                </View>
-              )}
-              <View
-                style={[
-                  styles.chip,
-                  { backgroundColor: sourceBadge.bg },
-                  sourceBadge.border
-                    ? { borderWidth: 1, borderColor: sourceBadge.border }
-                    : null
-                ]}
-              >
-                <Text style={[styles.chipText, { color: sourceBadge.color }]}>
-                  {sourceBadge.label}
+              <View style={[styles.chip, { backgroundColor: catColors.bg }]}>
+                <Text style={[styles.chipText, { color: catColors.color }]}>
+                  {formatCategoryLabel(item.category)}
                 </Text>
               </View>
             </View>

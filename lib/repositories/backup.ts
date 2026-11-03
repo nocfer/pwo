@@ -30,15 +30,12 @@ import type { Exercise, Log, Program, ProgramBlock } from '@/types'
 const FORMAT = 'pwo-backup'
 const BACKUP_VERSION = 1
 
-type BackupExercise = Omit<Exercise, 'source'>
-type BackupProgram = Omit<Program, 'source'>
-
 type BackupFile = {
   format: typeof FORMAT
   version: number
   createdAt: string
-  exercises: BackupExercise[]
-  programs: BackupProgram[]
+  exercises: Exercise[]
+  programs: Program[]
   logs: Log[]
 }
 
@@ -179,8 +176,8 @@ export function createBackupRepository(
         format: FORMAT,
         version: BACKUP_VERSION,
         createdAt: new Date().toISOString(),
-        exercises: exercises.map(({ source: _, ...exercise }) => exercise),
-        programs: programs.map(({ source: _, ...program }) => program),
+        exercises,
+        programs,
         logs
       }
       return JSON.stringify(file)
@@ -200,7 +197,7 @@ export function createBackupRepository(
           )
           if (local) localUpdatedAt.set(e.id, local.updated_at)
         }
-        const namesakeOf = async (e: BackupExercise) =>
+        const namesakeOf = async (e: Exercise) =>
           (
             await tx.query<{ id: string }>(
               'SELECT id FROM exercises WHERE name = ? COLLATE NOCASE AND id IS NOT ?',

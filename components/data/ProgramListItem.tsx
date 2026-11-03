@@ -1,11 +1,10 @@
 /**
- * ProgramListItem - Specialized list item for programs with inline actions.
- * Custom (editable) programs expose a kebab → Edit / Delete action sheet;
- * read-only (Coach) programs show a chevron only.
+ * ProgramListItem - Specialized list item for programs with inline actions:
+ * a kebab opens an Edit / Delete action sheet.
  */
 
 import { haptics } from '@/lib/haptics'
-import { formatCount, getSourceBadge } from '@/lib/utils'
+import { formatCount } from '@/lib/utils'
 import { theme } from '@/theme/theme'
 import type { Program } from '@/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -24,11 +23,6 @@ export interface ProgramListItemProps {
   style?: ViewStyle
 }
 
-const ICON_TINT: Record<Program['source'], string> = {
-  user: theme.colors.primaryLight,
-  pt: theme.colors.infoLight
-}
-
 export function ProgramListItem({
   program,
   onStart,
@@ -42,8 +36,6 @@ export function ProgramListItem({
   const [menuVisible, setMenuVisible] = useState(false)
 
   const inSelectionMode = Boolean(onSelectionChange)
-  const editable = program.source === 'user'
-  const badge = getSourceBadge(program.source)
 
   // Stats
   const exerciseCount = program.blocks.filter(b => b.type === 'exercise').length
@@ -78,31 +70,14 @@ export function ProgramListItem({
       ]}
       onPress={inSelectionMode ? handleSelectionPress : handleItemPress}
     >
-      <View
-        style={[styles.iconContainer, { backgroundColor: ICON_TINT[program.source] }]}
-      >
-        <Ionicons name="barbell" size={20} color={badge.color} />
+      <View style={styles.iconContainer}>
+        <Ionicons name="barbell" size={20} color={theme.colors.primary} />
       </View>
 
       <View style={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.name} numberOfLines={1}>
-            {program.name}
-          </Text>
-          <View
-            style={[
-              styles.badge,
-              { backgroundColor: badge.bg },
-              badge.border
-                ? { borderWidth: 1, borderColor: badge.border }
-                : null
-            ]}
-          >
-            <Text style={[styles.badgeText, { color: badge.color }]}>
-              {badge.label}
-            </Text>
-          </View>
-        </View>
+        <Text style={styles.name} numberOfLines={1}>
+          {program.name}
+        </Text>
 
         {showMetadata && (
           <Text style={styles.meta} numberOfLines={1}>
@@ -114,7 +89,7 @@ export function ProgramListItem({
 
       {inSelectionMode ? (
         <Checkbox checked={selected} />
-      ) : editable ? (
+      ) : (
         <Pressable style={styles.kebab} onPress={openMenu} hitSlop={8}>
           <Ionicons
             name="ellipsis-vertical"
@@ -122,8 +97,6 @@ export function ProgramListItem({
             color={theme.colors.muted}
           />
         </Pressable>
-      ) : (
-        <Ionicons name="chevron-forward" size={18} color={theme.colors.muted} />
       )}
 
       {menuVisible && (
@@ -192,6 +165,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center'
   },
@@ -199,29 +173,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 3
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm
-  },
   name: {
     ...theme.typography.bodyBold,
-    color: theme.colors.text,
-    flexShrink: 1
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: theme.radius.xs,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 3
-  },
-  badgeText: {
-    ...theme.typography.small,
-    fontFamily: theme.fonts.bold,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase'
+    color: theme.colors.text
   },
   meta: {
     ...theme.typography.caption,

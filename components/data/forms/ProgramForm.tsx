@@ -13,7 +13,6 @@ import {
   formatCount,
   formatTime,
   getCategoryColors,
-  getSourceBadge,
   mmssToSeconds
 } from '@/lib/utils'
 import { VALID_EXERCISE_CATEGORIES, validateProgram } from '@/lib/validation'
@@ -40,7 +39,6 @@ import { SearchInput } from '../../common/SearchInput'
 type PickerExercise = {
   id: string
   name: string
-  source: 'user' | 'pt'
   category?: ExerciseCategory
   icon?: string
 }
@@ -951,7 +949,6 @@ export function ProgramForm({
             {filteredPickerExercises.map(ex => {
               const selected = pickerSelected.includes(ex.id)
               const cat = getCategoryColors(ex.category)
-              const badge = getSourceBadge(ex.source)
               return (
                 <Pressable
                   key={ex.id}
@@ -975,10 +972,11 @@ export function ProgramForm({
                     <Text style={styles.pickerRowName} numberOfLines={1}>
                       {ex.name}
                     </Text>
-                    <Text style={styles.pickerRowMeta}>
-                      {ex.category ? `${formatCategoryLabel(ex.category)} · ` : ''}
-                      {badge.label}
-                    </Text>
+                    {ex.category && (
+                      <Text style={styles.pickerRowMeta}>
+                        {formatCategoryLabel(ex.category)}
+                      </Text>
+                    )}
                   </View>
                   <Checkbox checked={selected} />
                 </Pressable>
