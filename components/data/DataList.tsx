@@ -45,8 +45,6 @@ type Props = {
   onEmptyAction?: () => void
   emptySecondaryActionLabel?: string
   onEmptySecondaryAction?: () => void
-  /** Entity ids with an unsynced offline write — render a pending dot */
-  pendingIds?: Set<string>
   style?: ViewStyle
 }
 
@@ -67,7 +65,6 @@ export function DataList({
   onEmptyAction,
   emptySecondaryActionLabel,
   onEmptySecondaryAction,
-  pendingIds,
   style
 }: Props) {
   // Filter and sort data based on search state
@@ -253,7 +250,6 @@ export function DataList({
         onEmptySecondaryAction={
           showEmptyActions ? onEmptySecondaryAction : undefined
         }
-        pendingIds={pendingIds}
         style={style}
       />
     )
@@ -283,7 +279,6 @@ export function DataList({
       onEmptySecondaryAction={
         showEmptyActions ? onEmptySecondaryAction : undefined
       }
-      pendingIds={pendingIds}
       style={style}
     />
   )

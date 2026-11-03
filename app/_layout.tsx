@@ -1,5 +1,4 @@
 import { LoadingScreen } from '@/components/common/LoadingScreen'
-import { OfflineBanner } from '@/components/common/OfflineBanner'
 import { DataProvider } from '@/context/DataContext'
 import { RepositoryProvider } from '@/context/RepositoryContext'
 import { theme } from '@/theme/theme'
@@ -75,7 +74,6 @@ export default function RootLayout() {
       */}
       <RepositoryProvider>
         <DataProvider>
-          <OfflineBanner />
           <RootLayoutNav />
           <StatusBar style="light" />
           <Toast />

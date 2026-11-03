@@ -15,19 +15,9 @@ describe('validateExercise', () => {
     const r = validateExercise({
       name: '',
       category: '  ' as never,
-      icon: 'nope',
-      description: 'x'.repeat(501),
-      tags: ['ok', ' '],
-      usageCount: -1
+      icon: 'nope'
     })
-    expect(fields(r)).toEqual([
-      'name',
-      'category',
-      'icon',
-      'description',
-      'tags',
-      'usageCount'
-    ])
+    expect(fields(r)).toEqual(['name', 'category', 'icon'])
   })
 })
 

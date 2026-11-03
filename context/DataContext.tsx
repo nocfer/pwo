@@ -24,14 +24,8 @@ import {
   type ShareableProgramData
 } from '@/lib/utils/programShare'
 import { readPersistedWorkout } from '@/lib/workout-persistence'
-import type {
-  EnhancedDataActions,
-  EnhancedDataState,
-  Exercise,
-  Program
-} from '@/types'
+import type { Exercise, Program } from '@/types'
 import type { WorkoutState } from '@/types/workout'
-import { useNetworkStatus } from '@/hooks/useNetworkStatus'
 import React, {
   createContext,
   ReactNode,
@@ -53,7 +47,7 @@ type LocalStoreData = {
 }
 
 type DataContextValue = {
-  state: LocalStoreData & EnhancedDataState
+  state: LocalStoreData
 
   // Actions
   actions: {
@@ -72,7 +66,7 @@ type DataContextValue = {
     importProgram: (shared: ShareableProgramData) => Promise<Program>
     deleteProgram: (id: string) => Promise<void>
     deletePrograms: (ids: string[]) => Promise<void>
-  } & EnhancedDataActions
+  }
 }
 
 // ============================================================================
@@ -100,8 +94,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     localStore.repositories?.programs ?? null,
     listPrograms
   )
-  const { isOnline } = useNetworkStatus()
-
   const logs = localStore.repositories?.logs ?? null
 
   // A Session that finished but whose Log never landed (the app died, or the
@@ -169,11 +161,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         loadedExercises === undefined && localStore.status !== 'error',
       programs: loadedPrograms ?? NO_PROGRAMS,
       programsLoading:
-        loadedPrograms === undefined && localStore.status !== 'error',
-      isOnline,
-      syncState: 'idle',
-      lastSyncAt: null,
-      pendingMutations: []
+        loadedPrograms === undefined && localStore.status !== 'error'
     },
     actions: {
       completeSession,
@@ -183,8 +171,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       upsertProgram,
       importProgram,
       deleteProgram,
-      deletePrograms,
-      retrySync: () => undefined
+      deletePrograms
     }
   }
 
@@ -217,31 +204,6 @@ export function useExerciseNames(): Map<string, string> {
   return useMemo(
     () => new Map(state.exercises.map(e => [e.id, e.name])),
     [state.exercises]
-  )
-}
-
-/**
- * Offline / sync status for indicators (offline banner, sync chip).
- */
-export function useSyncStatus() {
-  const { state, actions } = useDataContext()
-  return {
-    isOnline: state.isOnline,
-    syncState: state.syncState,
-    lastSyncAt: state.lastSyncAt,
-    pendingCount: state.pendingMutations.length,
-    retrySync: actions.retrySync
-  }
-}
-
-/**
- * Set of entity ids with a queued offline write, for per-item "pending" dots.
- */
-export function usePendingIds(): Set<string> {
-  const { state } = useDataContext()
-  return useMemo(
-    () => new Set(state.pendingMutations.map(e => e.entityId)),
-    [state.pendingMutations]
   )
 }
 

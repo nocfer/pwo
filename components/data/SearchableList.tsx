@@ -15,7 +15,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
-import { Dot, EmptyState, LoadingScreen, SwipeableListItem } from '../common'
+import { EmptyState, LoadingScreen, SwipeableListItem } from '../common'
 import { Checkbox } from '@/components/ui'
 import { SearchInput } from '../common/SearchInput'
 import { ProgramListItem } from './ProgramListItem'
@@ -53,8 +53,6 @@ type Props = {
   onEmptyAction?: () => void
   emptySecondaryActionLabel?: string
   onEmptySecondaryAction?: () => void
-  /** Entity ids with an unsynced offline write — render a pending dot */
-  pendingIds?: Set<string>
   style?: ViewStyle
 }
 
@@ -79,7 +77,6 @@ export function SearchableList({
   onEmptyAction,
   emptySecondaryActionLabel,
   onEmptySecondaryAction,
-  pendingIds,
   style
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('')
@@ -128,7 +125,6 @@ export function SearchableList({
   const renderItem = ({ item }: { item: ListItem }) => {
     const isSelected = selectedItems.includes(item.id)
     const canDelete = item.source === 'user' && onItemDelete && !selectionMode
-    const isPending = pendingIds?.has(item.id) ?? false
 
     // Use ProgramListItem for programs when inline actions are enabled
     if (showInlineActions && dataType === 'programs') {
@@ -148,7 +144,6 @@ export function SearchableList({
           onStart={() => onItemPress?.(item)}
           onEdit={() => onItemEdit?.(item)}
           onDelete={canDelete ? () => onItemDelete?.(item) : undefined}
-          pending={isPending}
           selected={isSelected}
           onSelectionChange={
             selectionMode
@@ -202,7 +197,6 @@ export function SearchableList({
 
         <View style={styles.itemContent}>
           <View style={styles.itemNameRow}>
-            {isPending && <Dot />}
             <Text style={styles.itemName} numberOfLines={1}>
               {item.name}
             </Text>

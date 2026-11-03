@@ -160,7 +160,7 @@ export default function ProfileScreen() {
             label="Default rest"
             right={<ValueChevron value="1:30" />}
             onPress={() =>
-              showAlert('Default rest', 'Rest settings sync is coming soon.')
+              showAlert('Default rest', 'This preference is coming soon.')
             }
           />
           <SettingsRow

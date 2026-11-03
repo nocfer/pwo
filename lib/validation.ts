@@ -3,12 +3,8 @@
  * errors in field order and returns a ValidationResult.
  */
 
-import type { ExerciseCategory } from '@/types'
-import type {
-  EnhancedExercise,
-  ValidationError,
-  ValidationResult
-} from '@/types/enhanced'
+import type { Exercise, ExerciseCategory } from '@/types'
+import type { ValidationError, ValidationResult } from '@/types/enhanced'
 import { ValidationErrorCode } from '@/types/enhanced'
 
 export const VALID_EXERCISE_CATEGORIES: ExerciseCategory[] = [
@@ -16,12 +12,6 @@ export const VALID_EXERCISE_CATEGORIES: ExerciseCategory[] = [
   'cardio',
   'flexibility',
   'skill'
-]
-
-const VALID_DIFFICULTIES: readonly string[] = [
-  'beginner',
-  'intermediate',
-  'advanced'
 ]
 
 // Common Ionicons that are suitable for exercises
@@ -91,7 +81,7 @@ const isBlankOrNotString = (x: unknown) =>
   typeof x !== 'string' || x.trim().length === 0
 
 export function validateExercise(
-  exercise: Partial<EnhancedExercise>
+  exercise: Partial<Exercise>
 ): ValidationResult {
   const errors: ValidationError[] = []
   checkName(exercise.name, EXERCISE_NAME_PATTERN, errors)
@@ -125,48 +115,6 @@ export function validateExercise(
         'icon',
         'Icon must be one of the predefined icons',
         ValidationErrorCode.INVALID_ICON
-      )
-    )
-  }
-
-  checkMaxLength(exercise.description, 'description', 500, errors)
-  checkMaxLength(exercise.instructions, 'instructions', 1000, errors)
-
-  if (
-    exercise.difficulty &&
-    !VALID_DIFFICULTIES.includes(exercise.difficulty)
-  ) {
-    errors.push(
-      err(
-        'difficulty',
-        `Difficulty must be one of: ${VALID_DIFFICULTIES.join(', ')}`
-      )
-    )
-  }
-
-  const lists = [
-    ['muscleGroups', 'All muscle groups must be non-empty strings'],
-    ['equipment', 'All equipment items must be non-empty strings'],
-    ['tags', 'All tags must be non-empty strings']
-  ] as const
-  for (const [field, message] of lists) {
-    const list: unknown = exercise[field]
-    if (Array.isArray(list) && list.some(isBlankOrNotString)) {
-      errors.push(err(field, message))
-    }
-  }
-
-  const usageCount: unknown = exercise.usageCount
-  if (
-    usageCount !== undefined &&
-    usageCount !== null &&
-    (typeof usageCount !== 'number' || usageCount < 0)
-  ) {
-    errors.push(
-      err(
-        'usageCount',
-        'Usage count must be a non-negative number',
-        ValidationErrorCode.INVALID_RANGE
       )
     )
   }

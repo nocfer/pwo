@@ -11,7 +11,6 @@ import type { Program } from '@/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native'
-import { Dot } from '../common/Dot'
 import { Checkbox } from '@/components/ui'
 
 export interface ProgramListItemProps {
@@ -22,8 +21,6 @@ export interface ProgramListItemProps {
   selected?: boolean
   onSelectionChange?: (selected: boolean) => void
   showMetadata?: boolean
-  /** Has an unsynced offline write — shows an amber pending dot */
-  pending?: boolean
   style?: ViewStyle
 }
 
@@ -40,7 +37,6 @@ export function ProgramListItem({
   selected = false,
   onSelectionChange,
   showMetadata = true,
-  pending = false,
   style
 }: ProgramListItemProps) {
   const [menuVisible, setMenuVisible] = useState(false)
@@ -90,7 +86,6 @@ export function ProgramListItem({
 
       <View style={styles.content}>
         <View style={styles.header}>
-          {pending && <Dot />}
           <Text style={styles.name} numberOfLines={1}>
             {program.name}
           </Text>

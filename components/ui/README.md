@@ -10,7 +10,7 @@ assemble from it.
 import {
   Button, Chip, Badge, TextField, Stepper, Segmented, Toggle, Checkbox,
   Card, ListRow, StatTile,
-  Ring, Sheet, Toast, UndoToast, Banner
+  Ring, Sheet, Toast, UndoToast
 } from '@/components/ui'
 ```
 
@@ -62,9 +62,9 @@ Tiny uppercase, tracked provenance/status label. Non-interactive.
 | Prop | Type | Default |
 |---|---|---|
 | `label` | `string` | — (uppercased automatically) |
-| `tone` | `'custom' \| 'coach' \| 'builtin' \| 'pr' \| 'new'` | `'custom'` |
+| `tone` | `'custom' \| 'coach' \| 'pr' \| 'new'` | `'custom'` |
 
-`builtin` renders a leading lock glyph. `pr`/`new` are dark-on-lime.
+`pr`/`new` are dark-on-lime.
 
 ### TextField
 Themed input. Focus = lime border + lime caret.
@@ -77,7 +77,7 @@ Themed input. Focus = lime border + lime caret.
 | `keyboardType` | `KeyboardTypeOptions` | per-variant | overrides the variant default |
 | `editable` | `boolean` | `true` | |
 | `maxLength` | `number` | — | |
-| `secureTextEntry` / `autoCapitalize` / `autoComplete` / `autoCorrect` / `textContentType` / `returnKeyType` / `onSubmitEditing` | — | — | passed through to the underlying `TextInput` (forms / auth) |
+| `secureTextEntry` / `autoCapitalize` / `autoComplete` / `autoCorrect` / `textContentType` / `returnKeyType` / `onSubmitEditing` | — | — | passed through to the underlying `TextInput` (forms) |
 
 ### Stepper
 `−` / value / `+`. A11y `adjustable` with increment/decrement actions.
@@ -204,25 +204,13 @@ Reversible-delete variant: a lime countdown ring commits the delete on completio
 | `durationMs` | `number` | `5000` |
 | `onUndo` / `onComplete` | `() => void` | — |
 
-### Banner
-Slim full-width status strip. Presentational — wrap in an animated container to
-slide it (see `OfflineBanner`).
-
-| Prop | Type | Default |
-|---|---|---|
-| `message` | `string` | — |
-| `tone` | `'offline' \| 'info' \| 'success'` | `'info'` |
-| `icon` | `Ionicons` name | — |
-| `showDot` | `boolean` | `false` |
-
 ---
 
 ## Wrappers in `components/common`
 
 | `common` | kit |
 |---|---|
-| `OfflineBanner` | wraps `Banner` (+ connectivity & slide) |
 | `workout/CountdownRing` | wraps `Ring` (+ session-cyan defaults) |
 
-Containers (Card / ListRow / StatTile), overlays (Sheet / Toast / Banner / Ring),
+Containers (Card / ListRow / StatTile), overlays (Sheet / Toast / Ring),
 and the remaining screen migrations land in later steps.

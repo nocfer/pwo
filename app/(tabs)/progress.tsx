@@ -9,7 +9,6 @@ import {
   PersonalRecordsCard,
   WeeklySummaryCard
 } from '@/components/progress'
-import { SyncChip } from '@/components/common'
 import { Button } from '@/components/ui'
 import { type AggregatedProgress, useAllProgress } from '@/hooks/data'
 import {
@@ -144,7 +143,6 @@ export default function StatisticsScreen() {
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <Text style={styles.title}>Statistics</Text>
-            <SyncChip />
           </View>
           <Text style={styles.subtitle}>Your fitness insights</Text>
         </View>

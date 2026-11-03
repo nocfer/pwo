@@ -15,12 +15,7 @@ export type Exercise = {
    * Stored as string to keep the model platform-agnostic.
    */
   icon?: string
-  description?: string | undefined
   source: ExerciseSource
-  instructions?: string | undefined
-  media?: string | undefined
-  createdBy?: string
   createdAt: string // ISO
   updatedAt: string // ISO
-  deletedAt?: string | undefined
 }

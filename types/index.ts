@@ -2,16 +2,6 @@
  * Centralized type exports
  */
 
-// Storage types
-export type {
-  EventRecord,
-  SessionState,
-  StepCompletionAttempt,
-  StepCompletionRecord,
-  StepCompletionState,
-  StepStatus
-} from './storage'
-
 // Log types
 export type { Log, LogSet } from './log'
 
@@ -44,23 +34,10 @@ export type {
   WorkoutState
 } from './workout'
 
-// Enhanced types
 export type {
-  ConflictResolution,
   DataType,
   DateRange,
-  EnhancedDataActions,
-  EnhancedDataState,
-  EnhancedExercise,
-  ImportData,
-  ImportError,
-  ImportErrorCode,
-  ImportResult,
-  ImportedItem,
-  PendingMutation,
   SearchState,
-  SkippedItem,
-  SyncState,
   ValidationError,
   ValidationErrorCode,
   ValidationResult

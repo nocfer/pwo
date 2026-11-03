@@ -2,7 +2,7 @@
  * UnifiedDataManager - Central component for managing exercises and programs
  */
 
-import { useDataContext, usePendingIds } from '@/context/DataContext'
+import { useDataContext } from '@/context/DataContext'
 import { haptics } from '@/lib/haptics'
 import { showError } from '@/lib/toast'
 import { theme } from '@/theme/theme'
@@ -37,7 +37,6 @@ export function UnifiedDataManager({
   onActiveTabChange
 }: Props) {
   const { state, actions } = useDataContext()
-  const pendingIds = usePendingIds()
   const [activeTab, setActiveTab] = useState<DataType>(initialTab)
   const [searchState, setSearchState] = useState<SearchState>({
     query: searchQuery,
@@ -374,7 +373,6 @@ export function UnifiedDataManager({
         onEmptySecondaryAction={
           activeTab === 'programs' ? handleScanQR : undefined
         }
-        pendingIds={pendingIds}
         style={styles.dataList}
       />
 

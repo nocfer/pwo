@@ -1,4 +1,3 @@
-import { SyncChip } from '@/components/common'
 import { UnifiedDataManager } from '@/components/data'
 import {
   AnimatedIcon,
@@ -43,7 +42,6 @@ export default function LibraryScreen() {
       <View style={styles.header}>
         <View style={styles.headerTitleGroup}>
           <Text style={styles.title}>Library</Text>
-          <SyncChip />
         </View>
         <View style={styles.headerActions}>
           <Pressable
