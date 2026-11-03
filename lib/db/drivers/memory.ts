@@ -6,7 +6,7 @@
  * docs/adr/0004). Test-only by construction: `node:sqlite` does not exist in a
  * React Native or browser runtime, so app code must never reach this module —
  * which is what the `no-restricted-imports` rule in `eslint.config.js` enforces,
- * and why `openLocalStore` reaches the device driver through a lazy import.
+ * and why `drivers/device.ts` reaches the device driver through a lazy import.
  */
 
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'

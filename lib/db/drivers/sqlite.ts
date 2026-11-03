@@ -21,7 +21,8 @@ export async function createSQLiteDriver(
   const db: SQLiteDatabase = await openDatabaseAsync(databaseName)
 
   // WAL keeps a reader (an aggregate query) from blocking the writer (a set
-  // being logged). Foreign keys are off by default in SQLite and the schema
+  // being logged); on web the OPFS VFS has no shared memory, so it stays in
+  // `delete` mode. Foreign keys are off by default in SQLite and the schema
   // relies on them.
   await db.execAsync('PRAGMA journal_mode = WAL;')
   await db.execAsync('PRAGMA foreign_keys = ON;')

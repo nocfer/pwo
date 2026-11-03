@@ -1,19 +1,22 @@
 # SQLite on every platform, including web
 
-Status: accepted, amended by ADR-0005. MMKV still holds the in-flight Session. The app has no authentication at all.
+Status: accepted, amended by ADR-0005. MMKV still holds the in-flight Session. The app has no authentication at all. Revised by ticket 06: no COOP/COEP service worker (see below).
 
 Device-side aggregates (ADR-0002) need real queries over the full Log history, which MMKV
 cannot provide — it is a key-value store, so every PR or consistency calculation would
 mean scanning all sets in JavaScript. We use `expo-sqlite` on native and on web, behind a
 narrow driver seam, with Repository contracts above it so features never see SQL.
 
-Web support in `expo-sqlite` is alpha and needs Metro configured for wasm plus
-`Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy:
-credentialless`, which unlock the `SharedArrayBuffer` its OPFS storage requires. The web
-build is deployed to GitHub Pages, which cannot set response headers — so a service worker
-(`coi-serviceworker`) supplies them, a technique that also lays the groundwork for a PWA.
-Cross-origin isolation is safe here because the app has no authentication (ADR-0005), so
-there are no OAuth popups or iframes to break.
+Web support in `expo-sqlite` is alpha and needs Metro configured for wasm. It runs SQLite
+in a worker over OPFS. Its docs also ask for `Cross-Origin-Opener-Policy` and
+`Cross-Origin-Embedder-Policy` headers, but they exist only to unlock `SharedArrayBuffer`,
+and `expo-sqlite` uses that only for its *synchronous* API. The Driver is async-only, so the
+web build runs without cross-origin isolation (verified in Chromium against the exported
+build, ticket 06). That matters because the web build is deployed to GitHub Pages, which
+cannot set response headers. We do not add a header-supplying service worker
+(`coi-serviceworker`). If a synchronous `expo-sqlite` API is ever needed on web, that
+service worker becomes required. Cross-origin isolation would be safe then, because the app
+has no authentication (ADR-0005).
 
 ## Consequences
 
@@ -22,6 +25,8 @@ there are no OAuth popups or iframes to break.
 - If web alpha support proves unworkable, only the web driver is replaced (`wa-sqlite`
   over an IndexedDB VFS needs no headers). No queries or Repositories change — this is the
   reason the driver seam exists.
+- `expo-sqlite`'s OPFS storage holds an exclusive handle on the database file, so only
+  one browser tab at a time can open the LocalStore. A second tab gets an error state.
 - The seam is also what makes an in-memory driver possible, so the data layer is testable
   without a device or a browser.
 - LocalStore needs versioned schema migrations from the first release, since the database

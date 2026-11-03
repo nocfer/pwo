@@ -7,6 +7,7 @@
  */
 
 import type { Driver } from '@/lib/db/driver'
+import { openDeviceDriver } from '@/lib/db/drivers/device'
 import { MIGRATIONS, migrate, type Migration } from '@/lib/db/migrations'
 import { createRepositories, type Repositories } from '@/lib/repositories'
 
@@ -57,13 +58,4 @@ export async function openLocalStore(
     await driver.close().catch(() => undefined)
     throw error
   }
-}
-
-/**
- * Imported lazily so that consumers which supply their own Driver — tests, and
- * a future web build with a different engine — never pull `expo-sqlite` in.
- */
-async function openDeviceDriver(): Promise<Driver> {
-  const { createSQLiteDriver } = await import('@/lib/db/drivers/sqlite')
-  return createSQLiteDriver()
 }
