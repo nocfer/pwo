@@ -35,9 +35,9 @@ export function buildWorkoutRecap(
   elapsedMs: number,
   bestWeightById: Map<string, number>,
   /**
-   * All-time best hold (seconds) per timed exercise, before this session.
-   * Optional/empty until a duration-PR source exists; an unknown prior best is
-   * treated as "no PR" — the same conservative rule as weight PRs.
+   * All-time best hold (seconds) per timed exercise, from every other Log.
+   * An unknown prior best is treated as "no PR" — the same conservative rule
+   * as weight PRs.
    */
   bestDurationById?: Map<string, number>
 ): WorkoutRecap {

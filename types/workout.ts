@@ -94,14 +94,6 @@ export type WorkoutState = {
   isCompleted: boolean
 }
 
-export type PrefillEntry = {
-  exerciseId: string
-  reps: number
-  weight: number
-}
-
-export type PrefillData = PrefillEntry[]
-
 export type PrefillMap = Map<string, { reps: number; weight: number }>
 
 export type WorkoutAction =

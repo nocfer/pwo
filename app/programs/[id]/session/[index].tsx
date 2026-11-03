@@ -19,7 +19,7 @@ import {
   useExerciseNames,
   useExercises,
   usePrograms,
-  usePRs
+  usePRsBefore
 } from '@/hooks/data'
 import {
   useElapsedTimer,
@@ -40,7 +40,7 @@ import { formatHold } from '@/lib/utils/format'
 import { showToast } from '@/lib/toast'
 import { readPersistedWorkout } from '@/lib/workout-persistence'
 import { theme } from '@/theme/theme'
-import type { Program } from '@/types'
+import type { PersonalRecordType, Program } from '@/types'
 import type { ExerciseState } from '@/types/workout'
 import { isTimedSet } from '@/types/workout'
 import { usePreventRemove } from '@react-navigation/native'
@@ -103,7 +103,10 @@ function WorkoutSessionContent() {
     confirmEnd,
     cancelEnd
   } = useEndWorkout()
-  const { data: prsData } = usePRs(100)
+  const { data: priorPRs } = usePRsBefore(
+    state.workoutId,
+    useMemo(() => state.exercises.map(ex => ex.exerciseId), [state.exercises])
+  )
   const { completeSession } = useDataActions()
   const navigation = useNavigation()
   const router = useRouter()
@@ -435,28 +438,38 @@ function WorkoutSessionContent() {
     [state.exercises, state.expandedExerciseIndex]
   )
 
-  // Best all-time weight per exercise (before this session) → PR detection.
-  const bestWeightById = useMemo(() => {
-    const map = new Map<string, number>()
-    const best = prsData?.bestPRs
-    if (!best) return map
-    for (const [exerciseId, byType] of best) {
-      const weightPR = byType.get('max_weight')
-      if (weightPR) map.set(exerciseId, weightPR.value)
-    }
-    return map
-  }, [prsData])
+  // Best weight and hold per exercise from every other Log → PR detection.
+  const [bestWeightById, bestDurationById] = useMemo(() => {
+    const pick = (type: PersonalRecordType) =>
+      new Map(
+        (priorPRs ?? [])
+          .filter(pr => pr.type === type)
+          .map(pr => [pr.exerciseId, pr.value])
+      )
+    return [pick('max_weight'), pick('max_duration')]
+  }, [priorPRs])
 
   // Only compute the recap once completed — it is the only time it is rendered,
   // and gating avoids the per-second recompute while the workout is live. PR
-  // flags still self-heal: bestWeightById updates when usePRs resolves, which
+  // flags still self-heal: the bests update when usePRsBefore resolves, which
   // re-runs this memo even on the (still-mounted) recap screen.
   const recap = useMemo(
     () =>
       state.isCompleted
-        ? buildWorkoutRecap(state.exercises, elapsedMs, bestWeightById)
+        ? buildWorkoutRecap(
+            state.exercises,
+            elapsedMs,
+            bestWeightById,
+            bestDurationById
+          )
         : null,
-    [state.isCompleted, state.exercises, elapsedMs, bestWeightById]
+    [
+      state.isCompleted,
+      state.exercises,
+      elapsedMs,
+      bestWeightById,
+      bestDurationById
+    ]
   )
 
   // Write the finished Session's Log once. Both natural completion and End

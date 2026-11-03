@@ -1,4 +1,4 @@
-import { ProgramProgressMetrics, useExerciseNames } from '@/hooks/data'
+import { type ProgramProgress, useExerciseNames } from '@/hooks/data'
 import { getFirstReps, getTotalReps, getTotalRest } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
 import { Program } from '@/types'
@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { AnimatedCard } from '../common'
 
-type Props = { program: Program; programMetrics: ProgramProgressMetrics }
+type Props = { program: Program; progress: ProgramProgress | null }
 
 // Format seconds to human-readable time (e.g., "15 min", "1h 30m")
 function formatEstimatedTime(seconds: number): string {
@@ -21,11 +21,11 @@ function formatEstimatedTime(seconds: number): string {
   return `${minutes} min`
 }
 
-export default function ProgramView({ program, programMetrics }: Props) {
+export default function ProgramView({ program, progress }: Props) {
   const exerciseNames = useExerciseNames()
-  const hasSessions = programMetrics.totalSessions > 0
-  const nextSessionIndex = programMetrics.nextSessionIndex ?? 1
-  const hasCompletedBefore = programMetrics.lifetimeSessionsCompleted > 0
+  const sessionsCompleted = progress?.sessionsCompleted ?? 0
+  const timeSpentSeconds = progress?.timeSpentSeconds ?? 0
+  const hasCompletedBefore = sessionsCompleted > 0
   const ctaLabel = hasCompletedBefore ? 'Start Again' : 'Start Workout'
 
   // Calculate workout stats
@@ -89,7 +89,7 @@ export default function ProgramView({ program, programMetrics }: Props) {
       pathname: '/programs/[id]/session/[index]',
       params: {
         id: program.id,
-        index: String(nextSessionIndex)
+        index: '1'
       }
     })
   }
@@ -99,12 +99,10 @@ export default function ProgramView({ program, programMetrics }: Props) {
       {/* Hero Start Card */}
       <AnimatedCard>
         <Pressable
-          disabled={!hasSessions}
           onPress={handleStartWorkout}
           style={({ pressed }) => [
             styles.heroCard,
-            pressed && styles.heroCardPressed,
-            !hasSessions && styles.heroCardDisabled
+            pressed && styles.heroCardPressed
           ]}
         >
           <View style={styles.heroContent}>
@@ -221,22 +219,17 @@ export default function ProgramView({ program, programMetrics }: Props) {
             <View style={styles.lifetimeStats}>
               <View style={styles.lifetimeStat}>
                 <Text style={styles.lifetimeStatValue}>
-                  {programMetrics.lifetimeSessionsCompleted}
+                  {sessionsCompleted}
                 </Text>
                 <Text style={styles.lifetimeStatLabel}>
                   workout
-                  {programMetrics.lifetimeSessionsCompleted !== 1
-                    ? 's'
-                    : ''}{' '}
-                  completed
+                  {sessionsCompleted !== 1 ? 's' : ''} completed
                 </Text>
               </View>
-              {programMetrics.lifetimeTimeSpentSeconds > 0 && (
+              {timeSpentSeconds > 0 && (
                 <View style={styles.lifetimeStat}>
                   <Text style={styles.lifetimeStatValue}>
-                    {formatEstimatedTime(
-                      programMetrics.lifetimeTimeSpentSeconds
-                    )}
+                    {formatEstimatedTime(timeSpentSeconds)}
                   </Text>
                   <Text style={styles.lifetimeStatLabel}>total time</Text>
                 </View>
@@ -266,9 +259,6 @@ const styles = StyleSheet.create({
   heroCardPressed: {
     opacity: 0.9,
     transform: [{ scale: 0.98 }]
-  },
-  heroCardDisabled: {
-    opacity: 0.5
   },
   heroContent: {
     flexDirection: 'row',

@@ -4,7 +4,7 @@
  * Provides logic to prioritize programs based on recent usage and favorites.
  * Ensures consistent ordering across app sessions.
  *
- * All functions accept data as parameters — no storage or API calls are made here.
+ * All functions accept data as parameters — nothing is read here.
  */
 
 import type { Program } from '@/types'
@@ -15,10 +15,10 @@ export interface ProgramWithPriority extends Program {
   priorityScore: number
 }
 
-/** Shape of recent activity entries from the API progress endpoint */
+/** A recent Session: which Program it ran, and when it completed. */
 export interface RecentActivityEntry {
-  date: string
-  workoutId: string
+  programId: string
+  completedAt: string
 }
 
 /**
@@ -59,10 +59,8 @@ function calculatePriorityScore(
 }
 
 /**
- * Derive per-program usage stats from API recent activity data.
- *
- * The `recentActivity` array comes from `fetchProgress().recentActivity`
- * where each entry has a `workoutId` (the program slug/id) and a `date`.
+ * Derive per-program usage stats from recent Sessions (the Progress
+ * overview's `recentActivity`).
  */
 export function getProgramUsageStats(
   recentActivity: RecentActivityEntry[]
@@ -73,19 +71,19 @@ export function getProgramUsageStats(
   >()
 
   for (const entry of recentActivity) {
-    const existing = usageStats.get(entry.workoutId)
+    const existing = usageStats.get(entry.programId)
 
     if (existing) {
       existing.usageCount += 1
       if (
         !existing.lastUsed ||
-        new Date(entry.date) > new Date(existing.lastUsed)
+        new Date(entry.completedAt) > new Date(existing.lastUsed)
       ) {
-        existing.lastUsed = entry.date
+        existing.lastUsed = entry.completedAt
       }
     } else {
-      usageStats.set(entry.workoutId, {
-        lastUsed: entry.date,
+      usageStats.set(entry.programId, {
+        lastUsed: entry.completedAt,
         usageCount: 1
       })
     }
@@ -99,7 +97,7 @@ export function getProgramUsageStats(
  * Returns programs sorted by priority (highest first).
  *
  * @param programs - The list of programs to prioritize
- * @param recentActivity - Recent activity entries from the API progress endpoint
+ * @param recentActivity - Recent Sessions, from the Progress overview
  */
 export function prioritizePrograms(
   programs: Program[],

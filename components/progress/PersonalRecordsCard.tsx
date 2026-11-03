@@ -4,7 +4,6 @@
 
 import { Skeleton } from '@/components/common/Skeleton'
 import { isPRRecent, useExercises, usePRs } from '@/hooks/data'
-import { isLoadFailure } from '@/lib/api'
 import { theme } from '@/theme/theme'
 import { Exercise } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
@@ -50,11 +49,11 @@ export default function PersonalRecordsCard({ limit = 3, onViewAll }: Props) {
     )
   }
 
-  if (isLoadFailure(error) && !prsData) {
+  if (error) {
     return <ProgressCardError title="Couldn't load records" />
   }
 
-  const prs = prsData?.latestPRs ?? []
+  const prs = prsData ?? []
   const newCount = prs.filter(pr => isPRRecent(pr, 7)).length
 
   if (prs.length === 0) {

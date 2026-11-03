@@ -21,7 +21,7 @@ export default function ProgramDetail() {
     [programs, id]
   )
 
-  const { metrics: programMetrics } = useProgramProgress(program)
+  const { data: progress } = useProgramProgress(program?.id)
 
   if (loading) {
     return <LoadingScreen />
@@ -80,9 +80,7 @@ export default function ProgramDetail() {
         style={styles.container}
         contentContainerStyle={styles.content}
       >
-        {programMetrics && (
-          <ProgramView program={program} programMetrics={programMetrics!} />
-        )}
+        <ProgramView program={program} progress={progress} />
       </ScrollView>
       <QRCodeShareModal
         program={program}

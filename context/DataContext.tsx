@@ -38,19 +38,12 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
-  useReducer
+  useMemo
 } from 'react'
 
 // ============================================================================
 // Types
 // ============================================================================
-
-interface DataState {
-  progressVersion: number
-  historyVersion: number
-  completedVersion: number
-}
 
 type LocalStoreData = {
   exercises: Exercise[]
@@ -59,23 +52,13 @@ type LocalStoreData = {
   programsLoading: boolean
 }
 
-type DataAction =
-  | { type: 'INCREMENT_PROGRESS_VERSION' }
-  | { type: 'INCREMENT_HISTORY_VERSION' }
-  | { type: 'INCREMENT_COMPLETED_VERSION' }
-  | { type: 'REFRESH_ALL' }
-
 type DataContextValue = {
-  state: DataState & LocalStoreData & EnhancedDataState
+  state: LocalStoreData & EnhancedDataState
 
   // Actions
   actions: {
     // Writes a finished Session's Log, then clears it from MMKV
     completeSession: (session: WorkoutState) => Promise<void>
-
-    // Refresh data
-    refreshAll: () => void
-    refreshProgress: () => void
 
     // Exercises CRUD
     upsertExercise: (
@@ -90,36 +73,6 @@ type DataContextValue = {
     deleteProgram: (id: string) => Promise<void>
     deletePrograms: (ids: string[]) => Promise<void>
   } & EnhancedDataActions
-}
-
-// ============================================================================
-// Initial State & Reducer
-// ============================================================================
-
-export const initialState: DataState = {
-  progressVersion: 0,
-  historyVersion: 0,
-  completedVersion: 0
-}
-
-export function dataReducer(state: DataState, action: DataAction): DataState {
-  switch (action.type) {
-    case 'INCREMENT_PROGRESS_VERSION':
-      return { ...state, progressVersion: state.progressVersion + 1 }
-    case 'INCREMENT_HISTORY_VERSION':
-      return { ...state, historyVersion: state.historyVersion + 1 }
-    case 'INCREMENT_COMPLETED_VERSION':
-      return { ...state, completedVersion: state.completedVersion + 1 }
-    case 'REFRESH_ALL':
-      return {
-        ...state,
-        progressVersion: state.progressVersion + 1,
-        historyVersion: state.historyVersion + 1,
-        completedVersion: state.completedVersion + 1
-      }
-    default:
-      return state
-  }
 }
 
 // ============================================================================
@@ -138,7 +91,6 @@ const listPrograms = (programs: ProgramsRepository) => programs.list()
 // ============================================================================
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(dataReducer, initialState)
   const localStore = useLocalStoreState()
   const loadedExercises = useLiveQuery(
     localStore.repositories?.exercises ?? null,
@@ -167,14 +119,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       recordSession(readRepositories(localStore).logs, session),
     [localStore]
   )
-
-  const refreshAll = useCallback(() => {
-    dispatch({ type: 'REFRESH_ALL' })
-  }, [])
-
-  const refreshProgress = useCallback(() => {
-    dispatch({ type: 'INCREMENT_PROGRESS_VERSION' })
-  }, [])
 
   const upsertExercise = useCallback(
     ({ id, ...input }: ExerciseInput & { id?: string }) => {
@@ -220,7 +164,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const contextValue: DataContextValue = {
     state: {
-      ...state,
       exercises: loadedExercises ?? NO_EXERCISES,
       exercisesLoading:
         loadedExercises === undefined && localStore.status !== 'error',
@@ -234,8 +177,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     },
     actions: {
       completeSession,
-      refreshAll,
-      refreshProgress,
       upsertExercise,
       deleteExercise,
       deleteExercises,
@@ -277,15 +218,6 @@ export function useExerciseNames(): Map<string, string> {
     () => new Map(state.exercises.map(e => [e.id, e.name])),
     [state.exercises]
   )
-}
-
-export function useRefreshVersions() {
-  const { state } = useDataContext()
-  return {
-    progressVersion: state.progressVersion,
-    historyVersion: state.historyVersion,
-    completedVersion: state.completedVersion
-  }
 }
 
 /**

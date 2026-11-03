@@ -4,7 +4,6 @@
 
 import { Skeleton } from '@/components/common/Skeleton'
 import { useConsistencyData, useWeeklyStats } from '@/hooks/data'
-import { isLoadFailure } from '@/lib/api'
 import { theme } from '@/theme/theme'
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useRef } from 'react'
@@ -55,8 +54,7 @@ export default function WeeklySummaryCard({ onStartWorkout }: Props) {
     )
   }
 
-  // A real load failure with nothing cached → error (not "no data yet").
-  if (isLoadFailure(error) && !stats) {
+  if (error) {
     return <ProgressCardError title="Couldn't load this week" />
   }
 

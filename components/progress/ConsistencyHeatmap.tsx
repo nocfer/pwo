@@ -3,12 +3,7 @@
  */
 
 import { Skeleton } from '@/components/common/Skeleton'
-import {
-  getDayLabels,
-  useConsistencyData,
-  type ConsistencyLevel
-} from '@/hooks/data'
-import { isLoadFailure } from '@/lib/api'
+import { useConsistencyData, type ConsistencyLevel } from '@/hooks/data'
 import { theme } from '@/theme/theme'
 import { useEffect, useRef } from 'react'
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -18,6 +13,8 @@ import { CompactEmptyState } from './ProgressEmptyState'
 type Props = {
   weeks?: number
 }
+
+const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 const CELL_SIZE = 22
 const CELL_GAP = 3
@@ -54,7 +51,7 @@ export default function ConsistencyHeatmap({ weeks = 8 }: Props) {
     )
   }
 
-  if (isLoadFailure(error) && !data) {
+  if (error) {
     return <ProgressCardError title="Couldn't load consistency" />
   }
 
@@ -73,8 +70,6 @@ export default function ConsistencyHeatmap({ weeks = 8 }: Props) {
     )
   }
 
-  const dayLabels = getDayLabels()
-
   return (
     <Animated.View style={[styles.card, { opacity: fadeAnim }]}>
       <View style={styles.header}>
@@ -84,7 +79,7 @@ export default function ConsistencyHeatmap({ weeks = 8 }: Props) {
 
       <View style={styles.gridContainer}>
         <View style={styles.dayLabelsColumn}>
-          {dayLabels.map((label, i) => (
+          {DAY_LABELS.map((label, i) => (
             <View key={i} style={styles.dayLabelCell}>
               <Text style={styles.dayLabel}>{label}</Text>
             </View>

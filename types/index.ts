@@ -29,14 +29,9 @@ export type {
 
 // Progress types
 export type {
-  ExerciseProgress,
-  PRHistory,
   PersonalRecord,
   PersonalRecordType,
-  ProgramProgress,
-  SetRecord,
-  WeeklyStats,
-  WorkoutProgress
+  WeeklyStats
 } from './progress'
 
 // Workout execution types (v1.2 state machine)

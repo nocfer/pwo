@@ -1,34 +1,23 @@
 /**
- * usePrefill — fetches last-logged reps/weight per exercise at workout start.
- * Falls back to empty map on error so callers use program targets.
+ * usePrefill — each Exercise's last logged rep Set, to fill a new Session's
+ * Sets with. Empty when there is no history, so callers use Program targets.
  */
 
-import { fetchPrefillData } from '@/lib/api'
-import useAsyncData from '@/hooks/useAsyncData'
-import type { PrefillData, PrefillMap } from '@/types/workout'
-import { useMemo } from 'react'
+import { useProgress } from '@/hooks/data/useProgress'
+import type { ProgressRepository } from '@/lib/repositories/progress'
+import type { PrefillMap } from '@/types/workout'
+import { useCallback } from 'react'
+
+const NO_PREFILL: PrefillMap = new Map()
 
 export function usePrefill(exerciseIds: string[]) {
-  const skip = exerciseIds.length === 0
-
-  const { data, loading, error } = useAsyncData<PrefillData>(
-    () => fetchPrefillData(exerciseIds),
-    [exerciseIds.join(',')],
-    { skip }
+  const key = exerciseIds.join(',')
+  const { data, loading } = useProgress(
+    useCallback(
+      (progress: ProgressRepository) =>
+        progress.prefill(key ? key.split(',') : []),
+      [key]
+    )
   )
-
-  const prefillMap = useMemo<PrefillMap>(() => {
-    const map: PrefillMap = new Map()
-    if (!data) return map
-    for (const entry of data) {
-      map.set(entry.exerciseId, { reps: entry.reps, weight: entry.weight })
-    }
-    return map
-  }, [data])
-
-  return {
-    prefillMap,
-    isLoading: loading,
-    error
-  }
+  return { prefillMap: data ?? NO_PREFILL, isLoading: loading }
 }

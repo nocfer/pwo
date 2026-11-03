@@ -36,3 +36,18 @@ export function formatDate(date: Date | string): string {
 export function getTodayIndex(): number {
   return getMondayBasedDayIndex(new Date())
 }
+
+/** YYYY-MM-DD of the local calendar day `date` falls on. */
+export function formatLocalDate(date: Date | string): string {
+  const d = typeof date === 'string' ? new Date(date) : date
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${month}-${day}`
+}
+
+/** `date` moved by `days` local calendar days (DST-safe). */
+export function addDays(date: Date, days: number): Date {
+  const d = new Date(date)
+  d.setDate(d.getDate() + days)
+  return d
+}

@@ -3,8 +3,8 @@ import { AnimatedCard, EmptyState } from '@/components/common'
 import { useAuth } from '@/context/AuthContext'
 import {
   useAllProgress,
+  useConsistencyData,
   usePrograms,
-  useWeeklyActivity,
   useWeeklyStats
 } from '@/hooks/data'
 import { useResumableWorkout } from '@/hooks/workout'
@@ -30,6 +30,8 @@ import {
   View
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+
+const NO_ACTIVITY = [0, 0, 0, 0, 0, 0, 0]
 
 function getGreeting(): string {
   const hour = new Date().getHours()
@@ -70,7 +72,10 @@ export default function Index() {
     }
   }, [programs, aggregated])
 
-  const { data: weeklyData } = useWeeklyActivity()
+  const { data: thisWeek } = useConsistencyData(1)
+  const weeklyData =
+    thisWeek?.weeks[0].days.map(day => (day.workoutCount > 0 ? 1 : 0)) ??
+    NO_ACTIVITY
 
   const handleProgramSelect = (program: ProgramWithPriority) => {
     setProgramSelectorOpen(false)

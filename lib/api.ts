@@ -1,12 +1,11 @@
 /**
  * API SDK - Firebase-authenticated API client
  *
- * Provides methods to record Logs and fetch stats from the server API
- * using Firebase authentication tokens.
+ * The authenticated request helper. Nothing calls the server any more;
+ * ticket 09 deletes this file.
  */
 
 import { auth } from '@/lib/firebase'
-import type { PrefillData } from '@/types/workout'
 
 // Use global fetch — expo/fetch is for streaming (SSE) and has issues on iOS in Expo Go
 
@@ -172,155 +171,8 @@ async function request<T>(
 }
 
 /**
- * Fetch last-logged reps/weight per exercise for pre-filling workout sets.
- * Returns empty array on any error so callers fall back to program targets.
- */
-export async function fetchPrefillData(
-  exerciseIds: string[]
-): Promise<PrefillData> {
-  if (exerciseIds.length === 0) return []
-  const ids = exerciseIds.map(encodeURIComponent).join(',')
-  try {
-    return await request<PrefillData>(
-      `/api/v1/exercises/prefill?exerciseIds=${ids}`
-    )
-  } catch {
-    return []
-  }
-}
-
-// ─── Stats API Types ──────────────────────────────────────────────────────────
-
-/** Personal record from API */
-export interface APIPR {
-  id: string
-  userId: string
-  exerciseId: string
-  type: 'max_weight' | 'max_reps' | 'max_volume' | 'estimated_1rm'
-  value: number
-  achievedAt: string // ISO datetime
-  workoutId?: string
-  details?: { weight?: number; reps?: number }
-  isCurrent: boolean
-}
-
-/** Aggregated progress from API */
-export interface APIProgress {
-  totalWorkoutsCompleted: number
-  totalTimeSpentSeconds: number
-  totalRepsCompleted: number
-  activeWorkouts: number
-  currentStreak: number
-  recentActivity: { date: string; workoutId: string }[]
-  exercisesWithData: string[]
-}
-
-/** Weekly stats from API */
-export interface APIWeeklyStats {
-  weekStart: string
-  weekEnd: string
-  workoutsCompleted: number
-  workoutGoal: number
-  totalTimeSeconds: number
-  totalVolume: number
-  totalReps: number
-  exercisesPerformed: string[]
-  currentStreak: number
-}
-
-/** Consistency heatmap entry from API */
-export interface ConsistencyEntry {
-  date: string
-  workoutCount: number
-}
-
-/** Exercise progression data point from API */
-export interface ProgressionPoint {
-  date: string
-  reps: number
-  maxWeight?: number
-  volume?: number
-}
-
-// ─── Stats API Functions ──────────────────────────────────────────────────────
-
-/**
- * Fetch personal records
- */
-export async function fetchPRs(limit?: number): Promise<APIPR[]> {
-  const params = limit !== undefined ? `?limit=${limit}` : ''
-  return request<APIPR[]>(`/api/v1/stats/prs${params}`)
-}
-
-/**
- * Fetch personal records for a specific exercise
- */
-export async function fetchExercisePRs(
-  exerciseId: string,
-  current?: boolean
-): Promise<APIPR[]> {
-  const params = current !== undefined ? `?current=${current}` : ''
-  return request<APIPR[]>(
-    `/api/v1/stats/prs/${encodeURIComponent(exerciseId)}${params}`
-  )
-}
-
-/**
- * Fetch aggregated progress overview
- */
-export async function fetchProgress(): Promise<APIProgress> {
-  return request<APIProgress>('/api/v1/stats/progress')
-}
-
-/**
- * Fetch weekly stats
- */
-export async function fetchWeeklyStats(
-  weekStart?: string
-): Promise<APIWeeklyStats> {
-  const params = weekStart ? `?weekStart=${encodeURIComponent(weekStart)}` : ''
-  return request<APIWeeklyStats>(`/api/v1/stats/weekly${params}`)
-}
-
-/**
- * Fetch consistency heatmap data
- */
-export async function fetchConsistency(
-  weeks?: number
-): Promise<ConsistencyEntry[]> {
-  const params = weeks !== undefined ? `?weeks=${weeks}` : ''
-  return request<ConsistencyEntry[]>(`/api/v1/stats/consistency${params}`)
-}
-
-/**
- * Fetch exercise progression data
- */
-export async function fetchExerciseProgression(
-  exerciseId: string,
-  days?: number
-): Promise<ProgressionPoint[]> {
-  const params = days !== undefined ? `?days=${days}` : ''
-  return request<ProgressionPoint[]>(
-    `/api/v1/stats/exercises/${encodeURIComponent(exerciseId)}/progression${params}`
-  )
-}
-
-/**
  * Check if API is available and configured
  */
 export function isAPIAvailable(): boolean {
   return API_ENABLED && Boolean(API_BASE_URL)
-}
-
-/**
- * Whether an error from a data hook is a genuine load failure worth surfacing
- * as an error state (with retry). The API simply being disabled/unconfigured
- * is not a failure — it should read as "no data yet" (an empty state).
- */
-export function isLoadFailure(error: unknown): boolean {
-  if (!error) return false
-  if (error instanceof APIError) {
-    return error.code !== 'API_DISABLED'
-  }
-  return true
 }

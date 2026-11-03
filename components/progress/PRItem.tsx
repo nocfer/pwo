@@ -4,6 +4,7 @@
 
 import { isPRRecent } from '@/hooks/data'
 import { theme } from '@/theme/theme'
+import { formatHold } from '@/lib/utils/format'
 import type { PersonalRecord } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useRef } from 'react'
@@ -22,13 +23,15 @@ function formatPRValue(pr: PersonalRecord): string {
     case 'max_reps':
       return `${pr.value} reps`
     case 'max_weight':
-      return pr.details ? `${pr.value}kg × ${pr.details.reps}` : `${pr.value}kg`
+      return pr.details
+        ? `${pr.value} lb × ${pr.details.reps}`
+        : `${pr.value} lb`
     case 'max_volume':
-      return `${pr.value}kg volume`
+      return `${pr.value} lb volume`
     case 'estimated_1rm':
-      return `~${pr.value}kg 1RM`
-    default:
-      return String(pr.value)
+      return `~${pr.value} lb 1RM`
+    case 'max_duration':
+      return `${formatHold(pr.value)} hold`
   }
 }
 

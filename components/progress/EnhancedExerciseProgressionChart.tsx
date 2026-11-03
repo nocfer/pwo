@@ -15,6 +15,7 @@ import {
 import { Skeleton } from '@/components/common/Skeleton'
 import { useExercises } from '@/hooks/data/useExercises'
 import { haptics } from '@/lib/haptics'
+import { formatLocalDate } from '@/lib/utils/date'
 import { theme } from '@/theme/theme'
 import { Exercise, PersonalRecord } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
@@ -76,7 +77,7 @@ export function EnhancedExerciseProgressionChart({
     selectedExerciseId,
     days
   )
-  const { prs: exercisePRs } = useExercisePRs(selectedExerciseId ?? '')
+  const { data: exercisePRs } = useExercisePRs(selectedExerciseId)
 
   const catalogById = useMemo(() => {
     const map = new Map<string, Exercise>()
@@ -155,8 +156,8 @@ export function EnhancedExerciseProgressionChart({
     const bars = dataPoints.map((point, index) => {
       const value = values[index]
 
-      const isPR = exercisePRs.some((pr: PersonalRecord) => {
-        const prDate = new Date(pr.achievedAt).toISOString().split('T')[0]
+      const isPR = (exercisePRs ?? []).some((pr: PersonalRecord) => {
+        const prDate = formatLocalDate(pr.achievedAt)
         return (
           prDate === point.date &&
           ((selectedMetric === 'reps' && pr.type === 'max_reps') ||
@@ -184,7 +185,7 @@ export function EnhancedExerciseProgressionChart({
     selectedMetric === 'reps'
       ? 'reps'
       : selectedMetric === 'weight'
-        ? 'kg'
+        ? 'lb'
         : 'vol'
   const currentValue = lineData.length
     ? lineData[lineData.length - 1].value
