@@ -12,7 +12,11 @@ import {
   type SqlValue
 } from '@/lib/db/driver'
 import { createChangeSignal } from '@/lib/repositories/changes'
-import { createExercise, exerciseNamed } from '@/lib/repositories/exercises'
+import {
+  createExercise,
+  exerciseExists,
+  exerciseNamed
+} from '@/lib/repositories/exercises'
 import { validateProgram } from '@/lib/validation'
 import type { Program, ProgramBlock } from '@/types'
 import { uuid } from 'expo-modules-core'
@@ -212,11 +216,7 @@ export function createProgramsRepository(
         assertValid(shared)
         const blocks: ProgramBlock[] = []
         for (const { exerciseName, ...block } of shared.blocks) {
-          const [known] = await tx.query(
-            'SELECT 1 FROM exercises WHERE id = ?',
-            [block.exerciseId]
-          )
-          let exerciseId = known
+          let exerciseId = (await exerciseExists(tx, block.exerciseId))
             ? block.exerciseId
             : exerciseName && (await exerciseNamed(tx, exerciseName))
           if (!exerciseId) {
@@ -231,11 +231,8 @@ export function createProgramsRepository(
           blocks.push({ ...block, exerciseId })
         }
         return insertProgram(tx, {
-          name: shared.name,
-          description: shared.description,
+          ...shared,
           blocks,
-          initialWarmup: shared.initialWarmup,
-          defaultRestBetweenExercises: shared.defaultRestBetweenExercises,
           id: uuid.v4(),
           createdAt: now,
           updatedAt: now

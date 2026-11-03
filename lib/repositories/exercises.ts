@@ -57,6 +57,14 @@ export async function updateExercise(
   return row
 }
 
+export async function exerciseExists(
+  tx: DriverHandle,
+  id: string
+): Promise<boolean> {
+  const [row] = await tx.query('SELECT 1 FROM exercises WHERE id = ?', [id])
+  return Boolean(row)
+}
+
 /**
  * The id of the Exercise other than `exceptId` holding `name` in any case,
  * matching the unique index on `exercises.name`.
