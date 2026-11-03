@@ -174,6 +174,20 @@ describe('ProgramsRepository', () => {
       expect(await local.repositories.exercises.list()).toHaveLength(2)
     })
 
+    it('says up front why deleting them would be refused', async () => {
+      await programs().create({ ...legDay(), name: 'Leg Day' })
+
+      expect(
+        await local.repositories.exercises.removalRefusal([squat, plank])
+      ).toBe('Plank is used by "Leg Day"; Squat is used by "Leg Day"')
+    })
+
+    it('has no refusal for Exercises no Program uses', async () => {
+      expect(
+        await local.repositories.exercises.removalRefusal([squat])
+      ).toBeNull()
+    })
+
     it('lets them go once no Program uses them', async () => {
       const program = await programs().create(legDay())
       await programs().remove([program.id])

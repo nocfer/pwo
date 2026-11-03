@@ -64,8 +64,24 @@ async function assertStorable(
   if (clash) throw new Error(`Name "${input.name}" is already in use`)
 }
 
-/** `Squat is used by "Leg Day", "Full Body"; Plank is used by "Core"` */
-function describeUses(uses: { exercise: string; program: string }[]): string {
+/**
+ * Why removing `ids` would be refused, or null: `Squat is used by "Leg Day",
+ * "Full Body"; Plank is used by "Core"`
+ */
+async function removalRefusal(
+  handle: DriverHandle,
+  ids: readonly string[]
+): Promise<string | null> {
+  const uses = await handle.query<{ exercise: string; program: string }>(
+    `SELECT DISTINCT e.name AS exercise, p.name AS program
+     FROM program_blocks b
+     JOIN exercises e ON e.id = b.exercise_id
+     JOIN programs p ON p.id = b.program_id
+     WHERE b.exercise_id IN (${ids.map(() => '?').join(', ')})
+     ORDER BY e.name COLLATE NOCASE, p.name COLLATE NOCASE`,
+    ids
+  )
+  if (!uses.length) return null
   const byExercise = new Map<string, string[]>()
   for (const { exercise, program } of uses) {
     byExercise.set(exercise, [
@@ -128,22 +144,19 @@ export function createExercisesRepository(
       return toExercise(row)
     },
 
+    /** Why `remove(ids)` would be refused, or null if it wouldn't be. */
+    removalRefusal: (ids: readonly string[]) => removalRefusal(driver, ids),
+
     /** Refuses, naming the Programs, while any Program uses one of `ids`. */
     async remove(ids: readonly string[]): Promise<void> {
       if (!ids.length) return
-      const placeholders = ids.map(() => '?').join(', ')
       await driver.transaction(async tx => {
-        const uses = await tx.query<{ exercise: string; program: string }>(
-          `SELECT DISTINCT e.name AS exercise, p.name AS program
-           FROM program_blocks b
-           JOIN exercises e ON e.id = b.exercise_id
-           JOIN programs p ON p.id = b.program_id
-           WHERE b.exercise_id IN (${placeholders})
-           ORDER BY e.name COLLATE NOCASE, p.name COLLATE NOCASE`,
+        const refusal = await removalRefusal(tx, ids)
+        if (refusal) throw new Error(refusal)
+        await tx.exec(
+          `DELETE FROM exercises WHERE id IN (${ids.map(() => '?').join(', ')})`,
           ids
         )
-        if (uses.length) throw new Error(describeUses(uses))
-        await tx.exec(`DELETE FROM exercises WHERE id IN (${placeholders})`, ids)
       })
       changes.notify()
     }

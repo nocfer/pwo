@@ -60,6 +60,8 @@ type DataContextValue = {
     ) => Promise<Exercise>
     deleteExercise: (id: string) => Promise<void>
     deleteExercises: (ids: string[]) => Promise<void>
+    // Why deleting these Exercises would be refused, or null
+    exerciseRemovalRefusal: (ids: string[]) => Promise<string | null>
 
     // Programs CRUD
     upsertProgram: (input: ProgramInput & { id?: string }) => Promise<Program>
@@ -125,6 +127,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [localStore]
   )
 
+  const exerciseRemovalRefusal = useCallback(
+    (ids: string[]) =>
+      readRepositories(localStore).exercises.removalRefusal(ids),
+    [localStore]
+  )
+
   const deleteExercise = useCallback(
     (id: string) => deleteExercises([id]),
     [deleteExercises]
@@ -168,6 +176,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       upsertExercise,
       deleteExercise,
       deleteExercises,
+      exerciseRemovalRefusal,
       upsertProgram,
       importProgram,
       deleteProgram,
