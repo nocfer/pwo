@@ -24,9 +24,9 @@ describe('openLocalStore', () => {
   it('exposes working Repositories', async () => {
     const store = await openLocalStore({ createDriver: memory() })
 
-    await store.repositories.meta.set('owner-id', 'abc')
+    await store.repositories.meta.set('display-name', 'Ada')
 
-    expect(await store.repositories.meta.get('owner-id')).toBe('abc')
+    expect(await store.repositories.meta.get('display-name')).toBe('Ada')
     await store.close()
   })
 

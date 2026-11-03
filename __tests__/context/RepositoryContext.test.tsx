@@ -272,9 +272,9 @@ describe('createTestLocalStore', () => {
   it('gives working Repositories', async () => {
     test = await createTestLocalStore()
 
-    await test.repositories.meta.set('owner-id', 'abc')
+    await test.repositories.meta.set('display-name', 'Ada')
 
-    expect(await test.repositories.meta.get('owner-id')).toBe('abc')
+    expect(await test.repositories.meta.get('display-name')).toBe('Ada')
   })
 
   it('wraps children in a provider backed by that store', async () => {
@@ -292,9 +292,9 @@ describe('createTestLocalStore', () => {
     test = await createTestLocalStore()
     const other = await createTestLocalStore()
 
-    await test.repositories.meta.set('owner-id', 'abc')
+    await test.repositories.meta.set('display-name', 'Ada')
 
-    expect(await other.repositories.meta.get('owner-id')).toBeNull()
+    expect(await other.repositories.meta.get('display-name')).toBeNull()
     await other.close()
   })
 })
