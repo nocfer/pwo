@@ -5,9 +5,8 @@
 // web bundle fails outright — see
 // docs/adr/0004-sqlite-on-every-platform-including-web.md.
 //
-// Note this makes the web build *bundle*; making it *work* also needs
-// cross-origin isolation headers (COOP/COEP) for SharedArrayBuffer, which is the
-// web driver's ticket, not this one.
+// No COOP/COEP headers: `expo-sqlite` needs them only for its synchronous API,
+// which the Driver does not use (ADR-0004).
 const { getDefaultConfig } = require('expo/metro-config')
 
 const config = getDefaultConfig(__dirname)
