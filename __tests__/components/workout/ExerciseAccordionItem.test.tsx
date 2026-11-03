@@ -161,7 +161,7 @@ describe('ExerciseAccordionItem', () => {
       const texts = findByType(result, 'Text')
       expect(
         texts.some(
-          t => Array.isArray(t.props.children) && t.props.children.join('') === '3/3 · top 245 lb'
+          t => Array.isArray(t.props.children) && t.props.children.join('') === '3/3 · top 245 kg'
         )
       ).toBe(true)
     })

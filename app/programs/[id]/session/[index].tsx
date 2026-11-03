@@ -213,7 +213,7 @@ function WorkoutSessionContent() {
       const volume = set.weight * set.reps
       showToast({
         type: 'success',
-        text1: `Set logged · +${volume} lb`,
+        text1: `Set logged · +${volume} kg`,
         visibilityTime: 1500
       })
 
@@ -500,7 +500,7 @@ function WorkoutSessionContent() {
   const handleShare = useCallback(() => {
     if (!recap) return
     Share.share({
-      message: `Finished ${state.sessionName} — ${recap.setsCount} sets · ${recap.volume.toLocaleString('en-US')} lb · ${recap.timeStr}`
+      message: `Finished ${state.sessionName} — ${recap.setsCount} sets · ${recap.volume.toLocaleString('en-US')} kg · ${recap.timeStr}`
     }).catch(() => {})
   }, [state.sessionName, recap])
 

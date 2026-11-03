@@ -111,7 +111,7 @@ struct LockScreenLiveActivityView: View {
         Text("Next · Set \(state.setNumber)")
           .font(.system(size: 15, weight: .semibold))
           .foregroundStyle(Color.pwoText)
-        Text("\(state.exerciseName) · \(Int(state.weight)) lb × \(state.reps)")
+        Text("\(state.exerciseName) · \(state.weight.formatted()) kg × \(state.reps)")
           .font(.system(size: 12))
           .foregroundStyle(Color.pwoSubtext)
           .lineLimit(1)

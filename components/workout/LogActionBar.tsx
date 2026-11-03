@@ -24,14 +24,14 @@ export function LogActionBar({
             SET {setNumber} · {exerciseName.toUpperCase()}
           </Text>
           <Text style={styles.target}>
-            {weight} lb × {reps}
+            {weight} kg × {reps}
           </Text>
         </View>
         <Pressable
           style={({ pressed }) => [styles.logButton, pressed && styles.logPressed]}
           onPress={onLog}
           accessibilityRole="button"
-          accessibilityLabel={`Log set ${setNumber}, ${weight} pounds for ${reps} reps`}
+          accessibilityLabel={`Log set ${setNumber}, ${weight} kilograms for ${reps} reps`}
         >
           <Text style={styles.logText}>Log</Text>
         </Pressable>

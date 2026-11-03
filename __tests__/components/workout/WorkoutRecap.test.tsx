@@ -53,8 +53,8 @@ function model(overrides?: Partial<WorkoutRecapModel>): WorkoutRecapModel {
     volume: 12500,
     totalSkipped: 0,
     rows: [
-      { exerciseId: 'a', name: 'Bench', detail: '3 sets · top 145 lb', isPR: true },
-      { exerciseId: 'b', name: 'Squat', detail: '3 sets · top 225 lb', isPR: false }
+      { exerciseId: 'a', name: 'Bench', detail: '3 sets · top 145 kg', isPR: true },
+      { exerciseId: 'b', name: 'Squat', detail: '3 sets · top 225 kg', isPR: false }
     ],
     ...overrides
   }

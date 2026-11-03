@@ -103,7 +103,7 @@ export function SetRow({
 
   const valueDesc = isTimed
     ? `hold ${holdLabel}`
-    : `${weight} pounds for ${reps} reps`
+    : `${weight} kilograms for ${reps} reps`
   const a11yLabel = isCompleted
     ? `Set ${setNumber}, completed, ${valueDesc}`
     : `Set ${setNumber}, ${statusLabel(status)}, ${valueDesc}`
@@ -131,7 +131,7 @@ export function SetRow({
             onPress={onWeightPress}
             style={[styles.valueCell, isWeightFocused && styles.valueCellFocused]}
             accessibilityRole="button"
-            accessibilityLabel={`Weight ${weight} pounds`}
+            accessibilityLabel={`Weight ${weight} kilograms`}
           >
             <Text style={valueStyle}>{weight}</Text>
           </Pressable>

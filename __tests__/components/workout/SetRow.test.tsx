@@ -54,14 +54,14 @@ describe('SetRow', () => {
     it('labels a pending set', () => {
       const result = renderSetRow({ status: 'pending', setNumber: 2 })
       expect(result.props.accessibilityLabel).toBe(
-        'Set 2, pending, 135 pounds for 8 reps'
+        'Set 2, pending, 135 kilograms for 8 reps'
       )
     })
 
     it('labels an active set as ready to log', () => {
       const result = renderSetRow({ status: 'active', setNumber: 3 })
       expect(result.props.accessibilityLabel).toBe(
-        'Set 3, ready to log, 135 pounds for 8 reps'
+        'Set 3, ready to log, 135 kilograms for 8 reps'
       )
     })
 
@@ -73,14 +73,14 @@ describe('SetRow', () => {
         weight: 200
       })
       expect(result.props.accessibilityLabel).toBe(
-        'Set 1, completed, 200 pounds for 10 reps'
+        'Set 1, completed, 200 kilograms for 10 reps'
       )
     })
 
     it('labels a skipped set', () => {
       const result = renderSetRow({ status: 'skipped', setNumber: 2 })
       expect(result.props.accessibilityLabel).toBe(
-        'Set 2, skipped, 135 pounds for 8 reps'
+        'Set 2, skipped, 135 kilograms for 8 reps'
       )
     })
   })
@@ -89,7 +89,7 @@ describe('SetRow', () => {
     it('exposes the weight cell and fires onWeightPress', () => {
       const onWeightPress = vi.fn()
       const result = renderSetRow({ weight: 225, onWeightPress })
-      const cell = findByAccessibilityLabel(result, 'Weight 225 pounds')
+      const cell = findByAccessibilityLabel(result, 'Weight 225 kilograms')
       expect(cell).toBeDefined()
       ;(cell!.props.onPress as () => void)()
       expect(onWeightPress).toHaveBeenCalledOnce()
@@ -150,7 +150,7 @@ describe('SetRow', () => {
     it('applies a focus background to the focused weight cell', () => {
       const result = renderSetRow({ isWeightFocused: true })
       const cell = collectAllNodes(result).find(
-        n => n.props?.accessibilityLabel === 'Weight 135 pounds'
+        n => n.props?.accessibilityLabel === 'Weight 135 kilograms'
       )
       expect(cell).toBeDefined()
       const style = cell!.props.style as unknown[]
@@ -179,7 +179,7 @@ describe('SetRow', () => {
       expect(holdCell).toBeDefined()
       // the reps/weight cells must not be present on a timed row
       expect(
-        findByAccessibilityLabel(result, 'Weight 135 pounds')
+        findByAccessibilityLabel(result, 'Weight 135 kilograms')
       ).toBeUndefined()
     })
 

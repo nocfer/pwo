@@ -85,7 +85,7 @@ logs(id TEXT PK,                -- the Session's id
   INDEX logs_completed_at (completed_at)
 log_sets(log_id → logs, position INT,      -- order within the Session
          exercise_id TEXT, exercise_name TEXT,  -- snapshot, no FK
-         weight REAL NULL, reps INT NULL,       -- rep Set (weight 0 = bodyweight, lb)
+         weight REAL NULL, reps INT NULL,       -- rep Set (weight 0 = bodyweight, kg)
          duration_seconds INT NULL,             -- hold Set
          completed_at TEXT,
          PRIMARY KEY (log_id, position),

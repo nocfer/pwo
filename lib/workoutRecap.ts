@@ -80,7 +80,7 @@ export function buildWorkoutRecap(
         detail = `${formatCount(skipped, 'set')} skipped`
       } else {
         detail =
-          `${formatCount(completed.length, 'set')} · top ${topW} lb` +
+          `${formatCount(completed.length, 'set')} · top ${topW} kg` +
           (skipped ? ` · ${skipped} skipped` : '')
       }
     }

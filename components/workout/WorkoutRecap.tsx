@@ -54,7 +54,7 @@ export function WorkoutRecap({
             <Stat value={String(recap.setsCount)} label="sets" />
             <Stat
               value={recap.volume.toLocaleString('en-US')}
-              label="lb volume"
+              label="kg volume"
               highlight
             />
           </View>

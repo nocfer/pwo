@@ -59,7 +59,7 @@ export function RestSheet({
           <Text style={styles.target} numberOfLines={1}>
             {nextDurationSeconds != null
               ? `Hold ${formatHold(nextDurationSeconds)}`
-              : `${nextWeight} lb × ${nextReps}`}
+              : `${nextWeight} kg × ${nextReps}`}
           </Text>
         </View>
       </View>

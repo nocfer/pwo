@@ -189,7 +189,7 @@ export function EnhancedExerciseProgressionChart({
     selectedMetric === 'reps'
       ? 'reps'
       : selectedMetric === 'weight'
-        ? 'lb'
+        ? 'kg'
         : 'vol'
   const currentValue = lineData.length
     ? lineData[lineData.length - 1].value

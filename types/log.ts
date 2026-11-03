@@ -11,7 +11,7 @@ type LogSetBase = {
   completedAt: string
 }
 
-/** Reps against a weight (lb; 0 is bodyweight), or a hold of `durationSeconds`. */
+/** Reps against a weight (kg; 0 is bodyweight), or a hold of `durationSeconds`. */
 export type LogSet = LogSetBase &
   ({ weight: number; reps: number } | { durationSeconds: number })
 

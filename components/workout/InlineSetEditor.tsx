@@ -13,7 +13,7 @@ const FIELD_CONFIG: Record<
   EditorField,
   { step: number; floor: number; unit: string; format: (v: number) => string }
 > = {
-  weight: { step: 5, floor: 0, unit: 'lb', format: v => String(v) },
+  weight: { step: 2.5, floor: 0, unit: 'kg', format: v => String(v) },
   reps: { step: 1, floor: 1, unit: 'reps', format: v => String(v) },
   // Timed hold: seconds under the hood, shown as m:ss, nudged in 5s steps.
   duration: {
@@ -44,13 +44,8 @@ function secondaryLabel(status: SetStatus): string {
 }
 
 function quickChips(field: EditorField, base: number): number[] {
-  const raw =
-    field === 'weight'
-      ? [base - 5, base, base + 5, base + 10]
-      : field === 'duration'
-        ? [base - 5, base, base + 5, base + 10]
-        : [base - 1, base, base + 1, base + 2]
-  const { floor } = FIELD_CONFIG[field]
+  const { step, floor } = FIELD_CONFIG[field]
+  const raw = [base - step, base, base + step, base + 2 * step]
   // De-dupe while preserving order, drop values below the floor.
   const seen = new Set<number>()
   const chips: number[] = []

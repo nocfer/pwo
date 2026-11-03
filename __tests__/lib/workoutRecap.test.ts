@@ -62,7 +62,7 @@ describe('buildWorkoutRecap', () => {
       ])
     ]
     const recap = buildWorkoutRecap(exercises, 0, new Map())
-    expect(recap.rows[0].detail).toBe('2 sets · top 145 lb · 1 skipped')
+    expect(recap.rows[0].detail).toBe('2 sets · top 145 kg · 1 skipped')
   })
 
   it('flags a PR when top weight beats the prior best', () => {

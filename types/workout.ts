@@ -56,7 +56,7 @@ export function timedTarget(exercise: ExerciseState): number {
   return exercise.sets.find(isTimedSet)?.durationSeconds ?? 0
 }
 
-/** Heaviest completed weight (lb) across an exercise's sets. */
+/** Heaviest completed weight (kg) across an exercise's sets. */
 export function topCompletedWeight(exercise: ExerciseState): number {
   return exercise.sets.reduce((max, s) => {
     if (s.status !== 'completed') return max

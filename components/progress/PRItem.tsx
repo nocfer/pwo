@@ -24,12 +24,12 @@ function formatPRValue(pr: PersonalRecord): string {
       return `${pr.value} reps`
     case 'max_weight':
       return pr.details
-        ? `${pr.value} lb × ${pr.details.reps}`
-        : `${pr.value} lb`
+        ? `${pr.value} kg × ${pr.details.reps}`
+        : `${pr.value} kg`
     case 'max_volume':
-      return `${pr.value} lb volume`
+      return `${pr.value} kg volume`
     case 'estimated_1rm':
-      return `~${pr.value} lb 1RM`
+      return `~${pr.value} kg 1RM`
     case 'max_duration':
       return `${formatHold(pr.value)} hold`
   }

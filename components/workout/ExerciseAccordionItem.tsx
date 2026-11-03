@@ -408,7 +408,7 @@ export function ExerciseAccordionItem({
           {completedCount(exercise)}/{total} ·{' '}
           {isTimedExercise(exercise)
             ? `top ${formatHold(topCompletedHold(exercise))}`
-            : `top ${topCompletedWeight(exercise)} lb`}
+            : `top ${topCompletedWeight(exercise)} kg`}
         </Text>
       </Pressable>
     )
@@ -460,7 +460,7 @@ export function ExerciseAccordionItem({
           <Text style={styles.pendingSummary} numberOfLines={1}>
             {isTimedExercise(exercise)
               ? `0/${total} · Hold ${formatHold(timedTarget(exercise))}`
-              : `0/${total} · ${pf.weight} lb`}
+              : `0/${total} · ${pf.weight} kg`}
           </Text>
         </View>
       </Pressable>

@@ -70,12 +70,12 @@ describe('InlineSetEditor', () => {
     expect(title).toBeDefined()
   })
 
-  it('increments by 5 for weight', () => {
+  it('increments by 2.5 for weight', () => {
     const onChange = vi.fn()
     const result = render({ field: 'weight', value: 100, onChange })
     const inc = findByAccessibilityLabel(result, 'Increase weight')
     ;(inc!.props.onPress as () => void)()
-    expect(onChange).toHaveBeenCalledWith(105)
+    expect(onChange).toHaveBeenCalledWith(102.5)
   })
 
   it('decrements by 1 for reps and floors at 1', () => {
@@ -89,15 +89,15 @@ describe('InlineSetEditor', () => {
   it('renders quick chips around the prefill and fires onChange', () => {
     const onChange = vi.fn()
     const result = render({ field: 'weight', prefillBase: 100, onChange })
-    const chip = findByAccessibilityLabel(result, 'Set weight to 110')
+    const chip = findByAccessibilityLabel(result, 'Set weight to 105')
     expect(chip).toBeDefined()
     ;(chip!.props.onPress as () => void)()
-    expect(onChange).toHaveBeenCalledWith(110)
+    expect(onChange).toHaveBeenCalledWith(105)
   })
 
   it('marks the chip matching the current value as selected', () => {
-    const result = render({ field: 'weight', value: 105, prefillBase: 100 })
-    const chip = findByAccessibilityLabel(result, 'Set weight to 105')
+    const result = render({ field: 'weight', value: 102.5, prefillBase: 100 })
+    const chip = findByAccessibilityLabel(result, 'Set weight to 102.5')
     expect(
       (chip!.props.accessibilityState as { selected: boolean }).selected
     ).toBe(true)
