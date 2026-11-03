@@ -1,6 +1,5 @@
 import { LoadingScreen } from '@/components/common/LoadingScreen'
 import { OfflineBanner } from '@/components/common/OfflineBanner'
-import { AuthProvider } from '@/context/AuthContext'
 import { DataProvider } from '@/context/DataContext'
 import { RepositoryProvider } from '@/context/RepositoryContext'
 import { theme } from '@/theme/theme'
@@ -39,16 +38,8 @@ function RootLayoutNav() {
       }}
     >
       <Stack.Screen
-        name="index"
-        options={{ title: 'Home', headerShown: false }}
-      />
-      <Stack.Screen
         name="(tabs)"
         options={{ title: 'Home', headerShown: false }}
-      />
-      <Stack.Screen
-        name="(auth)"
-        options={{ title: 'Authentication', headerShown: false }}
       />
       <Stack.Screen name="+not-found" />
     </Stack>
@@ -83,14 +74,12 @@ export default function RootLayout() {
         loading state until it is (useLiveQuery, useLocalStoreState()).
       */}
       <RepositoryProvider>
-        <AuthProvider>
-          <DataProvider>
-            <OfflineBanner />
-            <RootLayoutNav />
-            <StatusBar style="light" />
-            <Toast />
-          </DataProvider>
-        </AuthProvider>
+        <DataProvider>
+          <OfflineBanner />
+          <RootLayoutNav />
+          <StatusBar style="light" />
+          <Toast />
+        </DataProvider>
       </RepositoryProvider>
     </GestureHandlerRootView>
   )

@@ -1,9 +1,9 @@
 import { WeeklyChart } from '@/components/progress'
 import { AnimatedCard, EmptyState } from '@/components/common'
-import { useAuth } from '@/context/AuthContext'
 import {
   useAllProgress,
   useConsistencyData,
+  useDisplayName,
   usePrograms,
   useWeeklyStats
 } from '@/hooks/data'
@@ -51,7 +51,7 @@ function getTodayLabel(): string {
 }
 
 export default function Index() {
-  const { user } = useAuth()
+  const userName = useDisplayName() ?? ''
   const { workout: resumable, resume } = useResumableWorkout()
   const { data: programs } = usePrograms()
   const [programSelectorOpen, setProgramSelectorOpen] = useState(false)
@@ -105,8 +105,6 @@ export default function Index() {
     (weeklyStats?.totalTimeSeconds ?? 0) / 60
   )
 
-  const userName =
-    user?.displayName || user?.email?.split('@')[0] || 'there'
   const resumeProgress =
     resumable && resumable.totalSets > 0
       ? resumable.completedSets / resumable.totalSets

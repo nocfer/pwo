@@ -2,8 +2,8 @@
  * Repository Context — the app's entry point to the data layer.
  *
  * Opens the LocalStore once at startup (migrations included) and hands the
- * Repositories down the tree, the way AuthProvider and DataProvider hand down
- * their own state. Features call `useRepositories()`; nothing outside `lib/db`
+ * Repositories down the tree, the way DataProvider hands down its
+ * own state. Features call `useRepositories()`; nothing outside `lib/db`
  * ever sees a Driver or a SQL string.
  *
  * Tests pass a ready-made in-memory store via the `store` prop — see

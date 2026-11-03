@@ -1,17 +1,18 @@
 import { Button, Segmented, Toggle } from '@/components/ui'
-import { useAuth } from '@/context/AuthContext'
 import {
   readRepositories,
   useLocalStoreState
 } from '@/context/RepositoryContext'
+import { useDisplayName } from '@/hooks/data'
 import { pickBackupFile, saveBackupFile } from '@/lib/backupFile'
+import { saveDisplayName } from '@/lib/displayName'
 import { getHapticsEnabled, haptics, setHapticsEnabled } from '@/lib/haptics'
 import { getInitials } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
-import { Fragment, type ReactNode, useCallback, useMemo, useState } from 'react'
+import { Fragment, type ReactNode, useCallback, useState } from 'react'
 import {
   Alert,
   Modal,
@@ -27,9 +28,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 
 const isWeb = Platform.OS === 'web'
 
-// NOTE: most preference toggles below are still mocked with local state pending
-// a dedicated settings backend. The "Haptic feedback" toggle is real — it
-// persists to MMKV via lib/haptics and gates every haptic in the app.
+// NOTE: most preference toggles below are still mocked with local state. The
+// "Haptic feedback" toggle is real — it persists to MMKV via lib/haptics and
+// gates every haptic in the app.
 
 function showAlert(title: string, message: string) {
   if (isWeb) {
@@ -42,28 +43,9 @@ function showAlert(title: string, message: string) {
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error)
 
-function showConfirm(
-  title: string,
-  message: string,
-  confirmText: string,
-  onConfirm: () => void
-) {
-  if (isWeb) {
-    if (window.confirm(message)) {
-      onConfirm()
-    }
-  } else {
-    Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: confirmText, style: 'destructive', onPress: onConfirm }
-    ])
-  }
-}
-
 export default function ProfileScreen() {
-  const { user, isAnonymous, signOut, linkAccount } = useAuth()
   const localStore = useLocalStoreState()
-  const [loggingOut, setLoggingOut] = useState(false)
+  const displayName = useDisplayName() ?? ''
 
   // Mocked preference state (see note above).
   const [units, setUnits] = useState<'lb' | 'kg'>('kg')
@@ -79,45 +61,20 @@ export default function ProfileScreen() {
     if (enabled) haptics.buttonTap()
   }, [])
 
-  // Guest-upgrade modal state.
-  const [upgradeOpen, setUpgradeOpen] = useState(false)
-  const [upgradeEmail, setUpgradeEmail] = useState('')
-  const [upgradePassword, setUpgradePassword] = useState('')
-  const [upgradeBusy, setUpgradeBusy] = useState(false)
-  const [upgradeError, setUpgradeError] = useState<string | null>(null)
-
-  const displayName = useMemo(
-    () => user?.displayName || user?.email?.split('@')[0] || 'Guest',
-    [user]
-  )
-  const emailLabel = useMemo(() => {
-    if (!user) return 'No account'
-    if (isAnonymous || !user.email) return 'Guest account'
-    return user.email
-  }, [isAnonymous, user])
+  // The name being edited; `null` while the editor is closed.
+  const [nameDraft, setNameDraft] = useState<string | null>(null)
 
   const appVersion = Constants.expoConfig?.version ?? '1.1.0'
 
-  const handleSignOut = useCallback(async () => {
-    setLoggingOut(true)
+  const handleSaveName = useCallback(async () => {
+    if (nameDraft === null) return
     try {
-      await signOut()
+      await saveDisplayName(readRepositories(localStore).meta, nameDraft)
+      setNameDraft(null)
     } catch (error) {
-      console.error('Failed to sign out:', error)
-      showAlert('Error', 'Failed to sign out. Please try again.')
-    } finally {
-      setLoggingOut(false)
+      showAlert('Name not saved', errorMessage(error))
     }
-  }, [signOut])
-
-  const confirmSignOut = useCallback(() => {
-    showConfirm(
-      'Log Out',
-      'Are you sure you want to log out?',
-      'Log Out',
-      handleSignOut
-    )
-  }, [handleSignOut])
+  }, [localStore, nameDraft])
 
   const handleBackup = useCallback(async () => {
     try {
@@ -149,71 +106,34 @@ export default function ProfileScreen() {
     router.navigate('/library/scan')
   }, [])
 
-  const handleUpgrade = useCallback(async () => {
-    setUpgradeBusy(true)
-    setUpgradeError(null)
-    try {
-      await linkAccount(upgradeEmail, upgradePassword)
-      setUpgradeOpen(false)
-      setUpgradeEmail('')
-      setUpgradePassword('')
-      showAlert('Account created', 'Your data is now backed up and synced.')
-    } catch (err) {
-      setUpgradeError(
-        err instanceof Error ? err.message : 'Could not create account.'
-      )
-    } finally {
-      setUpgradeBusy(false)
-    }
-  }, [linkAccount, upgradeEmail, upgradePassword])
-
   return (
     <SafeAreaView style={styles.container} edges={['top', 'right', 'left']}>
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Account hero */}
-        <View style={styles.accountHero}>
+        {/* Name */}
+        <Pressable
+          style={({ pressed }) => [
+            styles.nameHero,
+            pressed && styles.nameHeroPressed
+          ]}
+          onPress={() => setNameDraft(displayName)}
+          accessibilityRole="button"
+          accessibilityLabel="Edit your name"
+        >
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
           </View>
-          <View style={styles.accountInfo}>
-            <Text style={styles.accountName} numberOfLines={1}>
-              {displayName}
-            </Text>
-            <Text style={styles.accountEmail} numberOfLines={1}>
-              {emailLabel}
-            </Text>
-            {!isAnonymous && user && (
-              <View style={styles.syncPill}>
-                <Text style={styles.syncDot}>●</Text>
-                <Text style={styles.syncText}>Synced</Text>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {/* Guest upgrade */}
-        {isAnonymous && (
-          <Pressable
-            style={styles.upgradeCard}
-            onPress={() => setUpgradeOpen(true)}
-          >
-            <View style={styles.upgradeIcon}>
-              <Ionicons name="add" size={22} color={theme.colors.primary} />
-            </View>
-            <View style={styles.upgradeText}>
-              <Text style={styles.upgradeTitle}>Back up & sync</Text>
-              <Text style={styles.upgradeSub}>
-                Create an account to keep your data across devices
-              </Text>
-            </View>
-            <View style={styles.upgradeButton}>
-              <Text style={styles.upgradeButtonText}>Create</Text>
-            </View>
-          </Pressable>
-        )}
+          <Text style={styles.name} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <Ionicons
+            name="create-outline"
+            size={18}
+            color={theme.colors.muted}
+          />
+        </Pressable>
 
         {/* Preferences */}
         <SettingsSection label="Preferences">
@@ -346,25 +266,6 @@ export default function ProfileScreen() {
           />
         </SettingsSection>
 
-        {/* Account */}
-        <SettingsSection label="Account">
-          <SettingsRow
-            icon="person-circle-outline"
-            iconColor={theme.colors.accent}
-            iconBg={theme.colors.accentLight}
-            label="Manage account"
-            right={<ValueChevron />}
-            onPress={() =>
-              isAnonymous
-                ? setUpgradeOpen(true)
-                : showAlert(
-                    'Manage account',
-                    'Account management is coming soon.'
-                  )
-            }
-          />
-        </SettingsSection>
-
         {/* About */}
         <SettingsSection label="About">
           <SettingsRow
@@ -391,74 +292,41 @@ export default function ProfileScreen() {
             onPress={() => showAlert('Rate PWO', 'Thanks for your support!')}
           />
         </SettingsSection>
-
-        {/* Sign out */}
-        <Pressable
-          onPress={confirmSignOut}
-          disabled={loggingOut}
-          style={({ pressed }) => [
-            styles.signOutButton,
-            pressed && styles.signOutButtonPressed
-          ]}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name="log-out-outline"
-            size={18}
-            color={theme.colors.danger}
-          />
-          <Text style={styles.signOutText}>
-            {loggingOut ? 'Logging out...' : 'Sign out'}
-          </Text>
-        </Pressable>
       </ScrollView>
 
-      {/* Guest upgrade modal */}
+      {/* Name editor */}
       <Modal
-        visible={upgradeOpen}
+        visible={nameDraft !== null}
         transparent
         animationType="fade"
-        onRequestClose={() => setUpgradeOpen(false)}
+        onRequestClose={() => setNameDraft(null)}
       >
         <Pressable
           style={styles.modalBackdrop}
-          onPress={() => setUpgradeOpen(false)}
+          onPress={() => setNameDraft(null)}
         >
           <Pressable
             style={styles.modalCard}
             onPress={e => e.stopPropagation()}
           >
-            <Text style={styles.modalTitle}>Create your account</Text>
-            <Text style={styles.modalSubtitle}>
-              Back up & sync your data across devices.
-            </Text>
+            <Text style={styles.modalTitle}>Your name</Text>
             <TextInput
               style={styles.input}
-              placeholder="Email"
+              placeholder="Athlete"
               placeholderTextColor={theme.colors.muted}
-              value={upgradeEmail}
-              onChangeText={setUpgradeEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
+              value={nameDraft ?? ''}
+              onChangeText={setNameDraft}
+              onSubmitEditing={handleSaveName}
+              autoFocus
+              autoComplete="name"
+              returnKeyType="done"
+              maxLength={40}
             />
-            <TextInput
-              style={styles.input}
-              placeholder="Password (min 6 characters)"
-              placeholderTextColor={theme.colors.muted}
-              value={upgradePassword}
-              onChangeText={setUpgradePassword}
-              secureTextEntry
-            />
-            {upgradeError && (
-              <Text style={styles.modalError}>{upgradeError}</Text>
-            )}
             <Button
-              label={upgradeBusy ? 'Creating...' : 'Create account'}
+              label="Save"
               variant="primary"
               size="lg"
-              onPress={handleUpgrade}
-              disabled={upgradeBusy}
+              onPress={handleSaveName}
               fullWidth
             />
           </Pressable>
@@ -565,7 +433,7 @@ const styles = StyleSheet.create({
     paddingBottom: theme.spacing.xxl * 2,
     gap: theme.spacing.lg
   },
-  accountHero: {
+  nameHero: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.md,
@@ -573,6 +441,9 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.lg,
     padding: theme.spacing.lg,
     ...theme.shadows.sm
+  },
+  nameHeroPressed: {
+    backgroundColor: theme.colors.surfaceElevated
   },
   avatar: {
     width: 54,
@@ -589,79 +460,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: theme.colors.primary
   },
-  accountInfo: {
+  name: {
     flex: 1,
-    gap: 2
-  },
-  accountName: {
     fontFamily: theme.fonts.display,
     fontSize: 17,
     color: theme.colors.text
-  },
-  accountEmail: {
-    ...theme.typography.caption,
-    color: theme.colors.muted
-  },
-  syncPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.xs,
-    alignSelf: 'flex-start',
-    backgroundColor: theme.colors.infoLight,
-    borderRadius: theme.radius.full,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
-    marginTop: theme.spacing.xs
-  },
-  syncDot: {
-    color: theme.colors.info,
-    fontSize: 8
-  },
-  syncText: {
-    ...theme.typography.small,
-    color: theme.colors.info,
-    fontFamily: theme.fonts.semiBold
-  },
-  upgradeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    backgroundColor: theme.colors.primaryLight,
-    borderWidth: 1,
-    borderColor: theme.colors.session.activeBorder,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.lg
-  },
-  upgradeIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primaryMuted,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  upgradeText: {
-    flex: 1,
-    gap: 2
-  },
-  upgradeTitle: {
-    ...theme.typography.bodyBold,
-    color: theme.colors.text
-  },
-  upgradeSub: {
-    ...theme.typography.caption,
-    color: theme.colors.subtext
-  },
-  upgradeButton: {
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm
-  },
-  upgradeButtonText: {
-    ...theme.typography.caption,
-    fontFamily: theme.fonts.bold,
-    color: theme.colors.primaryTextOn
   },
   section: {
     gap: theme.spacing.sm
@@ -727,21 +530,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.border,
     marginLeft: theme.spacing.lg + 32 + theme.spacing.md
   },
-  signOutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: theme.spacing.sm,
-    paddingVertical: theme.spacing.md,
-    marginTop: theme.spacing.sm
-  },
-  signOutButtonPressed: {
-    opacity: 0.6
-  },
-  signOutText: {
-    ...theme.typography.bodyBold,
-    color: theme.colors.danger
-  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: theme.colors.overlay,
@@ -758,15 +546,7 @@ const styles = StyleSheet.create({
     ...theme.typography.h1,
     color: theme.colors.text
   },
-  modalSubtitle: {
-    ...theme.typography.body,
-    color: theme.colors.subtext
-  },
   input: {
     ...theme.presets.input
-  },
-  modalError: {
-    ...theme.typography.caption,
-    color: theme.colors.danger
   }
 })

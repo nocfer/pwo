@@ -1,17 +1,15 @@
-import { LoadingScreen } from '@/components/common/LoadingScreen'
 import {
   TAB_CONFIG,
   TabIconAnimator
 } from '@/components/common/TabIconAnimator'
 import { ActiveWorkoutBar } from '@/components/workout/ActiveWorkoutBar'
-import { useAuth } from '@/context/AuthContext'
 import { haptics } from '@/lib/haptics'
 import { theme } from '@/theme/theme'
 import {
   BottomTabBar,
   type BottomTabBarProps
 } from '@react-navigation/bottom-tabs'
-import { Redirect, Tabs } from 'expo-router'
+import { Tabs } from 'expo-router'
 import { Platform, StyleSheet, View } from 'react-native'
 
 const tabPressListener = { tabPress: () => haptics.tabSwitch() }
@@ -28,16 +26,6 @@ function TabBarWithActiveWorkout(props: BottomTabBarProps) {
 }
 
 export default function TabLayout() {
-  const { user, loading } = useAuth()
-
-  if (loading) {
-    return <LoadingScreen message="Loading session..." />
-  }
-
-  if (!user) {
-    return <Redirect href="/(auth)/sign-in" />
-  }
-
   return (
     <Tabs
       tabBar={props => <TabBarWithActiveWorkout {...props} />}
