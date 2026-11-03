@@ -78,7 +78,13 @@ A user-exported file holding all of a LocalStore's Exercises, Programs and Logs,
 be restored into the same or another device. The only way data leaves a device.
 _Avoid_: Sync, export (for the whole store), snapshot
 
+**Display name**:
+The name the app greets the user by, kept in the LocalStore and editable from the profile.
+It identifies nobody: there are no accounts. It is not part of a Backup.
+_Avoid_: Username, account name
+
 ### Retired
 
-**Backend**, **SyncEngine**, **Tombstone**, **Challenge**, **Workout Day**: concepts from
-earlier designs that no longer exist (see `docs/adr/0005`). Don't reintroduce them by name.
+**Backend**, **SyncEngine**, **Tombstone**, **Account**, **Challenge**, **Workout Day**:
+concepts from earlier designs that no longer exist (see `docs/adr/0005`). Don't reintroduce
+them by name.

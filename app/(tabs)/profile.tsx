@@ -45,7 +45,7 @@ const errorMessage = (error: unknown) =>
 
 export default function ProfileScreen() {
   const localStore = useLocalStoreState()
-  const displayName = useDisplayName() ?? ''
+  const displayName = useDisplayName()
 
   // Mocked preference state (see note above).
   const [units, setUnits] = useState<'lb' | 'kg'>('kg')

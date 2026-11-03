@@ -51,7 +51,7 @@ function getTodayLabel(): string {
 }
 
 export default function Index() {
-  const userName = useDisplayName() ?? ''
+  const userName = useDisplayName()
   const { workout: resumable, resume } = useResumableWorkout()
   const { data: programs } = usePrograms()
   const [programSelectorOpen, setProgramSelectorOpen] = useState(false)

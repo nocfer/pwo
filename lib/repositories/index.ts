@@ -5,7 +5,7 @@
  * and never through SQL. That is what lets the storage engine change (ADR-0004)
  * and what lets any feature be tested against an in-memory LocalStore.
  *
- * `meta` is the LocalStore's own bookkeeping. `progress` only reads: it derives
+ * `meta` is the LocalStore's own key/value store. `progress` only reads: it derives
  * aggregates from Logs and signals when `logs` does. `backup` writes across
  * Exercises, Programs and Logs, so it signals their readers too.
  */
