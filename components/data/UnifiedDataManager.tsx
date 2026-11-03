@@ -102,20 +102,24 @@ export function UnifiedDataManager({
   const commitDeleteRef = useRef(commitDelete)
   commitDeleteRef.current = commitDelete
 
-  // Start an undoable delete. One toast at a time — commit any in-flight one.
-  // A delete the store would refuse is refused now, before any undo toast.
+  // Start an undoable delete. One toast at a time — commit any in-flight one
+  // first, since it can free an Exercise. A delete the store would refuse is
+  // refused now, before any undo toast.
   const beginUndoableDelete = useCallback(
     async (pd: PendingDelete) => {
+      if (pendingDeleteRef.current) await commitDelete(pendingDeleteRef.current)
       const refusal =
         pd.type === 'exercises'
-          ? await actions.exerciseRemovalRefusal(pd.ids)
+          ? await actions
+              .exerciseRemovalRefusal(pd.ids)
+              .catch((error: Error) => error.message)
           : null
       if (refusal) {
+        setPendingDelete(null)
         await haptics.formValidationError()
         showError('Failed to delete', refusal)
         return
       }
-      if (pendingDeleteRef.current) commitDelete(pendingDeleteRef.current)
       setPendingDelete(pd)
       await haptics.skipAction()
     },

@@ -186,6 +186,7 @@ describe('ProgramsRepository', () => {
       expect(
         await local.repositories.exercises.removalRefusal([squat])
       ).toBeNull()
+      expect(await local.repositories.exercises.removalRefusal([])).toBeNull()
     })
 
     it('lets them go once no Program uses them', async () => {

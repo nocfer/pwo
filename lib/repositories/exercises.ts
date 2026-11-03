@@ -72,6 +72,7 @@ async function removalRefusal(
   handle: DriverHandle,
   ids: readonly string[]
 ): Promise<string | null> {
+  if (!ids.length) return null
   const uses = await handle.query<{ exercise: string; program: string }>(
     `SELECT DISTINCT e.name AS exercise, p.name AS program
      FROM program_blocks b
@@ -144,7 +145,6 @@ export function createExercisesRepository(
       return toExercise(row)
     },
 
-    /** Why `remove(ids)` would be refused, or null if it wouldn't be. */
     removalRefusal: (ids: readonly string[]) => removalRefusal(driver, ids),
 
     /** Refuses, naming the Programs, while any Program uses one of `ids`. */
