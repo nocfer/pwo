@@ -66,8 +66,10 @@ function describeUses(uses: { exercise: string; program: string }[]): string {
     .join('; ')
 }
 
-export function createExercisesRepository(driver: Driver) {
-  const changes = createChangeSignal()
+export function createExercisesRepository(
+  driver: Driver,
+  changes = createChangeSignal()
+) {
 
   return {
     subscribe: changes.subscribe,

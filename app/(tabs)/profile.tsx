@@ -1,9 +1,12 @@
 import { Button, Segmented, Toggle } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
-import { useExerciseNames, usePrograms } from '@/hooks/data'
+import {
+  readRepositories,
+  useLocalStoreState
+} from '@/context/RepositoryContext'
+import { pickBackupFile, saveBackupFile } from '@/lib/backupFile'
 import { getHapticsEnabled, haptics, setHapticsEnabled } from '@/lib/haptics'
 import { getInitials } from '@/lib/utils/format'
-import { encodeProgramForShare } from '@/lib/utils/programShare'
 import { theme } from '@/theme/theme'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
@@ -15,7 +18,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -37,6 +39,9 @@ function showAlert(title: string, message: string) {
   }
 }
 
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error)
+
 function showConfirm(
   title: string,
   message: string,
@@ -57,8 +62,7 @@ function showConfirm(
 
 export default function ProfileScreen() {
   const { user, isAnonymous, signOut, linkAccount } = useAuth()
-  const { data: programs } = usePrograms()
-  const exerciseNames = useExerciseNames()
+  const localStore = useLocalStoreState()
   const [loggingOut, setLoggingOut] = useState(false)
 
   // Mocked preference state (see note above).
@@ -115,22 +119,34 @@ export default function ProfileScreen() {
     )
   }, [handleSignOut])
 
-  const handleExport = useCallback(async () => {
-    if (!programs || programs.length === 0) {
-      showAlert('Nothing to export', 'You have no programs to export yet.')
-      return
-    }
+  const handleBackup = useCallback(async () => {
     try {
-      const payload = programs.map(p => JSON.parse(encodeProgramForShare(p, exerciseNames)))
-      await Share.share({
-        message: JSON.stringify(payload, null, 2),
-        title: 'PWO programs export'
-      })
-    } catch {
-      // Share resolves on user cancel, so reaching here means a real failure.
-      showAlert('Export failed', 'Could not export your data. Please try again.')
+      const { backup } = readRepositories(localStore)
+      if (await saveBackupFile(await backup.create())) {
+        showAlert(
+          'Backed up',
+          'Your Exercises, Programs and history are saved.'
+        )
+      }
+    } catch (error) {
+      showAlert('Backup failed', errorMessage(error))
     }
-  }, [programs, exerciseNames])
+  }, [localStore])
+
+  const handleRestore = useCallback(async () => {
+    try {
+      const { backup } = readRepositories(localStore)
+      const contents = await pickBackupFile()
+      if (contents === null) return
+      const added = await backup.restore(contents)
+      showAlert(
+        'Restored',
+        `Added or updated ${added.exercises} Exercises, ${added.programs} Programs and ${added.logs} Logs.`
+      )
+    } catch (error) {
+      showAlert('Nothing was restored', errorMessage(error))
+    }
+  }, [localStore])
 
   const handleImport = useCallback(() => {
     router.navigate('/library/scan')
@@ -306,13 +322,22 @@ export default function ProfileScreen() {
         {/* Data */}
         <SettingsSection label="Data">
           <SettingsRow
-            icon="download-outline"
+            icon="save-outline"
             iconColor={theme.colors.primary}
             iconBg={theme.colors.primaryLight}
-            label="Export data (JSON)"
-            sub="Share your programs"
+            label="Back up"
+            sub="Save everything to a file"
             right={<ValueChevron />}
-            onPress={handleExport}
+            onPress={handleBackup}
+          />
+          <SettingsRow
+            icon="folder-open-outline"
+            iconColor={theme.colors.success}
+            iconBg={theme.colors.successLight}
+            label="Restore"
+            sub="Add what's in a backup file"
+            right={<ValueChevron />}
+            onPress={handleRestore}
           />
           <SettingsRow
             icon="qr-code-outline"

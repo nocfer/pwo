@@ -5,10 +5,16 @@
  * and never through SQL. That is what lets the storage engine change (ADR-0004)
  * and what lets any feature be tested against an in-memory LocalStore.
  *
- * `meta` is the LocalStore's own bookkeeping.
+ * `meta` is the LocalStore's own bookkeeping. `backup` writes across the
+ * other three, so it signals their readers too.
  */
 
 import type { Driver } from '@/lib/db/driver'
+import {
+  createBackupRepository,
+  type BackupRepository
+} from '@/lib/repositories/backup'
+import { createChangeSignal } from '@/lib/repositories/changes'
 import {
   createExercisesRepository,
   type ExercisesRepository
@@ -27,6 +33,7 @@ import {
 } from '@/lib/repositories/programs'
 
 export type Repositories = {
+  backup: BackupRepository
   exercises: ExercisesRepository
   logs: LogsRepository
   meta: MetaRepository
@@ -34,15 +41,29 @@ export type Repositories = {
 }
 
 export function createRepositories(driver: Driver): Repositories {
+  const changes = {
+    exercises: createChangeSignal(),
+    logs: createChangeSignal(),
+    programs: createChangeSignal()
+  }
+  const exercises = createExercisesRepository(driver, changes.exercises)
+  const logs = createLogsRepository(driver, changes.logs)
+  const programs = createProgramsRepository(driver, changes.programs)
   return {
-    exercises: createExercisesRepository(driver),
-    logs: createLogsRepository(driver),
+    backup: createBackupRepository(
+      driver,
+      { exercises, logs, programs },
+      changes
+    ),
+    exercises,
+    logs,
     meta: createMetaRepository(driver),
-    programs: createProgramsRepository(driver)
+    programs
   }
 }
 
 export type {
+  BackupRepository,
   ExercisesRepository,
   LogsRepository,
   MetaRepository,

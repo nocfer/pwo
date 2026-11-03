@@ -53,8 +53,10 @@ function toLog(row: LogRow, sets: LogSet[]): Log {
 /** ISO datetimes; `from` inclusive, `to` exclusive, either open-ended. */
 export type LogRange = { from?: string; to?: string }
 
-export function createLogsRepository(driver: Driver) {
-  const changes = createChangeSignal()
+export function createLogsRepository(
+  driver: Driver,
+  changes = createChangeSignal()
+) {
 
   return {
     subscribe: changes.subscribe,
