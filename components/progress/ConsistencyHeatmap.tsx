@@ -55,7 +55,7 @@ export default function ConsistencyHeatmap({ weeks = 8 }: Props) {
     return <ProgressCardError title="Couldn't load consistency" />
   }
 
-  if (!data || data.totalWorkouts === 0) {
+  if (!data || data.totalSessions === 0) {
     return (
       <View style={styles.card}>
         <View style={styles.header}>

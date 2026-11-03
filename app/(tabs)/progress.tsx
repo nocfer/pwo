@@ -43,7 +43,7 @@ function generateProgressReport(progressData: AggregatedProgress): string {
   return `🏋️ Fitness Progress Report
 
 📊 Overall Stats:
-• Workouts: ${progressData.totalWorkoutsCompleted}
+• Workouts: ${progressData.totalSessionsCompleted}
 • Total Reps: ${progressData.totalRepsCompleted}
 • Time: ${hours}h ${minutes}m
 • Streak: ${progressData.currentStreak} days
@@ -165,7 +165,7 @@ export default function StatisticsScreen() {
               <StatCard
                 icon="fitness"
                 label="Total Workouts"
-                value={allProgress?.totalWorkoutsCompleted ?? 0}
+                value={allProgress?.totalSessionsCompleted ?? 0}
                 color={theme.colors.primary}
                 animationConfig={{ type: 'pulse', duration: 500 }}
                 trigger={trigger}

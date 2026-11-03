@@ -39,7 +39,7 @@ export default function WeeklySummaryCard({ onStartWorkout }: Props) {
   const weeklyTotals = useMemo(() => {
     const totals =
       consistency?.weeks.map(week =>
-        week.days.reduce((sum, day) => sum + day.workoutCount, 0)
+        week.days.reduce((sum, day) => sum + day.sessionCount, 0)
       ) ?? []
     const trimmed = totals.slice(-MINI_BARS)
     while (trimmed.length < MINI_BARS) trimmed.unshift(0)
@@ -58,7 +58,7 @@ export default function WeeklySummaryCard({ onStartWorkout }: Props) {
     return <ProgressCardError title="Couldn't load this week" />
   }
 
-  const completed = stats?.workoutsCompleted ?? 0
+  const completed = stats?.sessionsCompleted ?? 0
   // Current vs previous week from the same consistency series (0 until loaded).
   const delta = weeklyTotals[MINI_BARS - 1] - weeklyTotals[MINI_BARS - 2]
 

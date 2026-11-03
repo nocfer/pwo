@@ -74,7 +74,7 @@ export default function Index() {
 
   const { data: thisWeek } = useConsistencyData(1)
   const weeklyData =
-    thisWeek?.weeks[0].days.map(day => (day.workoutCount > 0 ? 1 : 0)) ??
+    thisWeek?.weeks[0].days.map(day => (day.sessionCount > 0 ? 1 : 0)) ??
     NO_ACTIVITY
 
   const handleProgramSelect = (program: ProgramWithPriority) => {
@@ -100,7 +100,7 @@ export default function Index() {
     staggerDelay: 80
   })
 
-  const hasProgress = aggregated && aggregated.totalWorkoutsCompleted > 0
+  const hasProgress = aggregated && aggregated.totalSessionsCompleted > 0
   const minutesThisWeek = Math.round(
     (weeklyStats?.totalTimeSeconds ?? 0) / 60
   )
@@ -229,7 +229,7 @@ export default function Index() {
                   icon="fitness"
                   iconColor={theme.colors.primary}
                   iconBg={theme.colors.primaryLight}
-                  value={aggregated.totalWorkoutsCompleted}
+                  value={aggregated.totalSessionsCompleted}
                   label="workouts"
                   onPress={() => router.navigate('/(tabs)/progress')}
                   animationConfig={{ type: 'rotate', duration: 400 }}

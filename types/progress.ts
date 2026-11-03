@@ -26,7 +26,7 @@ export type PersonalRecord = {
 export type WeeklyStats = {
   weekStart: string // YYYY-MM-DD (Monday)
   weekEnd: string // YYYY-MM-DD (Sunday)
-  workoutsCompleted: number
+  sessionsCompleted: number
   totalTimeSeconds: number
   totalVolume: number // Σ weight × reps over rep Sets
 }

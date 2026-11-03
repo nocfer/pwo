@@ -27,7 +27,7 @@ type SummaryRow = {
 }
 
 export type AggregatedProgress = {
-  totalWorkoutsCompleted: number
+  totalSessionsCompleted: number
   totalTimeSpentSeconds: number
   totalRepsCompleted: number
   activePrograms: number
@@ -39,7 +39,7 @@ export type ConsistencyLevel = 0 | 1 | 2 | 3
 
 export type DayData = {
   date: string
-  workoutCount: number
+  sessionCount: number
   level: ConsistencyLevel
   isToday: boolean
   isFuture: boolean
@@ -49,7 +49,7 @@ export type WeekData = { weekNumber: number; days: DayData[] }
 
 export type ConsistencyData = {
   weeks: WeekData[]
-  totalWorkouts: number
+  totalSessions: number
   activeDays: number
 }
 
@@ -212,7 +212,7 @@ export function createProgressRepository(
       const rows = await summaries()
       const monthAgo = new Date(now.getTime() - 30 * DAY_MS).toISOString()
       return {
-        totalWorkoutsCompleted: rows.length,
+        totalSessionsCompleted: rows.length,
         totalTimeSpentSeconds: sum(rows, duration),
         totalRepsCompleted: sum(rows, row => row.reps),
         activePrograms: new Set(
@@ -235,7 +235,7 @@ export function createProgressRepository(
       return {
         weekStart: formatLocalDate(start),
         weekEnd: formatLocalDate(addDays(start, 6)),
-        workoutsCompleted: rows.length,
+        sessionsCompleted: rows.length,
         totalTimeSeconds: sum(rows, duration),
         totalVolume: sum(rows, row => row.volume)
       }
@@ -255,17 +255,17 @@ export function createProgressRepository(
       const today = formatLocalDate(now)
       const result: ConsistencyData = {
         weeks: [],
-        totalWorkouts: 0,
+        totalSessions: 0,
         activeDays: 0
       }
       for (let w = 0; w < weeks; w++) {
         const days = Array.from({ length: 7 }, (_, d): DayData => {
           const date = formatLocalDate(addDays(start, w * 7 + d))
-          const workoutCount = counts.get(date) ?? 0
+          const sessionCount = counts.get(date) ?? 0
           return {
             date,
-            workoutCount,
-            level: consistencyLevel(workoutCount),
+            sessionCount,
+            level: consistencyLevel(sessionCount),
             isToday: date === today,
             isFuture: date > today
           }
@@ -273,7 +273,7 @@ export function createProgressRepository(
         result.weeks.push({ weekNumber: w + 1, days })
       }
       for (const count of counts.values()) {
-        result.totalWorkouts += count
+        result.totalSessions += count
         result.activeDays++
       }
       return result

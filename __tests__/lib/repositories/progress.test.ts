@@ -66,7 +66,7 @@ async function logSession(
 describe('Progress: overview', () => {
   it('is all zeros with no Logs', async () => {
     expect(await progress().overview(NOW)).toEqual({
-      totalWorkoutsCompleted: 0,
+      totalSessionsCompleted: 0,
       totalTimeSpentSeconds: 0,
       totalRepsCompleted: 0,
       activePrograms: 0,
@@ -85,7 +85,7 @@ describe('Progress: overview', () => {
 
     const overview = await progress().overview(NOW)
 
-    expect(overview.totalWorkoutsCompleted).toBe(2)
+    expect(overview.totalSessionsCompleted).toBe(2)
     expect(overview.totalTimeSpentSeconds).toBe(75 * 60)
     expect(overview.totalRepsCompleted).toBe(28)
   })
@@ -137,7 +137,7 @@ describe('Progress: this week', () => {
     expect(await progress().week(NOW)).toEqual({
       weekStart: '2026-11-02',
       weekEnd: '2026-11-08',
-      workoutsCompleted: 2,
+      sessionsCompleted: 2,
       totalTimeSeconds: 60 * 60,
       totalVolume: 200 * 5 + 100 * 8
     })
@@ -159,7 +159,7 @@ describe('Progress: Consistency heatmap', () => {
     ])
     expect(data.weeks[0].days[1]).toEqual({
       date: '2026-10-27',
-      workoutCount: 1,
+      sessionCount: 1,
       level: 1,
       isToday: false,
       isFuture: false
@@ -167,27 +167,27 @@ describe('Progress: Consistency heatmap', () => {
     expect(data.weeks[1].days.slice(0, 3)).toEqual([
       {
         date: '2026-11-02',
-        workoutCount: 4,
+        sessionCount: 4,
         level: 3,
         isToday: false,
         isFuture: false
       },
       {
         date: '2026-11-03',
-        workoutCount: 1,
+        sessionCount: 1,
         level: 1,
         isToday: true,
         isFuture: false
       },
       {
         date: '2026-11-04',
-        workoutCount: 0,
+        sessionCount: 0,
         level: 0,
         isToday: false,
         isFuture: true
       }
     ])
-    expect(data).toMatchObject({ totalWorkouts: 6, activeDays: 3 })
+    expect(data).toMatchObject({ totalSessions: 6, activeDays: 3 })
   })
 })
 
