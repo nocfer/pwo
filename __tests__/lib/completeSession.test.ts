@@ -1,4 +1,4 @@
-import { completeSession } from '@/lib/completeSession'
+import { completeSession, recordPendingSession } from '@/lib/completeSession'
 import { storage } from '@/lib/mmkv'
 import type { LogsRepository } from '@/lib/repositories/logs'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
@@ -186,5 +186,46 @@ describe('completeSession', () => {
     ).rejects.toThrow('finished')
 
     expect(await logs().list()).toEqual([])
+  })
+})
+
+describe('recordPendingSession', () => {
+  const failing = {
+    append: () => Promise.reject(new Error('disk full'))
+  } as unknown as LogsRepository
+
+  it('records the finished Session MMKV still holds, then clears it', async () => {
+    storage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, JSON.stringify(finished()))
+
+    await recordPendingSession(logs())
+
+    expect((await logs().list()).map(log => log.id)).toEqual(['session-1'])
+    expect(persisted()).toBeUndefined()
+  })
+
+  it('leaves a Session still in flight alone', async () => {
+    const inFlight = JSON.stringify(
+      finished({ isCompleted: false, completedAt: null })
+    )
+    storage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, inFlight)
+
+    await recordPendingSession(logs())
+
+    expect(await logs().list()).toEqual([])
+    expect(persisted()).toBe(inFlight)
+  })
+
+  it('does nothing when MMKV holds no Session', async () => {
+    await recordPendingSession(logs())
+
+    expect(await logs().list()).toEqual([])
+  })
+
+  it('fails, keeping the finished Session in MMKV, when the write fails', async () => {
+    storage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, JSON.stringify(finished()))
+
+    await expect(recordPendingSession(failing)).rejects.toThrow('disk full')
+
+    expect(JSON.parse(persisted()!)).toEqual(finished())
   })
 })

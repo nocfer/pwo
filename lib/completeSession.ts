@@ -6,7 +6,10 @@
  */
 
 import type { LogsRepository } from '@/lib/repositories/logs'
-import { clearPersistedWorkout } from '@/lib/workout-persistence'
+import {
+  clearPersistedWorkout,
+  readPersistedWorkout
+} from '@/lib/workout-persistence'
 import type { Log, LogSet } from '@/types'
 import type { WorkoutState } from '@/types/workout'
 
@@ -59,4 +62,14 @@ export async function completeSession(
   const log = toLog(state, state.completedAt)
   if (log) await logs.append(log)
   clearPersistedWorkout(state.workoutId)
+}
+
+/**
+ * Records the finished Session MMKV still holds, if any: one whose Log never
+ * landed. Run before anything can replace it in MMKV; if this rejects, it is
+ * still there.
+ */
+export async function recordPendingSession(logs: LogsRepository): Promise<void> {
+  const pending = readPersistedWorkout()
+  if (pending?.isCompleted) await completeSession(logs, pending)
 }
