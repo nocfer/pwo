@@ -6,15 +6,15 @@
  */
 
 import {
+  readRepositories,
+  useLiveQuery,
+  useLocalStoreState
+} from '@/context/RepositoryContext'
+import {
   APIError,
-  createExercise as apiCreateExercise,
   createWorkout as apiCreateWorkout,
-  deleteExercise as apiDeleteExercise,
   deleteWorkout as apiDeleteWorkout,
-  updateExercise as apiUpdateExercise,
   updateWorkout as apiUpdateWorkout,
-  fetchExercise,
-  fetchExercises,
   fetchWorkouts,
   isAPIAvailable,
   recordWorkout
@@ -22,6 +22,10 @@ import {
 import { canSafelyDelete } from '@/lib/dependencyChecker'
 import { auth } from '@/lib/firebase'
 import { programToWorkoutInput, workoutToProgram } from '@/lib/mappers/workout'
+import type {
+  ExerciseInput,
+  ExercisesRepository
+} from '@/lib/repositories/exercises'
 import {
   clearQueue,
   enqueue,
@@ -30,11 +34,6 @@ import {
   saveQueue
 } from '@/lib/syncQueue'
 import { buildWorkoutLog } from '@/lib/utils/sessionBuilder'
-import {
-  validateExercise,
-  validateModificationPermissions,
-  validateUniqueName
-} from '@/lib/validation'
 import type {
   EnhancedDataActions,
   EnhancedDataState,
@@ -62,25 +61,7 @@ import React, {
 // Types
 // ============================================================================
 
-interface ExercisePagination {
-  currentPage: number
-  totalPages: number
-  totalItems: number
-  hasMore: boolean
-}
-
 interface DataState {
-  exercises: Exercise[]
-  exercisesLoading: boolean
-  exercisesLoadingMore: boolean
-  exercisePagination: ExercisePagination
-  /**
-   * Supplemental exerciseId → name map for exercises referenced by programs,
-   * PRs, or progress data that are not in the currently-loaded catalog page.
-   * Populated on demand via ensureExerciseNames so the UI never has to fall
-   * back to showing a raw exercise id.
-   */
-  exerciseNameCache: Record<string, string>
   programs: Program[]
   programsLoading: boolean
   lastCompletedSlug: string | null
@@ -90,17 +71,12 @@ interface DataState {
   completedVersion: number
 }
 
+type ExercisesState = {
+  exercises: Exercise[]
+  exercisesLoading: boolean
+}
+
 type DataAction =
-  | { type: 'SET_EXERCISES'; exercises: Exercise[] }
-  | { type: 'SET_EXERCISES_LOADING'; loading: boolean }
-  | {
-      type: 'APPEND_EXERCISES'
-      exercises: Exercise[]
-      pagination: { page: number; totalPages: number; totalItems: number }
-    }
-  | { type: 'RESET_EXERCISES' }
-  | { type: 'MERGE_EXERCISE_NAMES'; names: Record<string, string> }
-  | { type: 'SET_EXERCISES_LOADING_MORE'; loading: boolean }
   | { type: 'SET_PROGRAMS'; programs: Program[] }
   | { type: 'SET_PROGRAMS_LOADING'; loading: boolean }
   | { type: 'SET_LAST_COMPLETED_SLUG'; slug: string | null }
@@ -115,13 +91,11 @@ type DataAction =
   | { type: 'SET_LAST_SYNC_AT'; at: number | null }
   | { type: 'SET_PENDING_MUTATIONS'; pending: PendingMutation[] }
   // Optimistic local list edits (offline writes)
-  | { type: 'UPSERT_EXERCISE_LOCAL'; exercise: Exercise }
-  | { type: 'REMOVE_EXERCISE_LOCAL'; id: string }
   | { type: 'UPSERT_PROGRAM_LOCAL'; program: Program }
   | { type: 'REMOVE_PROGRAM_LOCAL'; id: string }
 
 type DataContextValue = {
-  state: DataState & EnhancedDataState
+  state: DataState & ExercisesState & EnhancedDataState
 
   // Actions
   actions: {
@@ -138,20 +112,11 @@ type DataContextValue = {
     refreshAll: () => void
     refreshProgress: () => void
 
-    // Exercise pagination
-    loadMoreExercises: () => Promise<void>
-
-    // Resolve names for exercise ids not in the loaded catalog (fetch + cache)
-    ensureExerciseNames: (ids: string[]) => void
-
     // Exercises CRUD
     upsertExercise: (
-      input: Pick<Exercise, 'id' | 'name' | 'category' | 'icon'> & {
-        id?: string
-      }
+      input: ExerciseInput & { id?: string }
     ) => Promise<Exercise>
     deleteExercise: (id: string) => Promise<void>
-    // Bulk delete (single reconcile) — used by the undo-toast commit path
     deleteExercises: (ids: string[]) => Promise<void>
 
     // Programs CRUD
@@ -173,7 +138,7 @@ type DataContextValue = {
   } & EnhancedDataActions
 }
 
-/** Build a temporary id for an entity created while offline. */
+/** Build a temporary id for a Program created while offline. */
 function tempId(prefix: string): string {
   return `pending_${prefix}_${Date.now()}_${Math.floor(Math.random() * 1e6)}`
 }
@@ -190,16 +155,6 @@ function isNetworkError(error: unknown): boolean {
 // ============================================================================
 
 export const initialState: DataState & EnhancedDataState = {
-  exercises: [],
-  exercisesLoading: true,
-  exercisesLoadingMore: false,
-  exercisePagination: {
-    currentPage: 0,
-    totalPages: 0,
-    totalItems: 0,
-    hasMore: true
-  },
-  exerciseNameCache: {},
   programs: [],
   programsLoading: true,
   lastCompletedSlug: null,
@@ -219,50 +174,6 @@ export function dataReducer(
   action: DataAction
 ): DataState & EnhancedDataState {
   switch (action.type) {
-    case 'SET_EXERCISES':
-      return { ...state, exercises: action.exercises, exercisesLoading: false }
-    case 'SET_EXERCISES_LOADING':
-      return { ...state, exercisesLoading: action.loading }
-    case 'APPEND_EXERCISES': {
-      const existingIds = new Set(state.exercises.map(e => e.id))
-      const unique = action.exercises.filter(e => !existingIds.has(e.id))
-      const merged = [...state.exercises, ...unique].sort((a, b) =>
-        a.name.localeCompare(b.name)
-      )
-      return {
-        ...state,
-        exercises: merged,
-        exercisesLoading: false,
-        exercisesLoadingMore: false,
-        exercisePagination: {
-          currentPage: action.pagination.page,
-          totalPages: action.pagination.totalPages,
-          totalItems: action.pagination.totalItems,
-          hasMore: action.pagination.page < action.pagination.totalPages
-        }
-      }
-    }
-    case 'RESET_EXERCISES':
-      return {
-        ...state,
-        exercises: [],
-        exercisesLoading: true,
-        exercisesLoadingMore: false,
-        exercisePagination: {
-          currentPage: 0,
-          totalPages: 0,
-          totalItems: 0,
-          hasMore: true
-        },
-        exerciseNameCache: {}
-      }
-    case 'MERGE_EXERCISE_NAMES':
-      return {
-        ...state,
-        exerciseNameCache: { ...state.exerciseNameCache, ...action.names }
-      }
-    case 'SET_EXERCISES_LOADING_MORE':
-      return { ...state, exercisesLoadingMore: action.loading }
     case 'SET_PROGRAMS':
       return { ...state, programs: action.programs, programsLoading: false }
     case 'SET_PROGRAMS_LOADING':
@@ -292,22 +203,6 @@ export function dataReducer(
       return { ...state, lastSyncAt: action.at }
     case 'SET_PENDING_MUTATIONS':
       return { ...state, pendingMutations: action.pending }
-    case 'UPSERT_EXERCISE_LOCAL': {
-      const exists = state.exercises.some(e => e.id === action.exercise.id)
-      const exercises = (
-        exists
-          ? state.exercises.map(e =>
-              e.id === action.exercise.id ? action.exercise : e
-            )
-          : [...state.exercises, action.exercise]
-      ).sort((a, b) => a.name.localeCompare(b.name))
-      return { ...state, exercises }
-    }
-    case 'REMOVE_EXERCISE_LOCAL':
-      return {
-        ...state,
-        exercises: state.exercises.filter(e => e.id !== action.id)
-      }
     case 'UPSERT_PROGRAM_LOCAL': {
       const exists = state.programs.some(p => p.id === action.program.id)
       const programs = (
@@ -335,65 +230,24 @@ export function dataReducer(
 
 const DataContext = createContext<DataContextValue | null>(null)
 
+const NO_EXERCISES: Exercise[] = []
+const listExercises = (exercises: ExercisesRepository) => exercises.list()
+
 // ============================================================================
 // Provider
 // ============================================================================
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(dataReducer, initialState)
+  const localStore = useLocalStoreState()
+  const loadedExercises = useLiveQuery(
+    localStore.repositories?.exercises ?? null,
+    listExercises
+  )
+  const exercises = loadedExercises ?? NO_EXERCISES
 
-  // Refs let ensureExerciseNames stay referentially stable while still reading
-  // the latest catalog/cache, and dedupe in-flight/attempted id fetches.
-  const exercisesRef = useRef<Exercise[]>(state.exercises)
-  exercisesRef.current = state.exercises
   const programsRef = useRef<Program[]>(state.programs)
   programsRef.current = state.programs
-  const nameCacheRef = useRef<Record<string, string>>(state.exerciseNameCache)
-  nameCacheRef.current = state.exerciseNameCache
-  const attemptedNameIdsRef = useRef<Set<string>>(new Set())
-
-  // Load exercises from API on auth state change
-  useEffect(() => {
-    let mounted = true
-
-    const unsubscribe = onAuthStateChanged(
-      auth,
-      async (currentUser: User | null) => {
-        if (!mounted) return
-
-        if (!currentUser) {
-          attemptedNameIdsRef.current.clear()
-          // Drop another user's queued offline writes so they can't replay
-          // into the next account signed in on this device.
-          clearQueue()
-          dispatch({ type: 'SET_PENDING_MUTATIONS', pending: [] })
-          dispatch({ type: 'SET_SYNC_STATE', syncState: 'idle' })
-          dispatch({ type: 'RESET_EXERCISES' })
-          return
-        }
-
-        try {
-          const response = await fetchExercises(1)
-          if (mounted)
-            dispatch({
-              type: 'APPEND_EXERCISES',
-              exercises: response.data,
-              pagination: response.pagination
-            })
-        } catch (error) {
-          console.error('Failed to load exercises from API:', error)
-          if (mounted)
-            dispatch({ type: 'SET_EXERCISES_LOADING', loading: false })
-          throw error
-        }
-      }
-    )
-
-    return () => {
-      mounted = false
-      unsubscribe()
-    }
-  }, [])
 
   // Load programs from API on auth state change
   useEffect(() => {
@@ -405,6 +259,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (!mounted) return
 
         if (!currentUser) {
+          // Drop another user's queued offline writes so they can't replay
+          // into the next account signed in on this device.
+          clearQueue()
+          dispatch({ type: 'SET_PENDING_MUTATIONS', pending: [] })
+          dispatch({ type: 'SET_SYNC_STATE', syncState: 'idle' })
           dispatch({ type: 'SET_PROGRAMS', programs: [] })
           return
         }
@@ -488,23 +347,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const currentUser = auth.currentUser
 
       if (!currentUser) {
-        dispatch({ type: 'RESET_EXERCISES' })
         dispatch({ type: 'SET_PROGRAMS', programs: [] })
         dispatch({ type: 'REFRESH_ALL' })
         return
-      }
-
-      try {
-        const exerciseResponse = await fetchExercises(1)
-        dispatch({ type: 'RESET_EXERCISES' })
-        dispatch({
-          type: 'APPEND_EXERCISES',
-          exercises: exerciseResponse.data,
-          pagination: exerciseResponse.pagination
-        })
-      } catch (error) {
-        console.error('Failed to refresh exercises:', error)
-        dispatch({ type: 'SET_EXERCISES_LOADING', loading: false })
       }
 
       const workouts = await fetchWorkouts()
@@ -519,18 +364,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const refreshProgress = useCallback(() => {
     dispatch({ type: 'INCREMENT_PROGRESS_VERSION' })
-  }, [])
-
-  // Re-fetch a collection from the API and replace local state. Shared by the
-  // CRUD mutations so a write reconciles to the server in one place.
-  const reconcileExercises = useCallback(async () => {
-    const response = await fetchExercises(1)
-    dispatch({ type: 'RESET_EXERCISES' })
-    dispatch({
-      type: 'APPEND_EXERCISES',
-      exercises: response.data,
-      pagination: response.pagination
-    })
   }, [])
 
   const reconcilePrograms = useCallback(async () => {
@@ -558,41 +391,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const isOnlineRef = useRef(isOnline)
   const flushingRef = useRef(false)
 
-  // Replay a single queued write against the API. `entityId` is the resolved
-  // target (a temp id remapped to its server id once the create has replayed).
-  // Returns the server-assigned id for creates so callers can remap followers.
+  // Replay a single queued Program write against the API. `entityId` is the
+  // resolved target (a temp id remapped to its server id once the create has
+  // replayed). Returns the server-assigned id for creates so callers can remap
+  // followers.
   const replayEntry = useCallback(
     async (
       entry: PendingMutation,
       entityId: string
     ): Promise<string | undefined> => {
-      if (entry.entity === 'exercise') {
-        if (entry.op === 'delete') {
-          await apiDeleteExercise(entityId)
-          return
-        }
-        const input = entry.payload as Pick<
-          Exercise,
-          'name' | 'category' | 'icon'
-        >
-        if (entry.op === 'create') {
-          const saved = await apiCreateExercise({
-            name: input.name,
-            category: input.category,
-            icon: input.icon,
-            source: 'user'
-          })
-          return saved.id
-        }
-        await apiUpdateExercise(entityId, {
-          name: input.name,
-          category: input.category,
-          icon: input.icon
-        })
-        return
-      }
-
-      // program
       if (entry.op === 'delete') {
         await apiDeleteWorkout(entityId)
         return
@@ -730,226 +537,32 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (isOnline) flushQueue()
   }, [isOnline, flushQueue])
 
-  const loadMoreExercises = useCallback(async () => {
-    if (
-      state.exercisesLoadingMore ||
-      !state.exercisePagination.hasMore ||
-      !auth.currentUser
-    )
-      return
-
-    dispatch({ type: 'SET_EXERCISES_LOADING_MORE', loading: true })
-
-    try {
-      const nextPage = state.exercisePagination.currentPage + 1
-      const response = await fetchExercises(nextPage)
-      dispatch({
-        type: 'APPEND_EXERCISES',
-        exercises: response.data,
-        pagination: response.pagination
-      })
-    } catch (error) {
-      console.error('Failed to load more exercises:', error)
-      dispatch({ type: 'SET_EXERCISES_LOADING_MORE', loading: false })
-    }
-  }, [state.exercisesLoadingMore, state.exercisePagination])
-
-  const ensureExerciseNames = useCallback((ids: string[]) => {
-    if (!ids.length || !auth.currentUser || !isAPIAvailable()) return
-
-    const known = new Set(exercisesRef.current.map(e => e.id))
-    const cache = nameCacheRef.current
-    const toFetch = ids.filter(
-      id =>
-        Boolean(id) &&
-        !known.has(id) &&
-        !(id in cache) &&
-        !attemptedNameIdsRef.current.has(id)
-    )
-    if (!toFetch.length) return
-
-    // Mark as attempted up-front so concurrent renders don't refetch.
-    toFetch.forEach(id => attemptedNameIdsRef.current.add(id))
-    ;(async () => {
-      const entries = await Promise.all(
-        toFetch.map(async id => {
-          try {
-            const ex = await fetchExercise(id)
-            return [id, ex.name] as const
-          } catch {
-            return null
-          }
-        })
-      )
-      const names: Record<string, string> = {}
-      for (const entry of entries) {
-        if (entry) names[entry[0]] = entry[1]
-      }
-      if (Object.keys(names).length > 0) {
-        dispatch({ type: 'MERGE_EXERCISE_NAMES', names })
-      }
-    })()
-  }, [])
-
   const upsertExercise = useCallback(
-    async (
-      input: Pick<Exercise, 'id' | 'name' | 'category' | 'icon'> & {
-        id?: string
-      }
-    ) => {
-      const id = input.id
+    ({ id, ...input }: ExerciseInput & { id?: string }) => {
+      const repository = readRepositories(localStore).exercises
+      return id ? repository.update(id, input) : repository.create(input)
+    },
+    [localStore]
+  )
 
-      // Require authentication — no local storage fallback
-      const currentUser = auth.currentUser
-      if (!currentUser) {
-        throw new Error('Cannot save exercise: user is not authenticated.')
-      }
-
-      // Check modification permissions for existing exercises
-      if (id) {
-        const existing = state.exercises.find(e => e.id === id)
-        if (existing) {
-          const permissionResult = validateModificationPermissions(
-            existing.source as 'builtin' | 'user' | 'pt',
-            'edit'
+  const deleteExercises = useCallback(
+    async (ids: string[]) => {
+      for (const id of ids) {
+        const dependencies = canSafelyDelete('exercises', id, state.programs)
+        if (!dependencies.canDelete) {
+          throw new Error(
+            `Cannot delete exercise: ${dependencies.warnings.join('; ')}`
           )
-          if (!permissionResult.isValid) {
-            throw new Error(permissionResult.errors[0].message)
-          }
         }
       }
-
-      // Validate exercise data
-      const validationResult = validateExercise(input)
-      if (!validationResult.isValid) {
-        const errorMessages = validationResult.errors
-          .map(e => e.message)
-          .join('; ')
-        throw new Error(`Validation failed: ${errorMessages}`)
-      }
-
-      // Client-side uniqueness check (loaded pages only; server is authoritative)
-      const nameValidation = validateUniqueName(input.name, id, state.exercises)
-      if (!nameValidation.isValid) {
-        throw new Error(nameValidation.errors[0].message)
-      }
-
-      // Optimistic copy used for offline writes (and as the offline return value).
-      const existing = id ? state.exercises.find(e => e.id === id) : undefined
-      const effectiveId = id ?? tempId('ex')
-      const optimistic = {
-        ...existing,
-        id: effectiveId,
-        name: input.name,
-        category: input.category,
-        icon: input.icon,
-        source: 'user',
-        createdAt: existing?.createdAt ?? new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      } as Exercise
-
-      const queueOffline = () => {
-        dispatch({ type: 'UPSERT_EXERCISE_LOCAL', exercise: optimistic })
-        dispatch({
-          type: 'SET_PENDING_MUTATIONS',
-          pending: enqueue({
-            entity: 'exercise',
-            op: id ? 'update' : 'create',
-            entityId: effectiveId,
-            payload: {
-              name: input.name,
-              category: input.category,
-              icon: input.icon
-            }
-          })
-        })
-      }
-
-      return withOfflineFallback(
-        queueOffline,
-        async () => {
-          // Call API create or update — errors propagate directly to the caller
-          let saved: Exercise
-          if (id) {
-            saved = await apiUpdateExercise(id, {
-              name: input.name,
-              category: input.category,
-              icon: input.icon
-            })
-          } else {
-            saved = await apiCreateExercise({
-              name: input.name,
-              category: input.category,
-              icon: input.icon,
-              source: 'user'
-            })
-          }
-
-          // Reconcile to the server (replaces the optimistic copy / temp id)
-          await reconcileExercises()
-
-          return saved
-        },
-        optimistic
-      )
+      await readRepositories(localStore).exercises.remove(ids)
     },
-    [state.exercises, withOfflineFallback, reconcileExercises]
+    [localStore, state.programs]
   )
 
   const deleteExercise = useCallback(
-    async (id: string) => {
-      const existing = state.exercises.find(e => e.id === id)
-      if (!existing) return
-      // Check modification permissions
-      const permissionResult = validateModificationPermissions(
-        existing.source as 'builtin' | 'user' | 'pt',
-        'delete'
-      )
-      if (!permissionResult.isValid) {
-        throw new Error(permissionResult.errors[0].message)
-      }
-
-      // Check dependencies using the dependency checker
-      const dependencyCheck = canSafelyDelete(
-        'exercises',
-        id,
-        state.exercises,
-        state.programs
-      )
-      if (!dependencyCheck.canDelete) {
-        const warnings = dependencyCheck.warnings.join('; ')
-        throw new Error(`Cannot delete exercise: ${warnings}`)
-      }
-
-      // Require authentication
-      const currentUser = auth.currentUser
-      if (!currentUser) {
-        throw new Error('Cannot delete exercise: user is not authenticated.')
-      }
-
-      const queueOffline = () => {
-        dispatch({ type: 'REMOVE_EXERCISE_LOCAL', id })
-        dispatch({
-          type: 'SET_PENDING_MUTATIONS',
-          pending: enqueue({
-            entity: 'exercise',
-            op: 'delete',
-            entityId: id
-          })
-        })
-      }
-
-      await withOfflineFallback(
-        queueOffline,
-        async () => {
-          // Call API delete — errors propagate directly to the caller
-          await apiDeleteExercise(id)
-          await reconcileExercises()
-        },
-        undefined
-      )
-    },
-    [state.exercises, state.programs, withOfflineFallback, reconcileExercises]
+    (id: string) => deleteExercises([id]),
+    [deleteExercises]
   )
 
   const upsertProgram = useCallback(
@@ -1093,61 +706,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // (the per-item delete actions each refetch the full list). Items deleted
   // online are reconciled from the server; items that go offline are removed
   // optimistically and queued, then re-hidden after the reconcile refetch.
-  const deleteMany = useCallback(
-    async (type: 'exercises' | 'programs', ids: string[]) => {
+  const deletePrograms = useCallback(
+    async (ids: string[]) => {
       if (!ids.length) return
-      if (!auth.currentUser || (type === 'programs' && !isAPIAvailable())) {
+      if (!auth.currentUser || !isAPIAvailable()) {
         throw new Error(
           'Cannot delete: user is not authenticated or API is unavailable.'
         )
       }
 
       const removeLocal = (id: string) =>
-        dispatch(
-          type === 'exercises'
-            ? { type: 'REMOVE_EXERCISE_LOCAL', id }
-            : { type: 'REMOVE_PROGRAM_LOCAL', id }
-        )
+        dispatch({ type: 'REMOVE_PROGRAM_LOCAL', id })
 
       const queuedIds: string[] = []
       let deletedOnline = false
 
       for (const id of ids) {
         // Validate per item (mirrors the single-delete guards).
-        if (type === 'exercises') {
-          const existing = state.exercises.find(e => e.id === id)
-          if (!existing) continue
-          const perm = validateModificationPermissions(
-            existing.source as 'builtin' | 'user' | 'pt',
-            'delete'
-          )
-          if (!perm.isValid) throw new Error(perm.errors[0].message)
-          const dep = canSafelyDelete(
-            'exercises',
-            id,
-            state.exercises,
-            state.programs
-          )
-          if (!dep.canDelete) {
-            throw new Error(`Cannot delete exercise: ${dep.warnings.join('; ')}`)
-          }
-        } else {
-          const existing = state.programs.find(p => p.id === id)
-          if (!existing) continue
-          if (existing.source === 'builtin') {
-            throw new Error('Built-in programs cannot be deleted.')
-          }
+        const existing = state.programs.find(p => p.id === id)
+        if (!existing) continue
+        if (existing.source === 'builtin') {
+          throw new Error('Built-in programs cannot be deleted.')
         }
 
         const queueOffline = () => {
           removeLocal(id)
           dispatch({
             type: 'SET_PENDING_MUTATIONS',
-            pending: enqueue({
-              entity: type === 'exercises' ? 'exercise' : 'program',
-              op: 'delete',
-              entityId: id
-            })
+            pending: enqueue({ entity: 'program', op: 'delete', entityId: id })
           })
           queuedIds.push(id)
         }
@@ -1157,9 +743,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           continue
         }
         try {
-          await (type === 'exercises'
-            ? apiDeleteExercise(id)
-            : apiDeleteWorkout(id))
+          await apiDeleteWorkout(id)
           deletedOnline = true
         } catch (e) {
           if (isNetworkError(e)) queueOffline()
@@ -1170,32 +754,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
       // A single reconcile for the whole batch; re-hide anything still queued
       // (the reconcile refetch would otherwise resurface it).
       if (deletedOnline) {
-        await (type === 'exercises'
-          ? reconcileExercises()
-          : reconcilePrograms())
+        await reconcilePrograms()
         queuedIds.forEach(removeLocal)
       }
     },
-    [state.exercises, state.programs, reconcileExercises, reconcilePrograms]
-  )
-
-  const deleteExercises = useCallback(
-    (ids: string[]) => deleteMany('exercises', ids),
-    [deleteMany]
-  )
-  const deletePrograms = useCallback(
-    (ids: string[]) => deleteMany('programs', ids),
-    [deleteMany]
+    [state.programs, reconcilePrograms]
   )
 
   const contextValue: DataContextValue = {
-    state,
+    state: {
+      ...state,
+      exercises,
+      exercisesLoading:
+        loadedExercises === undefined && localStore.status !== 'error'
+    },
     actions: {
       completeSession,
       refreshAll,
       refreshProgress,
-      loadMoreExercises,
-      ensureExerciseNames,
       upsertExercise,
       deleteExercise,
       deleteExercises,
@@ -1229,31 +805,13 @@ export function useDataActions() {
   return actions
 }
 
-/**
- * Resolve exercise ids → names, regardless of which catalog page is loaded.
- *
- * Builds a map from the loaded catalog plus the on-demand name cache, and
- * triggers background fetches for any still-unknown ids. Components should
- * read `map.get(id)` and only fall back to the raw id as a last resort.
- */
-export function useExerciseNames(ids: string[]): Map<string, string> {
-  const { state, actions } = useDataContext()
-  const { ensureExerciseNames } = actions
-  const idsKey = ids.join(',')
-
-  useEffect(() => {
-    ensureExerciseNames(ids)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- idsKey captures ids; ensureExerciseNames is stable
-  }, [idsKey, ensureExerciseNames])
-
-  return useMemo(() => {
-    const map = new Map<string, string>()
-    state.exercises.forEach(e => map.set(e.id, e.name))
-    for (const [id, name] of Object.entries(state.exerciseNameCache)) {
-      if (!map.has(id)) map.set(id, name)
-    }
-    return map
-  }, [state.exercises, state.exerciseNameCache])
+/** Exercise id → name, for every Exercise in the LocalStore. */
+export function useExerciseNames(): Map<string, string> {
+  const { state } = useDataContext()
+  return useMemo(
+    () => new Map(state.exercises.map(e => [e.id, e.name])),
+    [state.exercises]
+  )
 }
 
 export function useRefreshVersions() {

@@ -79,9 +79,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       {/*
         Outermost data provider: it opens the LocalStore and runs migrations at
-        startup. Nothing consumes it yet, so it deliberately does not gate
-        rendering on being ready — a screen that needs it checks
-        useLocalStoreState().
+        startup. It does not gate rendering on being ready — readers see
+        loading state until it is (useLiveQuery, useLocalStoreState()).
       */}
       <RepositoryProvider>
         <AuthProvider>

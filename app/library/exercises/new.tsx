@@ -17,7 +17,6 @@ export default function NewExerciseScreen() {
     setSaving(true)
     try {
       await actions.upsertExercise({
-        id: '',
         name: formData.name,
         category: formData.category,
         icon: formData.icon

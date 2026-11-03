@@ -1,13 +1,12 @@
 /**
  * API SDK - Firebase-authenticated API client
  *
- * Provides methods to fetch exercises and other data from the backend API
+ * Provides methods to fetch Programs, Logs and stats from the backend API
  * using Firebase authentication tokens.
  */
 
 import { auth } from '@/lib/firebase'
 import type { APIWorkout, APIWorkoutCreateInput } from '@/lib/mappers/workout'
-import type { Exercise } from '@/types'
 import type { PrefillData } from '@/types/workout'
 
 // Use global fetch — expo/fetch is for streaming (SSE) and has issues on iOS in Expo Go
@@ -16,19 +15,6 @@ import type { PrefillData } from '@/types/workout'
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || ''
 const API_TIMEOUT = parseInt(process.env.EXPO_PUBLIC_API_TIMEOUT || '30000', 10)
 const API_ENABLED = process.env.EXPO_PUBLIC_API_ENABLED === 'true'
-
-/**
- * Paginated response shape from backend API
- */
-export interface PaginatedResponse<T> {
-  data: T[]
-  pagination: {
-    page: number
-    limit: number
-    totalItems: number
-    totalPages: number
-  }
-}
 
 /**
  * API Error class for consistent error handling
@@ -187,25 +173,6 @@ async function request<T>(
 }
 
 /**
- * Fetch a page of exercises from the API
- */
-export async function fetchExercises(
-  page: number = 1,
-  limit: number = 20
-): Promise<PaginatedResponse<Exercise>> {
-  return request<PaginatedResponse<Exercise>>(
-    `/api/v1/exercises?page=${page}&limit=${limit}`
-  )
-}
-
-/**
- * Fetch a single exercise by ID
- */
-export async function fetchExercise(id: string): Promise<Exercise> {
-  return request<Exercise>(`/api/v1/exercises/${id}`)
-}
-
-/**
  * Fetch last-logged reps/weight per exercise for pre-filling workout sets.
  * Returns empty array on any error so callers fall back to program targets.
  */
@@ -221,40 +188,6 @@ export async function fetchPrefillData(
   } catch {
     return []
   }
-}
-
-/**
- * Create a new exercise (admin only)
- */
-export async function createExercise(
-  exercise: Omit<Exercise, 'id' | 'createdAt' | 'updatedAt'>
-): Promise<Exercise> {
-  return request<Exercise>('/api/v1/exercises', {
-    method: 'POST',
-    body: exercise
-  })
-}
-
-/**
- * Update an exercise (admin only)
- */
-export async function updateExercise(
-  id: string,
-  updates: Partial<Exercise>
-): Promise<Exercise> {
-  return request<Exercise>(`/api/v1/exercises/${id}`, {
-    method: 'PUT',
-    body: updates
-  })
-}
-
-/**
- * Delete an exercise (admin only)
- */
-export async function deleteExercise(id: string): Promise<void> {
-  await request<void>(`/api/v1/exercises/${id}`, {
-    method: 'DELETE'
-  })
 }
 
 // ─── Workout API Functions ────────────────────────────────────────────────────

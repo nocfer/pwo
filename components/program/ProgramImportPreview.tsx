@@ -53,7 +53,7 @@ export default function ProgramImportPreview({
     [programData]
   )
 
-  const exerciseNames = useExerciseNames(exerciseIds)
+  const exerciseNames = useExerciseNames()
 
   const missingCount = useMemo(() => {
     if (!exercises) return 0

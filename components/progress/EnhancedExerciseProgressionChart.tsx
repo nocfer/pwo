@@ -8,7 +8,6 @@
  */
 
 import {
-  useExerciseNames,
   useExerciseProgression,
   useExercisePRs,
   useExercisesWithProgression
@@ -85,25 +84,18 @@ export function EnhancedExerciseProgressionChart({
     return map
   }, [exercises])
 
-  // The backend's exercisesWithData (exerciseIds) is the source of truth for
-  // which exercises have progression. The local catalog is paginated, so names
-  // are resolved via useExerciseNames, which fetches any id missing from the
-  // loaded catalog rather than showing a raw id. Category still comes from the
-  // catalog opportunistically (only used for grouping/icons).
-  const exerciseNames = useExerciseNames(exerciseIds)
-
   const progressionExercises = useMemo(
     () =>
       exerciseIds.map(id => ({
         id,
-        name: exerciseNames.get(id) ?? id,
+        name: catalogById.get(id)?.name ?? id,
         category: catalogById.get(id)?.category ?? ''
       })),
-    [exerciseIds, exerciseNames, catalogById]
+    [exerciseIds, catalogById]
   )
 
   const selectedExerciseName = selectedExerciseId
-    ? (exerciseNames.get(selectedExerciseId) ?? selectedExerciseId)
+    ? (catalogById.get(selectedExerciseId)?.name ?? selectedExerciseId)
     : undefined
 
   // Auto-select first exercise when available and no selection

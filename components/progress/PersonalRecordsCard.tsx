@@ -3,7 +3,7 @@
  */
 
 import { Skeleton } from '@/components/common/Skeleton'
-import { isPRRecent, useExerciseNames, useExercises, usePRs } from '@/hooks/data'
+import { isPRRecent, useExercises, usePRs } from '@/hooks/data'
 import { isLoadFailure } from '@/lib/api'
 import { theme } from '@/theme/theme'
 import { Exercise } from '@/types'
@@ -22,11 +22,6 @@ type Props = {
 export default function PersonalRecordsCard({ limit = 3, onViewAll }: Props) {
   const { data: prsData, loading, error } = usePRs(limit)
   const { data: exercises } = useExercises()
-  const prIds = useMemo(
-    () => (prsData?.latestPRs ?? []).map(pr => pr.exerciseId),
-    [prsData]
-  )
-  const exerciseNames = useExerciseNames(prIds)
   const fadeAnim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
@@ -123,11 +118,7 @@ export default function PersonalRecordsCard({ limit = 3, onViewAll }: Props) {
             <PRItem
               key={pr.id}
               pr={pr}
-              exerciseName={
-                exerciseNames.get(pr.exerciseId) ??
-                exercise?.name ??
-                pr.exerciseId
-              }
+              exerciseName={exercise?.name ?? pr.exerciseId}
               exerciseIcon={exercise?.icon}
               index={index}
             />

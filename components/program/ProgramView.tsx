@@ -22,11 +22,7 @@ function formatEstimatedTime(seconds: number): string {
 }
 
 export default function ProgramView({ program, programMetrics }: Props) {
-  const blockExerciseIds = useMemo(
-    () => program.blocks.map(b => b.exerciseId),
-    [program.blocks]
-  )
-  const exerciseNames = useExerciseNames(blockExerciseIds)
+  const exerciseNames = useExerciseNames()
   const hasSessions = programMetrics.totalSessions > 0
   const nextSessionIndex = programMetrics.nextSessionIndex ?? 1
   const hasCompletedBefore = programMetrics.lifetimeSessionsCompleted > 0

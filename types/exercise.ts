@@ -2,7 +2,7 @@
  * Exercise model (user-managed library)
  */
 
-export type ExerciseSource = 'builtin' | 'user' | 'pt'
+export type ExerciseSource = 'user' | 'pt'
 
 export type ExerciseCategory = 'strength' | 'cardio' | 'flexibility' | 'skill'
 

@@ -745,9 +745,7 @@ export default function ProgramSession() {
     [program]
   )
 
-  // Resolves names for every referenced exercise, fetching any missing from
-  // the loaded catalog page so the session never displays a raw exercise id.
-  const exerciseNameById = useExerciseNames(exerciseIds)
+  const exerciseNameById = useExerciseNames()
 
   const { prefillMap, isLoading: prefillLoading } = usePrefill(exerciseIds)
 

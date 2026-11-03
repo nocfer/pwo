@@ -72,10 +72,8 @@ export type ValidationError = {
 export enum ValidationErrorCode {
   REQUIRED_FIELD = 'REQUIRED_FIELD',
   INVALID_FORMAT = 'INVALID_FORMAT',
-  DUPLICATE_NAME = 'DUPLICATE_NAME',
   INVALID_REFERENCE = 'INVALID_REFERENCE',
   DEPENDENCY_EXISTS = 'DEPENDENCY_EXISTS',
-  INSUFFICIENT_PERMISSIONS = 'INSUFFICIENT_PERMISSIONS',
   INVALID_RANGE = 'INVALID_RANGE',
   INVALID_CATEGORY = 'INVALID_CATEGORY',
   INVALID_ICON = 'INVALID_ICON'
@@ -193,7 +191,7 @@ export type SyncState = 'idle' | 'syncing' | 'error'
 export type PendingMutation = {
   /** Unique id for this queue entry */
   id: string
-  entity: 'exercise' | 'program'
+  entity: 'program'
   op: 'create' | 'update' | 'delete'
   /** The affected entity id (a temp id for offline creates) */
   entityId: string

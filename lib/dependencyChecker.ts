@@ -3,7 +3,7 @@
  * Provides dependency analysis for data integrity
  */
 
-import type { Exercise, Program } from '@/types'
+import type { Program } from '@/types'
 import type {
   DataType,
   DependencyCheck,
@@ -15,11 +15,9 @@ import type {
 // ============================================================================
 
 class DependencyChecker {
-  private exercises: Exercise[]
   private programs: Program[]
 
-  constructor(exercises: Exercise[], programs: Program[]) {
-    this.exercises = exercises
+  constructor(programs: Program[]) {
     this.programs = programs
   }
 
@@ -99,23 +97,12 @@ class DependencyChecker {
 export function canSafelyDelete(
   type: DataType,
   id: string,
-  exercises: Exercise[],
   programs: Program[]
 ): DependencyCheck {
-  const checker = new DependencyChecker(exercises, programs)
+  const checker = new DependencyChecker(programs)
 
   switch (type) {
     case 'exercises': {
-      // First check if it's a built-in exercise
-      const exercise = exercises.find(e => e.id === id)
-      if (exercise?.source === 'builtin') {
-        return {
-          canDelete: false,
-          dependencies: {},
-          warnings: ['Built-in exercises cannot be deleted']
-        }
-      }
-
       const result = checker.checkExerciseDependencies(id)
       return {
         canDelete: result.canDelete,

@@ -13,14 +13,7 @@ import type { Program } from '@/types'
 import type { DataType } from '@/types/enhanced'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMemo, useState } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  ViewStyle
-} from 'react-native'
+import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { Dot, EmptyState, LoadingScreen, SwipeableListItem } from '../common'
 import { Checkbox } from '@/components/ui'
@@ -62,9 +55,6 @@ type Props = {
   onEmptySecondaryAction?: () => void
   /** Entity ids with an unsynced offline write — render a pending dot */
   pendingIds?: Set<string>
-  onEndReached?: () => void
-  hasMore?: boolean
-  loadingMore?: boolean
   style?: ViewStyle
 }
 
@@ -90,9 +80,6 @@ export function SearchableList({
   emptySecondaryActionLabel,
   onEmptySecondaryAction,
   pendingIds,
-  onEndReached,
-  hasMore = false,
-  loadingMore = false,
   style
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('')
@@ -334,15 +321,6 @@ export function SearchableList({
           itemLayoutAnimation={layoutShift(reduced)}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
-          onEndReached={onEndReached}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={
-            loadingMore && hasMore ? (
-              <View style={styles.footerLoader}>
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-              </View>
-            ) : null
-          }
         />
       )}
     </View>
@@ -424,10 +402,6 @@ const styles = StyleSheet.create({
   },
   itemNoMargin: {
     marginBottom: 0
-  },
-  footerLoader: {
-    paddingVertical: theme.spacing.lg,
-    alignItems: 'center'
   }
 })
 

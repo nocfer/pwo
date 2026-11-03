@@ -98,9 +98,8 @@ export function UnifiedDataManager({
     return currentData.filter(item => !hidden.has(item.id))
   }, [currentData, pendingDelete, activeTab])
 
-  // Send the actual delete(s) via the bulk action (one reconcile for the whole
-  // set). Commits are chained so back-to-back deletes can't interleave their
-  // reconcile refetches. Errors surface a toast.
+  // Send the actual delete(s) via the bulk action. Commits are chained so
+  // back-to-back deletes can't interleave. Errors surface a toast.
   const commitChainRef = useRef<Promise<void>>(Promise.resolve())
   const commitDelete = useCallback(
     (pd: PendingDelete): Promise<void> => {
@@ -280,12 +279,7 @@ export function UnifiedDataManager({
       }
 
       // Check dependencies
-      const check = canSafelyDelete(
-        activeTab,
-        item.id,
-        state.exercises,
-        state.programs
-      )
+      const check = canSafelyDelete(activeTab, item.id, state.programs)
 
       if (!check.canDelete) {
         // Blocked by dependencies — not reversible, keep the explanatory modal.
@@ -303,7 +297,7 @@ export function UnifiedDataManager({
         })
       }
     },
-    [activeTab, state.exercises, state.programs, beginUndoableDelete]
+    [activeTab, state.programs, beginUndoableDelete]
   )
 
   const handleDismissDependencyError = useCallback(() => {
@@ -321,12 +315,7 @@ export function UnifiedDataManager({
       const blocked: { id: string; name: string; programs: Program[] }[] = []
 
       selectedItems.forEach(itemId => {
-        const check = canSafelyDelete(
-          activeTab,
-          itemId,
-          state.exercises,
-          state.programs
-        )
+        const check = canSafelyDelete(activeTab, itemId, state.programs)
         if (!check.canDelete) {
           const item = state.exercises.find(e => e.id === itemId)
           if (item) {
@@ -380,11 +369,7 @@ export function UnifiedDataManager({
       {/* Segmented control */}
       <View style={styles.tabContainer}>
         {renderTabButton('programs', 'Programs', state.programs.length)}
-        {renderTabButton(
-          'exercises',
-          'Exercises',
-          state.exercisePagination.totalItems
-        )}
+        {renderTabButton('exercises', 'Exercises', state.exercises.length)}
       </View>
 
       {/* Search and Filters */}
@@ -470,15 +455,6 @@ export function UnifiedDataManager({
           activeTab === 'programs' ? handleScanQR : undefined
         }
         pendingIds={pendingIds}
-        onEndReached={
-          activeTab === 'exercises' ? actions.loadMoreExercises : undefined
-        }
-        hasMore={
-          activeTab === 'exercises' ? state.exercisePagination.hasMore : false
-        }
-        loadingMore={
-          activeTab === 'exercises' ? state.exercisesLoadingMore : false
-        }
         style={styles.dataList}
       />
 

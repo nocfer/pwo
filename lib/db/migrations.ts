@@ -65,6 +65,22 @@ export const MIGRATIONS: Migration[] = [
            value TEXT NOT NULL
          );`
       )
+  },
+  {
+    version: 2,
+    name: 'exercises',
+    up: tx =>
+      tx.script(
+        `CREATE TABLE exercises (
+           id TEXT PRIMARY KEY NOT NULL,
+           name TEXT NOT NULL,
+           category TEXT,
+           icon TEXT,
+           created_at TEXT NOT NULL,
+           updated_at TEXT NOT NULL
+         );
+         CREATE UNIQUE INDEX exercises_name ON exercises (name COLLATE NOCASE);`
+      )
   }
 ]
 

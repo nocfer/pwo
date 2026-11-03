@@ -12,6 +12,7 @@
 
 import { openLocalStore, type LocalStore } from '@/lib/db/localStore'
 import type { Repositories } from '@/lib/repositories'
+import type { Unsubscribe } from '@/lib/repositories/changes'
 import React, {
   createContext,
   useContext,
@@ -147,4 +148,44 @@ export function useLocalStoreState(): LocalStoreState {
 /** The Repositories. Throws unless the LocalStore is open. */
 export function useRepositories(): Repositories {
   return readRepositories(useContext(RepositoryContext))
+}
+
+/**
+ * Reads through a Repository, and reads again whenever it signals a change.
+ * This is how screens stay current: no version counters, no refetch calls.
+ *
+ * `undefined` until the first read lands, including while the LocalStore is
+ * still opening (pass `null` for the Repository then). A failed read is thrown
+ * during render, for the nearest error boundary. `read` is an effect
+ * dependency, so pass a stable function.
+ */
+export function useLiveQuery<
+  R extends { subscribe(listener: () => void): Unsubscribe },
+  T
+>(repository: R | null, read: (repository: R) => Promise<T>): T | undefined {
+  const [result, setResult] = useState<{ value?: T; error?: unknown }>({})
+
+  useEffect(() => {
+    if (!repository) return
+    let active = true
+    const load = () => {
+      read(repository).then(
+        value => {
+          if (active) setResult({ value })
+        },
+        error => {
+          if (active) setResult({ error })
+        }
+      )
+    }
+    load()
+    const unsubscribe = repository.subscribe(load)
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [repository, read])
+
+  if (result.error) throw result.error
+  return result.value
 }

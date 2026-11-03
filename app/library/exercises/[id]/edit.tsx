@@ -55,12 +55,7 @@ export default function EditExerciseScreen() {
     if (!exercise) return
 
     // Check dependencies
-    const check = canSafelyDelete(
-      'exercises',
-      exercise.id,
-      state.exercises,
-      state.programs
-    )
+    const check = canSafelyDelete('exercises', exercise.id, state.programs)
 
     if (!check.canDelete) {
       setDependentPrograms(check.dependencies.programs || [])
@@ -70,7 +65,7 @@ export default function EditExerciseScreen() {
       setDeleteModalVisible(true)
       notifyWarning()
     }
-  }, [exercise, state.exercises, state.programs])
+  }, [exercise, state.programs])
 
   const handleConfirmDelete = useCallback(async () => {
     if (!exercise) return
@@ -101,10 +96,6 @@ export default function EditExerciseScreen() {
 
   if (!exercise) {
     return <ErrorScreen message="Exercise not found." />
-  }
-
-  if (exercise.source === 'builtin') {
-    return <ErrorScreen message="Built-in exercises cannot be edited." />
   }
 
   return (

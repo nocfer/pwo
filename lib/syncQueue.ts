@@ -1,7 +1,7 @@
 /**
  * syncQueue - Persistent offline write queue
  *
- * Backs the offline-first layer: when an exercise/program mutation can't reach
+ * Backs the offline-first layer: when a Program mutation can't reach
  * the API (offline or a transient network failure), it's recorded here and
  * replayed in FIFO order on reconnect. Persisted in MMKV so a queued write
  * survives an app restart.
@@ -19,7 +19,10 @@ export function loadQueue(): PendingMutation[] {
     const raw = storage.getString(KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as PendingMutation[]) : []
+    // Only Program writes are replayed.
+    return Array.isArray(parsed)
+      ? (parsed as PendingMutation[]).filter(e => e.entity === 'program')
+      : []
   } catch {
     return []
   }
