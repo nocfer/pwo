@@ -1,5 +1,5 @@
 /**
- * useAllProgress - Hook for aggregating progress across all programs and challenges
+ * useAllProgress - Hook for aggregating progress across all programs
  *
  * Fetches aggregated progress from the backend Stats API and maps the response
  * to the frontend AggregatedProgress type. Replaces the old local storage-based

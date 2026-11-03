@@ -74,10 +74,7 @@ export default function ProgramView({ program, programMetrics }: Props) {
     program.blocks.forEach(block => {
       if (!seen.has(block.exerciseId)) {
         seen.add(block.exerciseId)
-        const name =
-          block.exerciseName ??
-          exerciseNames.get(block.exerciseId) ??
-          block.exerciseId
+        const name = exerciseNames.get(block.exerciseId) ?? block.exerciseId
         const sets = block.sets ?? 1
         const reps = getFirstReps(block.targetReps)
         details.push({ id: block.exerciseId, name, sets, reps })

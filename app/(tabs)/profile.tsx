@@ -1,6 +1,6 @@
 import { Button, Segmented, Toggle } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
-import { usePrograms } from '@/hooks/data'
+import { useExerciseNames, usePrograms } from '@/hooks/data'
 import { getHapticsEnabled, haptics, setHapticsEnabled } from '@/lib/haptics'
 import { getInitials } from '@/lib/utils/format'
 import { encodeProgramForShare } from '@/lib/utils/programShare'
@@ -58,6 +58,7 @@ function showConfirm(
 export default function ProfileScreen() {
   const { user, isAnonymous, signOut, linkAccount } = useAuth()
   const { data: programs } = usePrograms()
+  const exerciseNames = useExerciseNames()
   const [loggingOut, setLoggingOut] = useState(false)
 
   // Mocked preference state (see note above).
@@ -120,7 +121,7 @@ export default function ProfileScreen() {
       return
     }
     try {
-      const payload = programs.map(p => JSON.parse(encodeProgramForShare(p)))
+      const payload = programs.map(p => JSON.parse(encodeProgramForShare(p, exerciseNames)))
       await Share.share({
         message: JSON.stringify(payload, null, 2),
         title: 'PWO programs export'
@@ -129,7 +130,7 @@ export default function ProfileScreen() {
       // Share resolves on user cancel, so reaching here means a real failure.
       showAlert('Export failed', 'Could not export your data. Please try again.')
     }
-  }, [programs])
+  }, [programs, exerciseNames])
 
   const handleImport = useCallback(() => {
     router.navigate('/library/scan')

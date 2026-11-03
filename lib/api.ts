@@ -1,12 +1,11 @@
 /**
  * API SDK - Firebase-authenticated API client
  *
- * Provides methods to fetch Programs, Logs and stats from the backend API
+ * Provides methods to record Logs and fetch stats from the server API
  * using Firebase authentication tokens.
  */
 
 import { auth } from '@/lib/firebase'
-import type { APIWorkout, APIWorkoutCreateInput } from '@/lib/mappers/workout'
 import type { PrefillData } from '@/types/workout'
 
 // Use global fetch — expo/fetch is for streaming (SSE) and has issues on iOS in Expo Go
@@ -188,53 +187,6 @@ export async function fetchPrefillData(
   } catch {
     return []
   }
-}
-
-// ─── Workout API Functions ────────────────────────────────────────────────────
-
-/**
- * Fetch all workouts from the API.
- *
- * Requests `?expand=blocks.exercise` so each block carries its full exercise
- * object (including name). This lets the UI display exercise names without
- * depending on the separately-paginated exercise catalog being fully loaded.
- */
-export async function fetchWorkouts(): Promise<APIWorkout[]> {
-  return request<APIWorkout[]>('/api/v1/workouts?expand=blocks.exercise')
-}
-
-/**
- * Create a new workout
- */
-export async function createWorkout(
-  workout: APIWorkoutCreateInput
-): Promise<APIWorkout> {
-  return request<APIWorkout>('/api/v1/workouts', {
-    method: 'POST',
-    body: workout
-  })
-}
-
-/**
- * Update a workout
- */
-export async function updateWorkout(
-  id: string,
-  workout: APIWorkoutCreateInput
-): Promise<APIWorkout> {
-  return request<APIWorkout>(`/api/v1/workouts/${id}`, {
-    method: 'PUT',
-    body: workout
-  })
-}
-
-/**
- * Delete a workout
- */
-export async function deleteWorkout(id: string): Promise<void> {
-  await request<void>(`/api/v1/workouts/${id}`, {
-    method: 'DELETE'
-  })
 }
 
 // ─── Stats API Types ──────────────────────────────────────────────────────────

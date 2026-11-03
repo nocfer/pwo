@@ -1,7 +1,7 @@
 /**
  * Exercises, stored in the LocalStore. The Repository mints each Exercise's
- * id (a UUID), guards its invariants (valid input, unique name) and signals
- * readers after every write.
+ * id (a UUID), guards its invariants (valid input, unique name, never deleted
+ * while a Program uses it) and signals readers after every write.
  */
 
 import type { Driver, DriverHandle } from '@/lib/db/driver'
@@ -50,6 +50,20 @@ async function assertStorable(
     [input.name, id]
   )
   if (clash) throw new Error(`Name "${input.name}" is already in use`)
+}
+
+/** `Squat is used by "Leg Day", "Full Body"; Plank is used by "Core"` */
+function describeUses(uses: { exercise: string; program: string }[]): string {
+  const byExercise = new Map<string, string[]>()
+  for (const { exercise, program } of uses) {
+    byExercise.set(exercise, [
+      ...(byExercise.get(exercise) ?? []),
+      `"${program}"`
+    ])
+  }
+  return [...byExercise]
+    .map(([exercise, programs]) => `${exercise} is used by ${programs.join(', ')}`)
+    .join('; ')
 }
 
 export function createExercisesRepository(driver: Driver) {
@@ -108,12 +122,23 @@ export function createExercisesRepository(driver: Driver) {
       return toExercise(row)
     },
 
+    /** Refuses, naming the Programs, while any Program uses one of `ids`. */
     async remove(ids: readonly string[]): Promise<void> {
       if (!ids.length) return
-      await driver.exec(
-        `DELETE FROM exercises WHERE id IN (${ids.map(() => '?').join(', ')})`,
-        ids
-      )
+      const placeholders = ids.map(() => '?').join(', ')
+      await driver.transaction(async tx => {
+        const uses = await tx.query<{ exercise: string; program: string }>(
+          `SELECT DISTINCT e.name AS exercise, p.name AS program
+           FROM program_blocks b
+           JOIN exercises e ON e.id = b.exercise_id
+           JOIN programs p ON p.id = b.program_id
+           WHERE b.exercise_id IN (${placeholders})
+           ORDER BY e.name COLLATE NOCASE, p.name COLLATE NOCASE`,
+          ids
+        )
+        if (uses.length) throw new Error(describeUses(uses))
+        await tx.exec(`DELETE FROM exercises WHERE id IN (${placeholders})`, ids)
+      })
       changes.notify()
     }
   }

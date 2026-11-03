@@ -40,7 +40,7 @@ import { SearchInput } from '../../common/SearchInput'
 type PickerExercise = {
   id: string
   name: string
-  source: 'builtin' | 'user' | 'pt'
+  source: 'user' | 'pt'
   category?: ExerciseCategory
   icon?: string
 }
@@ -426,11 +426,9 @@ export function ProgramForm({
       }
     }
 
-    const initialWarmup = warmupEnabled
-      ? { seconds: warmupSeconds || DEFAULT_WARMUP_SECONDS }
-      : undefined
+    const initialWarmup = warmupEnabled ? { seconds: warmupSeconds } : undefined
     const defaultRestBetweenExercises = restEnabled
-      ? defaultRestSeconds || DEFAULT_REST_BETWEEN_EXERCISES
+      ? defaultRestSeconds
       : undefined
 
     const programData = {
@@ -440,20 +438,11 @@ export function ProgramForm({
       defaultRestBetweenExercises
     }
 
-    const validationResult = validateProgram(programData as never)
+    const validationResult = validateProgram(programData)
     if (!validationResult.isValid) {
       haptics.formValidationError()
       Alert.alert('Validation Error', validationResult.errors[0].message)
       return
-    }
-
-    const exerciseIds = new Set(exercises.map(ex => ex.id))
-    for (const block of finalBlocks) {
-      if (block.type === 'exercise' && !exerciseIds.has(block.exerciseId)) {
-        haptics.formValidationError()
-        Alert.alert('Invalid exercise', 'One or more exercises no longer exist.')
-        return
-      }
     }
 
     try {
@@ -466,7 +455,7 @@ export function ProgramForm({
         error instanceof Error ? error.message : String(error)
       )
     }
-  }, [name, blocks, warmupEnabled, warmupTime, restEnabled, restTime, exercises, onSave])
+  }, [name, blocks, warmupEnabled, warmupTime, restEnabled, restTime, onSave])
 
   const handleCancel = useCallback(() => {
     haptics.formCancel()

@@ -35,11 +35,6 @@ const EXERCISE_CATEGORIES: ExerciseCategory[] = [
   'skill'
 ]
 
-const SOURCE_OPTIONS = [
-  { key: 'builtin' as const, label: 'Built-in' },
-  { key: 'user' as const, label: 'Custom' }
-]
-
 const SORT_OPTIONS = [
   { key: 'name' as const, label: 'Name', icon: 'text-outline' as const },
   { key: 'created' as const, label: 'Newest', icon: 'time-outline' as const },
@@ -71,18 +66,6 @@ export function FilterControls({
     })
   }
 
-  const handleSourceToggle = (source: 'builtin' | 'user' | 'pt') => {
-    const currentSources = filters.source || []
-    const newSources = currentSources.includes(source)
-      ? currentSources.filter(s => s !== source)
-      : [...currentSources, source]
-
-    onFiltersChange({
-      ...filters,
-      source: newSources.length > 0 ? newSources : undefined
-    })
-  }
-
   const handleSortChange = (newSortBy: SearchState['sortBy']) => {
     if (newSortBy === sortBy) {
       onSortChange(sortBy, sortOrder === 'asc' ? 'desc' : 'asc')
@@ -101,9 +84,7 @@ export function FilterControls({
   )
 
   const hasActiveFilters =
-    hasCategoryFilter ||
-    (filters.source && filters.source.length > 0) ||
-    sortBy !== 'name'
+    hasCategoryFilter || sortBy !== 'name'
 
   return (
     <View style={[styles.container, style]}>
@@ -195,29 +176,6 @@ export function FilterControls({
           </ScrollView>
         </View>
       )}
-
-      {/* Source */}
-      <View style={styles.section}>
-        <Text style={styles.sectionLabel}>Source</Text>
-        <View style={styles.pillsRow}>
-          {SOURCE_OPTIONS.map(option => {
-            const isSelected = filters.source?.includes(option.key) || false
-            return (
-              <Pressable
-                key={option.key}
-                style={[styles.pill, isSelected && styles.pillActive]}
-                onPress={() => handleSourceToggle(option.key)}
-              >
-                <Text
-                  style={[styles.pillText, isSelected && styles.pillTextActive]}
-                >
-                  {option.label}
-                </Text>
-              </Pressable>
-            )
-          })}
-        </View>
-      </View>
 
       {/* Clear */}
       {hasActiveFilters && (

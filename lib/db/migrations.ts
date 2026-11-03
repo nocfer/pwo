@@ -81,6 +81,34 @@ export const MIGRATIONS: Migration[] = [
          );
          CREATE UNIQUE INDEX exercises_name ON exercises (name COLLATE NOCASE);`
       )
+  },
+  {
+    version: 3,
+    name: 'programs',
+    up: tx =>
+      tx.script(
+        `CREATE TABLE programs (
+           id TEXT PRIMARY KEY NOT NULL,
+           name TEXT NOT NULL,
+           description TEXT,
+           initial_warmup_seconds INTEGER,
+           default_rest_seconds INTEGER,
+           created_at TEXT NOT NULL,
+           updated_at TEXT NOT NULL
+         );
+         CREATE TABLE program_blocks (
+           program_id TEXT NOT NULL REFERENCES programs (id) ON DELETE CASCADE,
+           position INTEGER NOT NULL,
+           exercise_id TEXT NOT NULL REFERENCES exercises (id),
+           sets INTEGER,
+           target_reps TEXT,
+           rest_between_sets TEXT,
+           duration_seconds INTEGER,
+           note TEXT,
+           PRIMARY KEY (program_id, position)
+         );
+         CREATE INDEX program_blocks_exercise ON program_blocks (exercise_id);`
+      )
   }
 ]
 

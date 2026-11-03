@@ -275,9 +275,6 @@ pwo/
 │       └── program-navigation-flow.test.ts
 │
 ├── 📦 assets/                        # Static assets
-│   ├── data/
-│   │   ├── programs.json             # Seed programs
-│   │   └── targets.json              # Default targets
 │   └── sounds/
 │       ├── tick.mp3                  # Timer tick sound
 │       ├── skip.mp3                  # Skip sound

@@ -48,10 +48,7 @@ export function buildInitialState(
     .filter(block => block.type === 'exercise')
     .map(block => ({
       exerciseId: block.exerciseId,
-      exerciseName:
-        block.exerciseName ??
-        exerciseNameById.get(block.exerciseId) ??
-        block.exerciseId,
+      exerciseName: exerciseNameById.get(block.exerciseId) ?? block.exerciseId,
       restDurationMs: resolveSetRestMs(block, 0),
       sets: Array.from({ length: block.sets ?? 1 }, (_, i) => ({
         ...resolveSetValues(block, i, prefillMap),

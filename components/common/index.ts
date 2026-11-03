@@ -5,7 +5,6 @@
 export { AnimatedCard } from './AnimatedCard'
 export { ConfirmationModal } from './ConfirmationModal'
 export { DeleteButton } from './DeleteButton'
-export { DependencyErrorModal } from './DependencyErrorModal'
 export { Dot } from './Dot'
 export { EmptyState } from './EmptyState'
 export { ErrorScreen } from './ErrorScreen'

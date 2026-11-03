@@ -2,18 +2,11 @@
  * Training Program model
  */
 
-export type ProgramSource = 'builtin' | 'user' | 'pt'
+export type ProgramSource = 'user' | 'pt'
 
 export type ProgramExerciseBlock = {
   type: 'exercise'
   exerciseId: string
-  /**
-   * Resolved exercise name, populated when the program is fetched with
-   * `?expand=blocks.exercise`. Display-only — never persisted back to the API.
-   * Lets the UI show the exercise name without depending on the (paginated)
-   * exercise catalog being fully loaded.
-   */
-  exerciseName?: string
   /**
    * Optional rep target for the exercise.
    * Can be a single number (same reps for all sets) or an array (per-set targets).
@@ -52,20 +45,6 @@ export type ProgramSession = {
   blocks: ProgramBlock[]
 }
 
-export type ChallengeConfig = {
-  exerciseId: string
-  sets: number
-  initialReps?: number
-  targetReps: number
-  warmUpSeconds: number
-  breakSeconds: number
-  /**
-   * Weekly increase percentage for rep progression (default: 10%).
-   * Each week increases total reps by this percentage.
-   */
-  weeklyIncreasePercent?: number
-}
-
 export type Program = {
   id: string
   name: string
@@ -74,12 +53,6 @@ export type Program = {
   createdAt: string // ISO
   updatedAt: string // ISO
   source: ProgramSource
-  /**
-   * If present, this program is a challenge that generates blocks dynamically.
-   * Blocks will be generated from 20 reps to targetReps, with configurable
-   * percentage increase per session (default: 10%).
-   */
-  challengeConfig?: ChallengeConfig
   /**
    * Optional initial warmup configuration for the program.
    * When configured, displays as a distinct warmup block at the start.
@@ -90,7 +63,7 @@ export type Program = {
   /**
    * Default rest duration in seconds between different exercises.
    * Applied when transitioning between exercises unless overridden.
-   * Defaults to 60 seconds if not specified.
+   * Absent when the rest between exercises is off.
    */
   defaultRestBetweenExercises?: number
 }

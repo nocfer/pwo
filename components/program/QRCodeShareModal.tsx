@@ -2,6 +2,7 @@
  * QRCodeShareModal - Modal component for displaying QR code for program sharing
  */
 
+import { useExerciseNames } from '@/context/DataContext'
 import { encodeProgramForShare } from '@/lib/utils/programShare'
 import { theme } from '@/theme/theme'
 import { Program } from '@/types'
@@ -17,9 +18,11 @@ type Props = {
 }
 
 export default function QRCodeShareModal({ program, visible, onClose }: Props) {
-  const qrData = useMemo(() => {
-    return encodeProgramForShare(program)
-  }, [program])
+  const exerciseNames = useExerciseNames()
+  const qrData = useMemo(
+    () => encodeProgramForShare(program, exerciseNames),
+    [program, exerciseNames]
+  )
 
   return (
     <Modal

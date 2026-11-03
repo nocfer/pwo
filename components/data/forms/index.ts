@@ -1,6 +1,6 @@
 /**
  * Enhanced CRUD Form Components
- * Exports all form components for exercises, programs, and challenges
+ * Exports all form components for exercises and programs
  */
 
 export { ExerciseForm } from './ExerciseForm'

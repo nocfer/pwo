@@ -3,7 +3,6 @@
  */
 
 import { useDataContext, usePendingIds } from '@/context/DataContext'
-import { canSafelyDelete } from '@/lib/dependencyChecker'
 import { haptics } from '@/lib/haptics'
 import { showError } from '@/lib/toast'
 import { theme } from '@/theme/theme'
@@ -12,16 +11,13 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
   ViewStyle
 } from 'react-native'
-import { DependencyErrorModal } from '../common/DependencyErrorModal'
 import { SearchInput } from '../common/SearchInput'
 import { UndoToast } from '@/components/ui'
 import { DataList } from './DataList'
@@ -51,21 +47,6 @@ export function UnifiedDataManager({
   })
   const [selectedItems, setSelectedItems] = useState<string[]>([])
   const [showFilters, setShowFilters] = useState(false)
-
-  // Dependency-block state — blocked deletes still use a modal (not undoable)
-  const [dependencyErrorVisible, setDependencyErrorVisible] = useState(false)
-  const [itemToDelete, setItemToDelete] = useState<{
-    id: string
-    name: string
-    type: DataType
-  } | null>(null)
-  const [dependentPrograms, setDependentPrograms] = useState<Program[]>([])
-
-  const [bulkDependencyErrorVisible, setBulkDependencyErrorVisible] =
-    useState(false)
-  const [blockedItems, setBlockedItems] = useState<
-    { id: string; name: string; programs: Program[] }[]
-  >([])
 
   // Undo-toast delete state — the reversible path. The item(s) are hidden
   // optimistically and committed when the toast's countdown completes; Undo
@@ -270,73 +251,21 @@ export function UnifiedDataManager({
   }, [])
 
   const handleDeletePress = useCallback(
-    async (item: Exercise | Program) => {
-      // Check if built-in
-      if (item.source === 'builtin') {
-        showError('Built-in items cannot be deleted')
-        await haptics.formValidationError()
-        return
-      }
-
-      // Check dependencies
-      const check = canSafelyDelete(activeTab, item.id, state.programs)
-
-      if (!check.canDelete) {
-        // Blocked by dependencies — not reversible, keep the explanatory modal.
-        setItemToDelete({ id: item.id, name: item.name, type: activeTab })
-        setDependentPrograms(check.dependencies.programs || [])
-        setDependencyErrorVisible(true)
-        await haptics.formValidationError()
-      } else {
-        // Safely deletable — optimistic remove + undo toast.
-        beginUndoableDelete({
-          ids: [item.id],
-          type: activeTab,
-          label: `Deleted "${item.name}"`,
-          subLabel: 'Tap undo to restore'
-        })
-      }
+    (item: Exercise | Program) => {
+      beginUndoableDelete({
+        ids: [item.id],
+        type: activeTab,
+        label: `Deleted "${item.name}"`,
+        subLabel: 'Tap undo to restore'
+      })
     },
-    [activeTab, state.programs, beginUndoableDelete]
+    [activeTab, beginUndoableDelete]
   )
 
-  const handleDismissDependencyError = useCallback(() => {
-    setDependencyErrorVisible(false)
-    setItemToDelete(null)
-    setDependentPrograms([])
-  }, [])
-
   // Bulk delete handlers
-  const handleBulkDeletePress = useCallback(async () => {
+  const handleBulkDeletePress = useCallback(() => {
     if (selectedItems.length === 0) return
 
-    // For exercises, check dependencies
-    if (activeTab === 'exercises') {
-      const blocked: { id: string; name: string; programs: Program[] }[] = []
-
-      selectedItems.forEach(itemId => {
-        const check = canSafelyDelete(activeTab, itemId, state.programs)
-        if (!check.canDelete) {
-          const item = state.exercises.find(e => e.id === itemId)
-          if (item) {
-            blocked.push({
-              id: itemId,
-              name: item.name,
-              programs: check.dependencies.programs || []
-            })
-          }
-        }
-      })
-
-      if (blocked.length > 0) {
-        setBlockedItems(blocked)
-        setBulkDependencyErrorVisible(true)
-        await haptics.formValidationError()
-        return
-      }
-    }
-
-    // Safely deletable — optimistic remove + undo toast for the whole set.
     const count = selectedItems.length
     const noun = count === 1 ? activeTab.slice(0, -1) : activeTab
     beginUndoableDelete({
@@ -346,23 +275,14 @@ export function UnifiedDataManager({
       subLabel: 'Tap undo to restore'
     })
     setSelectedItems([])
-  }, [selectedItems, activeTab, state.exercises, state.programs, beginUndoableDelete])
-
-  const handleDismissBulkDependencyError = useCallback(() => {
-    setBulkDependencyErrorVisible(false)
-    // Keep blocked items selected so user can see which ones couldn't be deleted
-    const blockedIds = blockedItems.map(item => item.id)
-    setSelectedItems(blockedIds)
-    setBlockedItems([])
-  }, [blockedItems])
+  }, [selectedItems, activeTab, beginUndoableDelete])
 
   const isLoading =
     (activeTab === 'exercises' && state.exercisesLoading) ||
     (activeTab !== 'exercises' && state.programsLoading)
 
   const hasActiveFilters =
-    (searchState.filters.category && searchState.filters.category.length > 0) ||
-    (searchState.filters.source && searchState.filters.source.length > 0)
+    searchState.filters.category && searchState.filters.category.length > 0
 
   return (
     <View style={[styles.container, style]}>
@@ -479,74 +399,6 @@ export function UnifiedDataManager({
             <Text style={styles.bulkDeleteButtonText}>Delete</Text>
           </Pressable>
         </View>
-      )}
-
-      {/* Dependency Error Modal */}
-      <DependencyErrorModal
-        visible={dependencyErrorVisible}
-        itemName={itemToDelete?.name || ''}
-        itemType={itemToDelete?.type === 'exercises' ? 'exercise' : 'program'}
-        dependentPrograms={dependentPrograms}
-        onDismiss={handleDismissDependencyError}
-      />
-
-      {/* Bulk Dependency Error Modal */}
-      {bulkDependencyErrorVisible && (
-        <Modal
-          visible={bulkDependencyErrorVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={handleDismissBulkDependencyError}
-        >
-          <View style={styles.modalOverlay}>
-            <View style={styles.bulkErrorModal}>
-              <View style={styles.iconContainer}>
-                <Ionicons
-                  name="alert-circle"
-                  size={48}
-                  color={theme.colors.danger}
-                />
-              </View>
-
-              <Text style={styles.bulkErrorTitle}>
-                Cannot Delete Some Items
-              </Text>
-
-              <Text style={styles.bulkErrorMessage}>
-                {blockedItems.length} of {selectedItems.length} selected{' '}
-                {activeTab} cannot be deleted because they are used by programs.
-              </Text>
-
-              <View style={styles.blockedItemsContainer}>
-                <Text style={styles.blockedItemsTitle}>Blocked items:</Text>
-                <ScrollView
-                  style={styles.blockedItemsList}
-                  showsVerticalScrollIndicator={false}
-                >
-                  {blockedItems.map(item => (
-                    <View key={item.id} style={styles.blockedItem}>
-                      <Text style={styles.blockedItemName}>{item.name}</Text>
-                      <Text style={styles.blockedItemPrograms}>
-                        Used by {item.programs.length} program
-                        {item.programs.length === 1 ? '' : 's'}
-                      </Text>
-                    </View>
-                  ))}
-                </ScrollView>
-              </View>
-
-              <Pressable
-                style={({ pressed }) => [
-                  styles.bulkErrorDismissButton,
-                  pressed && styles.bulkErrorDismissButtonPressed
-                ]}
-                onPress={handleDismissBulkDependencyError}
-              >
-                <Text style={styles.bulkErrorDismissButtonText}>Got It</Text>
-              </Pressable>
-            </View>
-          </View>
-        </Modal>
       )}
 
       {/* Undo toast — reversible delete (single + bulk). The key restarts the
@@ -709,85 +561,6 @@ const styles = StyleSheet.create({
   bulkDeleteButtonText: {
     ...theme.typography.bodyBold,
     color: theme.colors.danger
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: theme.colors.overlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: theme.spacing.lg
-  },
-  bulkErrorModal: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing.xl,
-    width: '100%',
-    maxWidth: 400,
-    maxHeight: '80%',
-    ...theme.shadows.sm
-  },
-  iconContainer: {
-    alignItems: 'center',
-    marginBottom: theme.spacing.md
-  },
-  bulkErrorTitle: {
-    ...theme.typography.h2,
-    color: theme.colors.text,
-    textAlign: 'center',
-    marginBottom: theme.spacing.md
-  },
-  bulkErrorMessage: {
-    ...theme.typography.body,
-    color: theme.colors.subtext,
-    textAlign: 'center',
-    marginBottom: theme.spacing.lg
-  },
-  blockedItemsContainer: {
-    backgroundColor: theme.colors.background,
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
-    maxHeight: 200
-  },
-  blockedItemsTitle: {
-    ...theme.typography.caption,
-    fontFamily: theme.fonts.semiBold,
-    color: theme.colors.text,
-    marginBottom: theme.spacing.sm
-  },
-  blockedItemsList: {
-    maxHeight: 150
-  },
-  blockedItem: {
-    paddingVertical: theme.spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderLight
-  },
-  blockedItemName: {
-    ...theme.typography.body,
-    color: theme.colors.text,
-    marginBottom: theme.spacing.xs
-  },
-  blockedItemPrograms: {
-    ...theme.typography.caption,
-    color: theme.colors.subtext
-  },
-  bulkErrorDismissButton: {
-    height: 44,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  bulkErrorDismissButtonPressed: {
-    backgroundColor: theme.colors.background,
-    transform: [{ scale: 0.98 }]
-  },
-  bulkErrorDismissButtonText: {
-    ...theme.typography.bodyBold,
-    color: theme.colors.text
   }
 })
 

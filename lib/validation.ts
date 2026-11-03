@@ -6,7 +6,6 @@
 import type { ExerciseCategory } from '@/types'
 import type {
   EnhancedExercise,
-  EnhancedProgram,
   ValidationError,
   ValidationResult
 } from '@/types/enhanced'
@@ -185,26 +184,9 @@ function validateProgramBlock(block: any, path: string): ValidationError[] {
   }
 
   const errors: ValidationError[] = []
-  if (!['warmup', 'exercise', 'rest'].includes(block.type)) {
-    errors.push(
-      err(`${path}.type`, 'Block type must be warmup, exercise, or rest')
-    )
+  if (block.type !== 'exercise') {
+    errors.push(err(`${path}.type`, 'Block type must be exercise'))
   }
-
-  if (block.type === 'warmup' || block.type === 'rest') {
-    if (typeof block.seconds !== 'number' || block.seconds <= 0) {
-      errors.push(
-        err(
-          `${path}.seconds`,
-          'Warmup and rest blocks must have positive seconds',
-          ValidationErrorCode.INVALID_RANGE
-        )
-      )
-    }
-    return errors
-  }
-
-  if (block.type !== 'exercise') return errors
 
   if (isBlankOrNotString(block.exerciseId)) {
     errors.push(
@@ -275,17 +257,46 @@ function validateProgramBlock(block: any, path: string): ValidationError[] {
   return errors
 }
 
-export function validateProgram(
-  program: Partial<EnhancedProgram>
-): ValidationResult {
+/**
+ * The one check for a Program from anywhere: the form, a QR code, or the
+ * Programs Repository before it stores one.
+ */
+export function validateProgram(program: unknown): ValidationResult {
+  if (!program || typeof program !== 'object') {
+    return result([err('program', 'Program must be an object')])
+  }
+  const p = program as Record<string, unknown>
   const errors: ValidationError[] = []
-  checkName(program.name, PROGRAM_NAME_PATTERN, errors)
-  checkMaxLength(program.description, 'description', 1000, errors)
+  checkName(p.name, PROGRAM_NAME_PATTERN, errors)
+  if (p.description != null && typeof p.description !== 'string') {
+    errors.push(err('description', 'description must be text'))
+  }
+  checkMaxLength(p.description, 'description', 1000, errors)
 
-  // Challenges don't need blocks (they're generated from challengeConfig)
-  if (program.challengeConfig) return result(errors)
+  const warmup = p.initialWarmup as { seconds?: unknown } | null | undefined
+  if (warmup != null && !isPositive(warmup.seconds)) {
+    errors.push(
+      err(
+        'initialWarmup.seconds',
+        'Warmup duration must be greater than 0',
+        ValidationErrorCode.INVALID_RANGE
+      )
+    )
+  }
+  if (
+    p.defaultRestBetweenExercises != null &&
+    !isNonNegative(p.defaultRestBetweenExercises)
+  ) {
+    errors.push(
+      err(
+        'defaultRestBetweenExercises',
+        'Rest duration must be 0 or greater',
+        ValidationErrorCode.INVALID_RANGE
+      )
+    )
+  }
 
-  if (!Array.isArray(program.blocks)) {
+  if (!Array.isArray(p.blocks)) {
     errors.push(
       err(
         'blocks',
@@ -296,12 +307,10 @@ export function validateProgram(
     return result(errors)
   }
 
-  if (program.blocks.length === 0) {
-    errors.push(
-      err('blocks', 'Non-challenge programs must have at least one block')
-    )
+  if (p.blocks.length === 0) {
+    errors.push(err('blocks', 'Programs must have at least one block'))
   }
-  program.blocks.forEach((block, i) => {
+  p.blocks.forEach((block, i) => {
     errors.push(...validateProgramBlock(block, `blocks[${i}]`))
   })
 

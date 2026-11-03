@@ -29,7 +29,7 @@ export default function EditProgramScreen() {
 
   const program = useMemo(
     () =>
-      programs?.find((p: Program) => p.id === id && !p.challengeConfig) ?? null,
+      programs?.find((p: Program) => p.id === id) ?? null,
     [programs, id]
   )
 
@@ -81,10 +81,6 @@ export default function EditProgramScreen() {
 
   if (!program) {
     return <ErrorScreen message="Program not found." />
-  }
-
-  if (program.source === 'builtin') {
-    return <ErrorScreen message="Built-in programs cannot be edited." />
   }
 
   return (

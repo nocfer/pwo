@@ -1,7 +1,7 @@
 /**
  * ProgramListItem - Specialized list item for programs with inline actions.
  * Custom (editable) programs expose a kebab → Edit / Delete action sheet;
- * read-only programs (Built-in / Coach) show a chevron only.
+ * read-only (Coach) programs show a chevron only.
  */
 
 import { haptics } from '@/lib/haptics'
@@ -29,8 +29,7 @@ export interface ProgramListItemProps {
 
 const ICON_TINT: Record<Program['source'], string> = {
   user: theme.colors.primaryLight,
-  pt: theme.colors.infoLight,
-  builtin: theme.colors.surfaceElevated
+  pt: theme.colors.infoLight
 }
 
 export function ProgramListItem({
@@ -104,14 +103,6 @@ export function ProgramListItem({
                 : null
             ]}
           >
-            {badge.locked && (
-              <Ionicons
-                name="lock-closed"
-                size={9}
-                color={badge.color}
-                style={styles.badgeLock}
-              />
-            )}
             <Text style={[styles.badgeText, { color: badge.color }]}>
               {badge.label}
             </Text>
@@ -230,9 +221,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.xs,
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: 3
-  },
-  badgeLock: {
-    marginTop: -1
   },
   badgeText: {
     ...theme.typography.small,

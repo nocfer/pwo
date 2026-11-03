@@ -19,7 +19,6 @@ export default function NewProgramScreen() {
     setSaving(true)
     try {
       await actions.upsertProgram({
-        id: '',
         name: formData.name,
         blocks: formData.blocks,
         initialWarmup: formData.initialWarmup,

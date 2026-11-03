@@ -24,7 +24,7 @@ type ListItem = {
   id: string
   name: string
   description?: string
-  source: 'builtin' | 'user' | 'pt'
+  source: 'user' | 'pt'
   createdAt?: string
   updatedAt?: string
   category?: string
@@ -131,10 +131,7 @@ export function SearchableList({
     const isPending = pendingIds?.has(item.id) ?? false
 
     // Use ProgramListItem for programs when inline actions are enabled
-    if (
-      showInlineActions &&
-      (dataType === 'programs' || dataType === 'challenges')
-    ) {
+    if (showInlineActions && dataType === 'programs') {
       const program: Program = {
         id: item.id,
         name: item.name,
@@ -142,8 +139,7 @@ export function SearchableList({
         source: item.source,
         createdAt: item.createdAt || new Date().toISOString(),
         updatedAt: item.updatedAt || new Date().toISOString(),
-        blocks: (item.blocks as Program['blocks']) || [],
-        challengeConfig: item.challengeConfig as Program['challengeConfig']
+        blocks: (item.blocks as Program['blocks']) || []
       }
 
       const content = (

@@ -1,199 +1,95 @@
 /**
- * Program Sharing Utilities
- *
- * Handles encoding and decoding of program data for QR code sharing
+ * Sharing a single Program by QR code. Exercise ids are minted per device, so
+ * each shared Block also carries its Exercise's name, which is how the
+ * importing device finds (or creates) the matching Exercise.
  */
 
-import { Program } from '@/types'
+import type { Repositories } from '@/lib/repositories'
+import type { ProgramInput } from '@/lib/repositories/programs'
+import { validateProgram } from '@/lib/validation'
+import type { Program, ProgramBlock } from '@/types'
 
-/**
- * Program data structure for sharing (excludes metadata that should be regenerated)
- */
-export type ShareableProgramData = Omit<
-  Program,
-  'id' | 'createdAt' | 'updatedAt'
->
+export type SharedBlock = ProgramBlock & { exerciseName?: string }
 
-/**
- * Encodes a program to JSON string for QR code sharing
- * Removes id, createdAt, and updatedAt to allow fresh import
- */
-export function encodeProgramForShare(program: Program): string {
+export type ShareableProgramData = Omit<ProgramInput, 'blocks'> & {
+  blocks: SharedBlock[]
+}
+
+export function encodeProgramForShare(
+  program: Program,
+  exerciseNames: ReadonlyMap<string, string>
+): string {
   const shareable: ShareableProgramData = {
     name: program.name,
     description: program.description,
-    blocks: program.blocks,
-    challengeConfig: program.challengeConfig,
-    source: program.source,
-    // Include new configuration fields for sets and rest timers
+    blocks: program.blocks.map(block => ({
+      ...block,
+      exerciseName: exerciseNames.get(block.exerciseId)
+    })),
     initialWarmup: program.initialWarmup,
     defaultRestBetweenExercises: program.defaultRestBetweenExercises
   }
-
   return JSON.stringify(shareable)
 }
 
-/**
- * Decodes a JSON string to program data
- * Validates the structure and returns a shareable program object
- */
 export function decodeProgramFromShare(data: string): ShareableProgramData {
+  let parsed: unknown
   try {
-    const parsed = JSON.parse(data)
-
-    if (!validateProgramData(parsed)) {
-      throw new Error('Invalid program data structure')
-    }
-
-    return parsed as ShareableProgramData
-  } catch (error) {
-    if (error instanceof SyntaxError) {
-      throw new Error('Invalid JSON format')
-    }
-    throw error
+    parsed = JSON.parse(data)
+  } catch {
+    throw new Error('Invalid JSON format')
   }
+  const names = (parsed as { blocks?: SharedBlock[] } | null)?.blocks?.map(
+    b => b?.exerciseName
+  )
+  if (
+    !validateProgram(parsed).isValid ||
+    names?.some(name => name !== undefined && typeof name !== 'string')
+  ) {
+    throw new Error('Invalid program data structure')
+  }
+  return parsed as ShareableProgramData
 }
 
 /**
- * Validates that the data structure matches a shareable program
+ * Saves a copy of a shared Program. Each Block keeps its Exercise when this
+ * device has that id, else takes the Exercise with the same name, else a new
+ * Exercise is created under that name. Nothing is created unless every Block
+ * resolves.
  */
-export function validateProgramData(
-  data: unknown
-): data is ShareableProgramData {
-  if (!data || typeof data !== 'object') {
-    return false
+export async function importSharedProgram(
+  { exercises, programs }: Pick<Repositories, 'exercises' | 'programs'>,
+  shared: ShareableProgramData
+): Promise<Program> {
+  const { isValid, errors } = validateProgram(shared)
+  if (!isValid) throw new Error(errors[0].message)
+
+  const local = await exercises.list()
+  const ids = new Set(local.map(e => e.id))
+  const idByName = new Map(local.map(e => [e.name.toLowerCase(), e.id]))
+  const resolve = ({ exerciseId, exerciseName }: SharedBlock) =>
+    ids.has(exerciseId)
+      ? exerciseId
+      : exerciseName && idByName.get(exerciseName.toLowerCase())
+
+  if (shared.blocks.some(b => !resolve(b) && !b.exerciseName)) {
+    throw new Error('This code names an Exercise this device does not have')
   }
-
-  const obj = data as Record<string, unknown>
-
-  // Check required fields
-  if (typeof obj.name !== 'string' || obj.name.trim().length === 0) {
-    return false
-  }
-
-  // Blocks must be an array
-  if (!Array.isArray(obj.blocks)) {
-    return false
-  }
-
-  // For challenges, blocks can be empty (blocks are generated from challengeConfig)
-  // For regular programs, blocks must not be empty
-  const isChallenge = obj.challengeConfig !== undefined
-  if (!isChallenge && obj.blocks.length === 0) {
-    return false
-  }
-
-  // Validate each block
-  for (const block of obj.blocks) {
-    if (!block || typeof block !== 'object') {
-      return false
-    }
-
-    const blockObj = block as Record<string, unknown>
-
-    // Type must be one of the valid types
-    if (
-      blockObj.type !== 'warmup' &&
-      blockObj.type !== 'exercise' &&
-      blockObj.type !== 'rest'
-    ) {
-      return false
-    }
-
-    // Exercise blocks must have exerciseId
-    if (blockObj.type === 'exercise') {
-      if (typeof blockObj.exerciseId !== 'string') {
-        return false
-      }
-      // Validate sets if present (must be positive integer)
-      if (blockObj.sets !== undefined) {
-        if (
-          typeof blockObj.sets !== 'number' ||
-          blockObj.sets < 1 ||
-          !Number.isInteger(blockObj.sets)
-        ) {
-          return false
-        }
-      }
-      // Validate restBetweenSets if present (non-negative number or per-set array)
-      if (blockObj.restBetweenSets !== undefined) {
-        const rest = blockObj.restBetweenSets
-        const validRest = Array.isArray(rest)
-          ? rest.length > 0 &&
-            rest.every(r => typeof r === 'number' && Number.isFinite(r) && r >= 0)
-          : typeof rest === 'number' && Number.isFinite(rest) && rest >= 0
-        if (!validRest) {
-          return false
-        }
-      }
-    }
-
-    // Warmup and rest blocks must have seconds
-    if (blockObj.type === 'warmup' || blockObj.type === 'rest') {
-      if (typeof blockObj.seconds !== 'number') {
-        return false
-      }
+  for (const block of shared.blocks) {
+    if (!resolve(block)) {
+      const created = await exercises.create({ name: block.exerciseName! })
+      idByName.set(block.exerciseName!.toLowerCase(), created.id)
     }
   }
 
-  // Description is optional but must be string if present
-  if (obj.description !== undefined && typeof obj.description !== 'string') {
-    return false
-  }
-
-  // Source is optional but must be valid if present
-  if (
-    obj.source !== undefined &&
-    obj.source !== 'builtin' &&
-    obj.source !== 'user'
-  ) {
-    return false
-  }
-
-  // initialWarmup is optional but must be valid structure if present
-  if (obj.initialWarmup !== undefined) {
-    if (!obj.initialWarmup || typeof obj.initialWarmup !== 'object') {
-      return false
-    }
-    const warmup = obj.initialWarmup as Record<string, unknown>
-    if (typeof warmup.seconds !== 'number' || warmup.seconds <= 0) {
-      return false
-    }
-  }
-
-  // defaultRestBetweenExercises is optional but must be non-negative number if present
-  if (obj.defaultRestBetweenExercises !== undefined) {
-    if (
-      typeof obj.defaultRestBetweenExercises !== 'number' ||
-      obj.defaultRestBetweenExercises < 0
-    ) {
-      return false
-    }
-  }
-
-  // ChallengeConfig is optional but must be valid structure if present
-  if (obj.challengeConfig !== undefined) {
-    if (!obj.challengeConfig || typeof obj.challengeConfig !== 'object') {
-      return false
-    }
-
-    const config = obj.challengeConfig as Record<string, unknown>
-    if (typeof config.exerciseId !== 'string') {
-      return false
-    }
-    if (typeof config.sets !== 'number') {
-      return false
-    }
-    if (typeof config.targetReps !== 'number') {
-      return false
-    }
-    if (typeof config.warmUpSeconds !== 'number') {
-      return false
-    }
-    if (typeof config.breakSeconds !== 'number') {
-      return false
-    }
-  }
-
-  return true
+  return programs.create({
+    name: shared.name,
+    description: shared.description,
+    blocks: shared.blocks.map(({ exerciseName, ...block }) => ({
+      ...block,
+      exerciseId: resolve({ ...block, exerciseName }) as string
+    })),
+    initialWarmup: shared.initialWarmup,
+    defaultRestBetweenExercises: shared.defaultRestBetweenExercises
+  })
 }

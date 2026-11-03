@@ -1,24 +1,24 @@
 /**
  * ProgramImportPreview - Preview a shared program before adding a copy to the
- * library. Shows a hero (name + source badge + stats), an INCLUDES list of the
+ * library. Shows a hero (name + stats), an INCLUDES list of the
  * first few exercises with sets × reps, a privacy note, and Cancel / Add actions.
  */
 
 import { useExerciseNames, useExercises } from '@/hooks/data'
-import { getSourceBadge } from '@/lib/utils'
 import {
   estimateSessionMinutes,
   formatCount,
   getFirstReps
 } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
-import { Exercise, Program, ProgramBlock } from '@/types'
+import type { ShareableProgramData } from '@/lib/utils/programShare'
+import { ProgramBlock } from '@/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 type Props = {
-  programData: Program
+  programData: ShareableProgramData
   onConfirm: () => void
   onCancel: () => void
   isImporting?: boolean
@@ -56,19 +56,22 @@ export default function ProgramImportPreview({
   const exerciseNames = useExerciseNames()
 
   const missingCount = useMemo(() => {
-    if (!exercises) return 0
-    const ids = new Set(exercises.map((e: Exercise) => e.id))
-    return exerciseIds.filter(id => !ids.has(id)).length
-  }, [exercises, exerciseIds])
+    const names = new Set(exercises?.map(e => e.name.toLowerCase()))
+    const missing = programData.blocks.filter(
+      b =>
+        !exerciseNames.has(b.exerciseId) &&
+        !names.has(b.exerciseName?.toLowerCase() ?? '')
+    )
+    return new Set(missing.map(b => b.exerciseId)).size
+  }, [exercises, exerciseNames, programData])
 
-  const badge = programData.source ? getSourceBadge(programData.source) : null
   const previewBlocks = programData.blocks.slice(0, PREVIEW_LIMIT)
   const remaining = programData.blocks.length - previewBlocks.length
   const estMinutes = useMemo(
     () =>
       estimateSessionMinutes(programData.blocks, {
         warmupSeconds: programData.initialWarmup?.seconds ?? 0,
-        restBetweenExercises: programData.defaultRestBetweenExercises ?? 60
+        restBetweenExercises: programData.defaultRestBetweenExercises ?? 0
       }),
     [programData]
   )
@@ -84,21 +87,6 @@ export default function ProgramImportPreview({
         <View style={styles.hero}>
           <View style={styles.heroTitleRow}>
             <Text style={styles.heroName}>{programData.name}</Text>
-            {badge && (
-              <View
-                style={[
-                  styles.badge,
-                  { backgroundColor: badge.bg },
-                  badge.border
-                    ? { borderWidth: 1, borderColor: badge.border }
-                    : null
-                ]}
-              >
-                <Text style={[styles.badgeText, { color: badge.color }]}>
-                  {badge.label}
-                </Text>
-              </View>
-            )}
           </View>
           {programData.description ? (
             <Text style={styles.heroDescription}>{programData.description}</Text>
@@ -150,7 +138,7 @@ export default function ProgramImportPreview({
             />
             <Text style={styles.warningText}>
               {missingCount} exercise{missingCount === 1 ? '' : 's'} not in your
-              library yet — you can add them later.
+              library yet — adding this program adds them too.
             </Text>
           </View>
         )}
@@ -230,17 +218,6 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.display,
     color: theme.colors.text,
     flexShrink: 1
-  },
-  badge: {
-    borderRadius: theme.radius.xs,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 3
-  },
-  badgeText: {
-    ...theme.typography.small,
-    fontFamily: theme.fonts.bold,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase'
   },
   heroDescription: {
     ...theme.typography.caption,

@@ -143,7 +143,6 @@ export function useProgramProgress(program: Program | null | undefined): {
   const { progressVersion } = useRefreshVersions()
 
   const programId = program?.id
-  const isChallenge = Boolean(program?.challengeConfig)
 
   const fetcher = useCallback(async (): Promise<APIProgress> => {
     if (!isAPIAvailable()) {
@@ -160,11 +159,11 @@ export function useProgramProgress(program: Program | null | undefined): {
     loading,
     error
   } = useAsyncData(fetcher, [programId, progressVersion], {
-    skip: !programId || isChallenge
+    skip: !programId
   })
 
   const metrics = useMemo((): ProgramProgressMetrics | null => {
-    if (!program || isChallenge) {
+    if (!program) {
       return null
     }
 
@@ -173,7 +172,7 @@ export function useProgramProgress(program: Program | null | undefined): {
     }
 
     return deriveMetrics(program, apiProgress)
-  }, [program, isChallenge, apiProgress])
+  }, [program, apiProgress])
 
   return { metrics, loading, error }
 }

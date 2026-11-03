@@ -1,18 +1,16 @@
 import { ErrorScreen } from '@/components/common'
 import { ConfirmationModal } from '@/components/common/ConfirmationModal'
 import { DeleteButton } from '@/components/common/DeleteButton'
-import { DependencyErrorModal } from '@/components/common/DependencyErrorModal'
 import {
   ExerciseForm,
   type ExerciseFormData
 } from '@/components/data/forms/ExerciseForm'
-import { useDataActions, useDataContext } from '@/context/DataContext'
+import { useDataActions } from '@/context/DataContext'
 import { useExercises } from '@/hooks/data'
-import { canSafelyDelete } from '@/lib/dependencyChecker'
 import { notifyError, notifySuccess, notifyWarning } from '@/lib/haptics'
 import { showError, showSuccess } from '@/lib/toast'
 import { theme } from '@/theme/theme'
-import { Exercise, Program } from '@/types'
+import { Exercise } from '@/types'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -21,14 +19,11 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 export default function EditExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { data } = useExercises()
-  const { state } = useDataContext()
   const actions = useDataActions()
   const [saving, setSaving] = useState(false)
 
   // Delete state
   const [deleteModalVisible, setDeleteModalVisible] = useState(false)
-  const [dependencyErrorVisible, setDependencyErrorVisible] = useState(false)
-  const [dependentPrograms, setDependentPrograms] = useState<Program[]>([])
   const [deleting, setDeleting] = useState(false)
 
   const exercise = useMemo(
@@ -52,20 +47,9 @@ export default function EditExerciseScreen() {
   }
 
   const handleDeletePress = useCallback(() => {
-    if (!exercise) return
-
-    // Check dependencies
-    const check = canSafelyDelete('exercises', exercise.id, state.programs)
-
-    if (!check.canDelete) {
-      setDependentPrograms(check.dependencies.programs || [])
-      setDependencyErrorVisible(true)
-      notifyError()
-    } else {
-      setDeleteModalVisible(true)
-      notifyWarning()
-    }
-  }, [exercise, state.programs])
+    setDeleteModalVisible(true)
+    notifyWarning()
+  }, [])
 
   const handleConfirmDelete = useCallback(async () => {
     if (!exercise) return
@@ -87,11 +71,6 @@ export default function EditExerciseScreen() {
 
   const handleCancelDelete = useCallback(() => {
     setDeleteModalVisible(false)
-  }, [])
-
-  const handleDismissDependencyError = useCallback(() => {
-    setDependencyErrorVisible(false)
-    setDependentPrograms([])
   }, [])
 
   if (!exercise) {
@@ -134,15 +113,6 @@ export default function EditExerciseScreen() {
         onConfirm={handleConfirmDelete}
         onCancel={handleCancelDelete}
         loading={deleting}
-      />
-
-      {/* Dependency Error Modal */}
-      <DependencyErrorModal
-        visible={dependencyErrorVisible}
-        itemName={exercise.name}
-        itemType="exercise"
-        dependentPrograms={dependentPrograms}
-        onDismiss={handleDismissDependencyError}
       />
     </SafeAreaView>
   )

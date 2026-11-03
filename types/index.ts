@@ -13,14 +13,13 @@ export type {
 } from './storage'
 
 // Session types
-export type { AccumulatedSet, Session, SessionPhase } from './session'
+export type { AccumulatedSet, SessionPhase } from './session'
 
 // Exercise types
 export type { Exercise, ExerciseCategory, ExerciseSource } from './exercise'
 
 // Program types
 export type {
-  ChallengeConfig,
   Program,
   ProgramBlock,
   ProgramExerciseBlock,
@@ -30,7 +29,6 @@ export type {
 
 // Progress types
 export type {
-  ChallengeProgress,
   ExerciseProgress,
   PRHistory,
   PersonalRecord,
@@ -56,14 +54,9 @@ export type {
   ConflictResolution,
   DataType,
   DateRange,
-  DependencyCheck,
-  DependencyResult,
-  EnhancedChallenge,
-  EnhancedChallengeConfig,
   EnhancedDataActions,
   EnhancedDataState,
   EnhancedExercise,
-  EnhancedProgram,
   ImportData,
   ImportError,
   ImportErrorCode,

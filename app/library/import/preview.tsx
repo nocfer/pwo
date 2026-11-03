@@ -5,9 +5,11 @@
 import { ErrorScreen, ScreenHeader } from '@/components/common'
 import ProgramImportPreview from '@/components/program/ProgramImportPreview'
 import { useDataActions } from '@/context/DataContext'
-import { decodeProgramFromShare } from '@/lib/utils/programShare'
+import {
+  decodeProgramFromShare,
+  type ShareableProgramData
+} from '@/lib/utils/programShare'
 import { theme } from '@/theme/theme'
-import type { Program } from '@/types'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Alert, StyleSheet } from 'react-native'
@@ -29,13 +31,9 @@ export default function ImportPreviewScreen() {
     )
   }
 
-  let programData: Program
+  let programData: ShareableProgramData
   try {
-    // Parse the program data from params
-    const parsed = JSON.parse(programDataParam)
-    const shareableData = decodeProgramFromShare(JSON.stringify(parsed))
-    // Cast to Program (missing id, createdAt, updatedAt will be generated on import)
-    programData = shareableData as unknown as Program
+    programData = decodeProgramFromShare(programDataParam)
   } catch (error) {
     return (
       <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
@@ -54,16 +52,7 @@ export default function ImportPreviewScreen() {
   const handleConfirm = async () => {
     setIsImporting(true)
     try {
-      // Import the program using DataContext
-      // Pass empty id to let storage layer generate a unique ID
-      await actions.upsertProgram({
-        id: '',
-        name: programData.name,
-        description: programData.description,
-        blocks: programData.blocks,
-        initialWarmup: programData.initialWarmup,
-        defaultRestBetweenExercises: programData.defaultRestBetweenExercises
-      })
+      await actions.importProgram(programData)
 
       // Navigate back to library
       router.replace('/(tabs)/library')

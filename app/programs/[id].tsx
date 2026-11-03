@@ -21,8 +21,6 @@ export default function ProgramDetail() {
     [programs, id]
   )
 
-  // Get sessions (generated dynamically for challenge programs)
-
   const { metrics: programMetrics } = useProgramProgress(program)
 
   if (loading) {

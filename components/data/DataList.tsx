@@ -1,7 +1,7 @@
 /**
  * DataList - Displays a list of data items with search, selection, and metadata
  *
- * Supports exercises, programs, and challenges with consistent UI
+ * Supports exercises and programs with consistent UI
  * Requirements: 1.4, 1.5
  */
 
@@ -19,7 +19,7 @@ type ListItem = {
   id: string
   name: string
   description?: string
-  source: 'builtin' | 'user' | 'pt'
+  source: 'user' | 'pt'
   createdAt?: string
   updatedAt?: string
   category?: string
@@ -94,7 +94,6 @@ export function DataList({
         }
         // Add program-specific fields for ProgramListItem
         baseItem.blocks = (item as Program).blocks
-        baseItem.challengeConfig = (item as Program).challengeConfig
       }
 
       return baseItem
@@ -122,12 +121,6 @@ export function DataList({
         item =>
           item.category &&
           searchState.filters.category!.includes(item.category as any)
-      )
-    }
-
-    if (searchState.filters.source && searchState.filters.source.length > 0) {
-      filtered = filtered.filter(item =>
-        searchState.filters.source!.includes(item.source)
       )
     }
 
@@ -233,10 +226,7 @@ export function DataList({
   const showEmptyActions = !searchState.query
 
   // For programs with inline actions, use a different rendering approach
-  if (
-    showInlineActions &&
-    (dataType === 'programs' || dataType === 'challenges')
-  ) {
+  if (showInlineActions && dataType === 'programs') {
     return (
       <SearchableList
         data={processedData}

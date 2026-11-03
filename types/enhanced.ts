@@ -3,12 +3,7 @@
  * Extends existing types with additional metadata and validation support
  */
 
-import type {
-  ChallengeConfig,
-  Exercise,
-  ExerciseCategory,
-  Program
-} from './index'
+import type { Exercise, ExerciseCategory } from './index'
 
 // ============================================================================
 // Enhanced Exercise Model
@@ -23,34 +18,6 @@ export interface EnhancedExercise extends Exercise {
   tags?: string[]
   usageCount?: number
   lastUsed?: string
-}
-
-// ============================================================================
-// Enhanced Program Model
-// ============================================================================
-
-export interface EnhancedProgram extends Program {
-  thumbnail?: string
-  usageCount?: number
-  lastUsed?: string
-  averageRating?: number
-}
-
-// ============================================================================
-// Enhanced Challenge Model
-// ============================================================================
-
-export interface EnhancedChallengeConfig extends ChallengeConfig {
-  difficulty?: 'beginner' | 'intermediate' | 'advanced'
-  duration?: number // days
-  progressionType?: 'linear' | 'percentage'
-  tags?: string[]
-}
-
-export interface EnhancedChallenge extends Program {
-  challengeConfig: EnhancedChallengeConfig
-  participantCount?: number
-  completionRate?: number
 }
 
 // ============================================================================
@@ -73,43 +40,21 @@ export enum ValidationErrorCode {
   REQUIRED_FIELD = 'REQUIRED_FIELD',
   INVALID_FORMAT = 'INVALID_FORMAT',
   INVALID_REFERENCE = 'INVALID_REFERENCE',
-  DEPENDENCY_EXISTS = 'DEPENDENCY_EXISTS',
   INVALID_RANGE = 'INVALID_RANGE',
   INVALID_CATEGORY = 'INVALID_CATEGORY',
   INVALID_ICON = 'INVALID_ICON'
 }
 
 // ============================================================================
-// Dependency Checking Types
-// ============================================================================
-
-export type DependencyCheck = {
-  canDelete: boolean
-  dependencies: {
-    programs?: Program[]
-    challenges?: Program[]
-  }
-  warnings: string[]
-}
-
-export type DependencyResult = {
-  canDelete: boolean
-  dependentPrograms: Program[]
-  dependentChallenges: Program[]
-  warnings: string[]
-}
-
-// ============================================================================
 // Search and Filter Types
 // ============================================================================
 
-export type DataType = 'exercises' | 'programs' | 'challenges'
+export type DataType = 'exercises' | 'programs'
 
 export type SearchState = {
   query: string
   filters: {
     category?: ExerciseCategory[]
-    source?: ('builtin' | 'user' | 'pt' | 'pt')[]
     difficulty?: string[]
     tags?: string[]
     dateRange?: DateRange

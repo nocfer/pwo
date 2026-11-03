@@ -97,18 +97,3 @@ export type ProgramProgress = {
   lastActivityAt: string | null // ISO date of last workout completion
   updatedAt: string // ISO date of last update
 }
-
-/**
- * Challenge-specific progress tracking (simplified)
- * Challenges generate dynamic workouts based on progression
- */
-export type ChallengeProgress = {
-  challengeId: string
-  startedAt: string // ISO date
-  completedAt?: string // ISO date
-  workouts: WorkoutProgress[] // Progress for each generated workout
-  totalRepsCompleted: number // Total reps across all workouts
-  targetReps: number // Target reps from challenge config
-  lastActivityAt: string // ISO date of last workout completion
-  updatedAt: string // ISO date of last update
-}

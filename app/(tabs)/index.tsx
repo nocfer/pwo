@@ -20,7 +20,7 @@ import {
 import { theme } from '@/theme/theme'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Modal,
   Pressable,
@@ -70,20 +70,6 @@ export default function Index() {
     }
   }, [programs, aggregated])
 
-  const { regularPrograms, allPrograms } = useMemo(() => {
-    if (prioritizedPrograms.length === 0) {
-      return { regularPrograms: [], allPrograms: [] }
-    }
-
-    const regular = prioritizedPrograms.filter(p => !p.challengeConfig)
-    const all = [...regular]
-
-    return {
-      regularPrograms: regular,
-      allPrograms: all
-    }
-  }, [prioritizedPrograms])
-
   const { data: weeklyData } = useWeeklyActivity()
 
   const handleProgramSelect = (program: ProgramWithPriority) => {
@@ -92,9 +78,9 @@ export default function Index() {
   }
 
   const handleQuickStart = () => {
-    if (allPrograms.length === 1) {
-      handleProgramSelect(allPrograms[0])
-    } else if (allPrograms.length > 1) {
+    if (prioritizedPrograms.length === 1) {
+      handleProgramSelect(prioritizedPrograms[0])
+    } else if (prioritizedPrograms.length > 1) {
       setProgramSelectorOpen(true)
     }
   }
@@ -189,7 +175,7 @@ export default function Index() {
               </Pressable>
             </AnimatedCard>
           ) : (
-            allPrograms.length > 0 && (
+            prioritizedPrograms.length > 0 && (
               <AnimatedCard>
                 <Pressable
                   onPress={handleQuickStart}
@@ -203,14 +189,14 @@ export default function Index() {
                       {"START TODAY'S SESSION"}
                     </Text>
                     <Text style={styles.heroTitle} numberOfLines={1}>
-                      {allPrograms.length === 1
-                        ? allPrograms[0].name
+                      {prioritizedPrograms.length === 1
+                        ? prioritizedPrograms[0].name
                         : 'Choose a program'}
                     </Text>
                     <Text style={styles.heroMeta} numberOfLines={1}>
-                      {allPrograms.length === 1
+                      {prioritizedPrograms.length === 1
                         ? 'Tap to begin'
-                        : `${allPrograms.length} programs available`}
+                        : `${prioritizedPrograms.length} programs available`}
                     </Text>
                   </View>
                   <View style={styles.heroPlayCircle}>
@@ -314,7 +300,7 @@ export default function Index() {
           </AnimatedCard>
 
           {/* Empty State */}
-          {allPrograms.length === 0 && (
+          {prioritizedPrograms.length === 0 && (
             <AnimatedCard delay={150}>
               <EmptyState
                 variant="default"
@@ -357,7 +343,7 @@ export default function Index() {
             >
               <ProgramSection
                 label="Programs"
-                programs={regularPrograms}
+                programs={prioritizedPrograms}
                 icon="barbell"
                 iconColor={theme.colors.primary}
                 iconBgColor={theme.colors.primaryLight}
