@@ -74,7 +74,7 @@ function toProgram(row: ProgramRow, blocks: BlockRow[]): Program {
 const json = (value: unknown): string | null =>
   value === undefined ? null : JSON.stringify(value)
 
-function programValues(input: ProgramInput): SqlValue[] {
+export function programValues(input: ProgramInput): SqlValue[] {
   return [
     input.name,
     input.description ?? null,
@@ -92,7 +92,7 @@ function assertValid(input: ProgramInput): void {
   }
 }
 
-async function insertBlocks(
+export async function insertBlocks(
   tx: DriverHandle,
   programId: string,
   blocks: readonly ProgramBlock[]
@@ -119,9 +119,10 @@ async function insertBlocks(
   return rows
 }
 
-export function createProgramsRepository(driver: Driver) {
-  const changes = createChangeSignal()
-
+export function createProgramsRepository(
+  driver: Driver,
+  changes = createChangeSignal()
+) {
   return {
     subscribe: changes.subscribe,
 

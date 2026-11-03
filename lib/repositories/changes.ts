@@ -7,6 +7,8 @@
 
 export type Unsubscribe = () => void
 
+export type ChangeSignal = ReturnType<typeof createChangeSignal>
+
 export function createChangeSignal() {
   const listeners = new Set<() => void>()
   return {

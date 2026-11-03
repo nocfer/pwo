@@ -6,10 +6,16 @@
  * and what lets any feature be tested against an in-memory LocalStore.
  *
  * `meta` is the LocalStore's own bookkeeping. `progress` only reads: it derives
- * aggregates from Logs and signals when `logs` does.
+ * aggregates from Logs and signals when `logs` does. `backup` writes across
+ * Exercises, Programs and Logs, so it signals their readers too.
  */
 
 import type { Driver } from '@/lib/db/driver'
+import {
+  createBackupRepository,
+  type BackupRepository
+} from '@/lib/repositories/backup'
+import { createChangeSignal } from '@/lib/repositories/changes'
 import {
   createExercisesRepository,
   type ExercisesRepository
@@ -32,6 +38,7 @@ import {
 } from '@/lib/repositories/programs'
 
 export type Repositories = {
+  backup: BackupRepository
   exercises: ExercisesRepository
   logs: LogsRepository
   meta: MetaRepository
@@ -40,17 +47,30 @@ export type Repositories = {
 }
 
 export function createRepositories(driver: Driver): Repositories {
-  const logs = createLogsRepository(driver)
+  const changes = {
+    exercises: createChangeSignal(),
+    logs: createChangeSignal(),
+    programs: createChangeSignal()
+  }
+  const exercises = createExercisesRepository(driver, changes.exercises)
+  const logs = createLogsRepository(driver, changes.logs)
+  const programs = createProgramsRepository(driver, changes.programs)
   return {
-    exercises: createExercisesRepository(driver),
+    backup: createBackupRepository(
+      driver,
+      { exercises, logs, programs },
+      changes
+    ),
+    exercises,
     logs,
     meta: createMetaRepository(driver),
-    programs: createProgramsRepository(driver),
+    programs,
     progress: createProgressRepository(driver, logs)
   }
 }
 
 export type {
+  BackupRepository,
   ExercisesRepository,
   LogsRepository,
   MetaRepository,
