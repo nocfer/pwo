@@ -54,7 +54,6 @@ export type {
 // Enhanced types
 export type {
   ConflictResolution,
-  CustomValidator,
   DataType,
   DateRange,
   DependencyCheck,
@@ -65,7 +64,6 @@ export type {
   EnhancedDataState,
   EnhancedExercise,
   EnhancedProgram,
-  FieldValidation,
   ImportData,
   ImportError,
   ImportErrorCode,
@@ -77,6 +75,5 @@ export type {
   SyncState,
   ValidationError,
   ValidationErrorCode,
-  ValidationResult,
-  ValidationSchema
+  ValidationResult
 } from './enhanced'

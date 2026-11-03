@@ -1,4 +1,4 @@
-import { WeeklyChart } from '@/components'
+import { WeeklyChart } from '@/components/progress'
 import { AnimatedCard, EmptyState } from '@/components/common'
 import { useAuth } from '@/context/AuthContext'
 import {

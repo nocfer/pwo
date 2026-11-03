@@ -81,22 +81,6 @@ export enum ValidationErrorCode {
   INVALID_ICON = 'INVALID_ICON'
 }
 
-export type CustomValidator<T> = (value: T) => ValidationResult
-
-export type FieldValidation<T> = {
-  field: keyof T
-  required?: boolean
-  minLength?: number
-  maxLength?: number
-  pattern?: RegExp
-  customValidator?: (value: any) => ValidationResult
-}
-
-export type ValidationSchema<T> = {
-  fields: FieldValidation<T>[]
-  customValidators?: CustomValidator<T>[]
-}
-
 // ============================================================================
 // Dependency Checking Types
 // ============================================================================

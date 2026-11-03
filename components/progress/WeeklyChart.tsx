@@ -122,39 +122,6 @@ export function WeeklyChart({
   )
 }
 
-export function WeeklyChartCompact({ data }: { data: number[] }) {
-  const todayIndex = getTodayIndex()
-  const { shiftedData } = useShiftedWeeklyData(data, todayIndex)
-  const max = Math.max(...shiftedData, 1)
-
-  return (
-    <View style={styles.compactContainer}>
-      {shiftedData.map((value, index) => {
-        const heightPercent = Math.max((value / max) * 100, 8)
-        const isActive = value > 0
-
-        return (
-          <View key={index} style={styles.compactBarColumn}>
-            <View style={styles.compactBarWrapper}>
-              <View
-                style={[
-                  styles.compactBar,
-                  {
-                    height: `${heightPercent}%`,
-                    backgroundColor: isActive
-                      ? theme.colors.success
-                      : theme.colors.borderLight
-                  }
-                ]}
-              />
-            </View>
-          </View>
-        )
-      })}
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   container: {
     backgroundColor: theme.colors.surface,
@@ -238,28 +205,6 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: theme.colors.primary,
     marginTop: 2
-  },
-  compactContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 32,
-    gap: 3
-  },
-  compactBarColumn: {
-    flex: 1,
-    height: '100%'
-  },
-  compactBarWrapper: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-    borderRadius: 4,
-    overflow: 'hidden',
-    justifyContent: 'flex-end'
-  },
-  compactBar: {
-    width: '100%',
-    borderRadius: 4,
-    minHeight: 4
   }
 })
 

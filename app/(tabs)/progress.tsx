@@ -8,8 +8,9 @@ import {
   EnhancedExerciseProgressionChart,
   PersonalRecordsCard,
   WeeklySummaryCard
-} from '@/components'
-import { Button, SyncChip } from '@/components/common'
+} from '@/components/progress'
+import { SyncChip } from '@/components/common'
+import { Button } from '@/components/ui'
 import { type AggregatedProgress, useAllProgress } from '@/hooks/data'
 import {
   AnimatedIcon,

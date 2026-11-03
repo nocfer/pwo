@@ -23,7 +23,7 @@ import {
 } from 'react-native'
 import { DependencyErrorModal } from '../common/DependencyErrorModal'
 import { SearchInput } from '../common/SearchInput'
-import { UndoToast } from '../common/UndoToast'
+import { UndoToast } from '@/components/ui'
 import { DataList } from './DataList'
 import { FilterControls } from './FilterControls'
 

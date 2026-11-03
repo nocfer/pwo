@@ -34,10 +34,8 @@ import {
   TextInput,
   View
 } from 'react-native'
-import SegmentedControl from '../../common/SegmentedControl'
+import { Checkbox, Segmented, Toggle } from '@/components/ui'
 import { SearchInput } from '../../common/SearchInput'
-import SelectionCheckbox from '../../common/SelectionCheckbox'
-import ToggleSwitch from '../../common/ToggleSwitch'
 
 type PickerExercise = {
   id: string
@@ -560,9 +558,9 @@ export function ProgramForm({
                     placeholderTextColor={theme.colors.muted}
                   />
                 )}
-                <ToggleSwitch
+                <Toggle
                   value={warmupEnabled}
-                  onValueChange={setWarmupEnabled}
+                  onChange={setWarmupEnabled}
                   accessibilityLabel="Initial warmup"
                 />
               </View>
@@ -587,9 +585,9 @@ export function ProgramForm({
                     placeholderTextColor={theme.colors.muted}
                   />
                 )}
-                <ToggleSwitch
+                <Toggle
                   value={restEnabled}
-                  onValueChange={setRestEnabled}
+                  onChange={setRestEnabled}
                   accessibilityLabel="Rest between exercises"
                 />
               </View>
@@ -733,7 +731,7 @@ export function ProgramForm({
                       <View style={styles.advanced}>
                         <View style={styles.advancedRow}>
                           <Text style={styles.advancedLabel}>Type</Text>
-                          <SegmentedControl
+                          <Segmented
                             options={[
                               { value: 'reps', label: 'Reps' },
                               { value: 'timed', label: 'Timed' }
@@ -753,9 +751,9 @@ export function ProgramForm({
                               <Text style={styles.advancedLabel}>
                                 Per-set reps
                               </Text>
-                              <ToggleSwitch
+                              <Toggle
                                 value={block.perSetReps}
-                                onValueChange={value =>
+                                onChange={value =>
                                   updateBlock(index, { perSetReps: value })
                                 }
                                 accessibilityLabel="Per-set reps"
@@ -801,9 +799,9 @@ export function ProgramForm({
                               <Text style={styles.advancedLabel}>
                                 Per-set rest
                               </Text>
-                              <ToggleSwitch
+                              <Toggle
                                 value={block.perSetRest}
-                                onValueChange={value =>
+                                onChange={value =>
                                   updateBlock(index, { perSetRest: value })
                                 }
                                 accessibilityLabel="Per-set rest"
@@ -993,7 +991,7 @@ export function ProgramForm({
                       {badge.label}
                     </Text>
                   </View>
-                  <SelectionCheckbox checked={selected} />
+                  <Checkbox checked={selected} />
                 </Pressable>
               )
             })}

@@ -217,18 +217,10 @@ slide it (see `OfflineBanner`).
 
 ---
 
-## Migration from `components/common`
-
-These now re-export / adapt the kit (existing imports keep working but are
-`@deprecated` — prefer `@/components/ui`):
+## Wrappers in `components/common`
 
 | `common` | kit |
 |---|---|
-| `Button` | `Button` |
-| `SegmentedControl` | `Segmented` |
-| `ToggleSwitch` (`onValueChange`) | `Toggle` (`onChange`) |
-| `SelectionCheckbox` | `Checkbox` |
-| `UndoToast` | `UndoToast` |
 | `OfflineBanner` | wraps `Banner` (+ connectivity & slide) |
 | `workout/CountdownRing` | wraps `Ring` (+ session-cyan defaults) |
 

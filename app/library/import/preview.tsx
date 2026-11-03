@@ -2,7 +2,7 @@
  * Program Import Preview Screen
  */
 
-import { ErrorScreen, ScreenHeader } from '@/components'
+import { ErrorScreen, ScreenHeader } from '@/components/common'
 import ProgramImportPreview from '@/components/program/ProgramImportPreview'
 import { useDataActions } from '@/context/DataContext'
 import { decodeProgramFromShare } from '@/lib/utils/programShare'

@@ -22,13 +22,8 @@ import {
   ViewStyle
 } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
-import {
-  Dot,
-  EmptyState,
-  LoadingScreen,
-  SelectionCheckbox,
-  SwipeableListItem
-} from '../common'
+import { Dot, EmptyState, LoadingScreen, SwipeableListItem } from '../common'
+import { Checkbox } from '@/components/ui'
 import { SearchInput } from '../common/SearchInput'
 import { ProgramListItem } from './ProgramListItem'
 
@@ -257,7 +252,7 @@ export function SearchableList({
         </View>
 
         {selectionMode ? (
-          <SelectionCheckbox checked={isSelected} />
+          <Checkbox checked={isSelected} />
         ) : (
           <Ionicons
             name="chevron-forward"

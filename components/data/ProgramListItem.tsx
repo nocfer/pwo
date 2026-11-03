@@ -12,7 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import { Dot } from '../common/Dot'
-import SelectionCheckbox from '../common/SelectionCheckbox'
+import { Checkbox } from '@/components/ui'
 
 export interface ProgramListItemProps {
   program: Program
@@ -127,7 +127,7 @@ export function ProgramListItem({
       </View>
 
       {inSelectionMode ? (
-        <SelectionCheckbox checked={selected} />
+        <Checkbox checked={selected} />
       ) : editable ? (
         <Pressable style={styles.kebab} onPress={openMenu} hitSlop={8}>
           <Ionicons

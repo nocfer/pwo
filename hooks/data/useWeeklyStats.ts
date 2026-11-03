@@ -72,21 +72,3 @@ export function useWeeklyStats(weekStart?: Date): {
 
   return { stats, loading, error }
 }
-
-/**
- * Hook to get the current week's completion percentage
- */
-export function useWeeklyCompletion(): {
-  completed: number
-  goal: number
-  percentage: number
-  loading: boolean
-} {
-  const { stats, loading } = useWeeklyStats()
-
-  const completed = stats?.workoutsCompleted ?? 0
-  const goal = stats?.workoutGoal ?? 4
-  const percentage = goal > 0 ? Math.min(100, (completed / goal) * 100) : 0
-
-  return { completed, goal, percentage, loading }
-}

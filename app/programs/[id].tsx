@@ -1,4 +1,4 @@
-import { ErrorScreen, LoadingScreen, ScreenHeader } from '@/components'
+import { ErrorScreen, LoadingScreen, ScreenHeader } from '@/components/common'
 import ProgramView from '@/components/program/ProgramView'
 import QRCodeShareModal from '@/components/program/QRCodeShareModal'
 import { useProgramProgress, usePrograms } from '@/hooks/data'

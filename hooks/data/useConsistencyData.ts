@@ -6,7 +6,7 @@ import { useRefreshVersions } from '@/context/DataContext'
 import { APIError, fetchConsistency, isAPIAvailable } from '@/lib/api'
 import { mapConsistencyEntries } from '@/lib/mappers/stats'
 import { getWeekStart } from '@/lib/utils/date'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 export type ConsistencyLevel = 0 | 1 | 2 | 3 // 0: none, 1: light, 2: medium, 3: high
 
@@ -179,22 +179,4 @@ export function useConsistencyData(weeks: number = 12): {
  */
 export function getDayLabels(): readonly string[] {
   return DAY_LABELS
-}
-
-/**
- * Calculate consistency percentage (active days / total days)
- */
-export function useConsistencyPercentage(weeks: number = 12): {
-  percentage: number
-  loading: boolean
-} {
-  const { data, loading } = useConsistencyData(weeks)
-
-  const percentage = useMemo(() => {
-    if (!data) return 0
-    const totalDays = weeks * 7
-    return Math.round((data.activeDays / totalDays) * 100)
-  }, [data, weeks])
-
-  return { percentage, loading }
 }

@@ -2,7 +2,7 @@
  * QR Code Scanner Screen
  */
 
-import { ScreenHeader } from '@/components'
+import { ScreenHeader } from '@/components/common'
 import QRCodeScanner from '@/components/common/QRCodeScanner'
 import { decodeProgramFromShare } from '@/lib/utils/programShare'
 import { theme } from '@/theme/theme'

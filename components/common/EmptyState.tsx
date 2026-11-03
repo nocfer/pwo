@@ -123,39 +123,6 @@ export function EmptyState({
   )
 }
 
-// Pre-built empty states
-export function NoSearchResultsEmpty({ query }: { query: string }) {
-  return (
-    <EmptyState
-      variant="search"
-      title="No results found"
-      description={`Nothing matches "${query}"`}
-      compact
-    />
-  )
-}
-
-export function NoProgressEmpty() {
-  return (
-    <EmptyState
-      variant="progress"
-      icon="flame-outline"
-      title="No progress yet"
-      description="Complete your first workout to start tracking"
-    />
-  )
-}
-
-export function NoHistoryEmpty() {
-  return (
-    <EmptyState
-      variant="history"
-      title="No history yet"
-      description="Your workout history will appear here"
-    />
-  )
-}
-
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',

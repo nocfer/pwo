@@ -7,7 +7,7 @@
 import { AuthErrorBanner } from '@/components/auth/AuthErrorBanner'
 import { AuthHeader } from '@/components/auth/AuthHeader'
 import { AuthLayout } from '@/components/auth/AuthLayout'
-import Button from '@/components/common/Button'
+import { Button } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
 import { haptics } from '@/lib/haptics'
 import { theme } from '@/theme/theme'

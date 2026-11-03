@@ -271,15 +271,6 @@ export async function fetchWorkouts(): Promise<APIWorkout[]> {
 }
 
 /**
- * Fetch a single workout by ID, with exercises expanded (see fetchWorkouts).
- */
-export async function fetchWorkout(id: string): Promise<APIWorkout> {
-  return request<APIWorkout>(
-    `/api/v1/workouts/${id}?expand=blocks.exercise`
-  )
-}
-
-/**
  * Create a new workout
  */
 export async function createWorkout(
@@ -509,16 +500,4 @@ export function isLoadFailure(error: unknown): boolean {
     return error.code !== 'API_DISABLED'
   }
   return true
-}
-
-/**
- * Get API configuration status for debugging
- */
-export function getAPIStatus() {
-  return {
-    enabled: API_ENABLED,
-    baseUrl: API_BASE_URL || 'not configured',
-    timeout: API_TIMEOUT,
-    isAvailable: isAPIAvailable()
-  }
 }

@@ -47,25 +47,3 @@ export function showError(message: string, details?: string) {
     visibilityTime: 5000
   })
 }
-
-/**
- * Show a warning toast
- */
-export function showWarning(message: string, details?: string) {
-  showToast({
-    type: 'warning',
-    text1: message,
-    text2: details
-  })
-}
-
-/**
- * Show an info toast
- */
-export function showInfo(message: string, details?: string) {
-  showToast({
-    type: 'info',
-    text1: message,
-    text2: details
-  })
-}

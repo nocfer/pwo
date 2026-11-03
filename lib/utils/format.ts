@@ -146,13 +146,6 @@ export function formatDuration(
 }
 
 /**
- * Format rep count with proper pluralization
- */
-export function formatReps(count: number): string {
-  return count === 1 ? '1 rep' : `${count} reps`
-}
-
-/**
  * Derive up-to-two-letter initials from a display name for avatars.
  */
 export function getInitials(name: string): string {
