@@ -23,7 +23,7 @@ after.
 
 **Status:** ready-for-human
 
-- [ ] No module in the app makes a network request for app data, and the API module no
+- [x] No module in the app makes a network request for app data, and the API module no
       longer exists.
 - [x] No code branches on connectivity, API availability or sync state.
 - [x] Temporary ids and their reconciliation are gone. Every id is a client-minted UUID.
@@ -85,3 +85,5 @@ Tests are in `__tests__/lib/repositories/programs.test.ts`, under "Exercises a P
 - Check on a device: delete a used Exercise from the Library and confirm the error toast
   appears with no undo toast and the row stays.
 
+
+**Coordinator:** `openapi.json` deleted with the user's go-ahead. `@react-native-community/netinfo` was uninstalled in `chore(deps): drop @react-native-community/netinfo`.
