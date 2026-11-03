@@ -69,7 +69,7 @@ export function EnhancedExerciseProgressionChart({
   // Use external ID if provided, otherwise use internal state
   const selectedExerciseId = externalSelectedId ?? internalSelectedId
 
-  const { exerciseIds, loading: loadingExerciseIds } =
+  const { exercises: loggedExercises, loading: loadingExerciseIds } =
     useExercisesWithProgression()
   const { data: exercises, loading: loadingExercises } = useExercises()
   const days = TIME_RANGES.find(r => r.key === timeRange)?.days ?? 30
@@ -87,24 +87,28 @@ export function EnhancedExerciseProgressionChart({
 
   const progressionExercises = useMemo(
     () =>
-      exerciseIds.map(id => ({
+      loggedExercises.map(({ id, name }) => ({
         id,
-        name: catalogById.get(id)?.name ?? id,
+        name: catalogById.get(id)?.name ?? name,
         category: catalogById.get(id)?.category ?? ''
       })),
-    [exerciseIds, catalogById]
+    [loggedExercises, catalogById]
   )
 
-  const selectedExerciseName = selectedExerciseId
-    ? (catalogById.get(selectedExerciseId)?.name ?? selectedExerciseId)
-    : undefined
+  const selectedExerciseName = progressionExercises.find(
+    exercise => exercise.id === selectedExerciseId
+  )?.name
 
   // Auto-select first exercise when available and no selection
   useEffect(() => {
-    if (!externalSelectedId && !internalSelectedId && exerciseIds.length > 0) {
-      setInternalSelectedId(exerciseIds[0])
+    if (
+      !externalSelectedId &&
+      !internalSelectedId &&
+      loggedExercises.length > 0
+    ) {
+      setInternalSelectedId(loggedExercises[0].id)
     }
-  }, [externalSelectedId, internalSelectedId, exerciseIds])
+  }, [externalSelectedId, internalSelectedId, loggedExercises])
 
   useEffect(() => {
     if (!loading && !loadingExerciseIds && !loadingExercises) {

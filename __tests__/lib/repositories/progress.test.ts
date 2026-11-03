@@ -231,6 +231,7 @@ describe('Progress: PRs', () => {
       {
         id: 'plank:max_duration',
         exerciseId: 'plank',
+        exerciseName: 'plank',
         type: 'max_duration',
         value: 75,
         achievedAt: at(3, 17, 1)
@@ -238,6 +239,7 @@ describe('Progress: PRs', () => {
       {
         id: 'squat:estimated_1rm',
         exerciseId: 'squat',
+        exerciseName: 'squat',
         type: 'estimated_1rm',
         value: 259,
         achievedAt: at(2, 17, 1),
@@ -246,6 +248,7 @@ describe('Progress: PRs', () => {
       {
         id: 'squat:max_volume',
         exerciseId: 'squat',
+        exerciseName: 'squat',
         type: 'max_volume',
         value: 2220,
         achievedAt: at(2, 17, 1),
@@ -254,6 +257,7 @@ describe('Progress: PRs', () => {
       {
         id: 'squat:max_reps',
         exerciseId: 'squat',
+        exerciseName: 'squat',
         type: 'max_reps',
         value: 12,
         achievedAt: at(2, 17, 1),
@@ -262,11 +266,28 @@ describe('Progress: PRs', () => {
       {
         id: 'squat:max_weight',
         exerciseId: 'squat',
+        exerciseName: 'squat',
         type: 'max_weight',
         value: 225,
         achievedAt: at(1, 17, 1),
         details: { weight: 225, reps: 3 }
       }
+    ])
+  })
+
+  it("carry the Exercise's latest logged name, so they outlive the Exercise", async () => {
+    await logSession(1, [lift('squat', 200, 5)])
+    await logSession(2, [
+      { ...lift('squat', 100, 5), exerciseName: 'Back Squat' }
+    ])
+
+    const prs = await progress().prs()
+
+    expect(new Set(prs.map(pr => pr.exerciseName))).toEqual(
+      new Set(['Back Squat'])
+    )
+    expect(await progress().exercisesWithData()).toEqual([
+      { id: 'squat', name: 'Back Squat' }
     ])
   })
 
@@ -338,7 +359,10 @@ describe('Progress: Progression', () => {
     await logSession(1, [lift('squat', 100, 5), hold('plank', 60)])
     await logSession(2, [lift('bench', 100, 5)])
 
-    expect(await progress().exercisesWithData()).toEqual(['bench', 'squat'])
+    expect(await progress().exercisesWithData()).toEqual([
+      { id: 'bench', name: 'bench' },
+      { id: 'squat', name: 'squat' }
+    ])
   })
 })
 

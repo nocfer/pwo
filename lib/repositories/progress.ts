@@ -61,6 +61,7 @@ export type ProgramProgress = {
 
 type SetRow = {
   exercise_id: string
+  exercise_name: string
   weight: number | null
   reps: number | null
   duration_seconds: number | null
@@ -293,20 +294,24 @@ export function createProgressRepository(
         ? `AND exercise_id IN (${exerciseIds.map(() => '?').join(', ')})`
         : ''
       const sets = await driver.query<SetRow>(
-        `SELECT exercise_id, weight, reps, duration_seconds, completed_at
+        `SELECT exercise_id, exercise_name, weight, reps, duration_seconds,
+           completed_at
          FROM log_sets
          WHERE log_id IS NOT ? ${only}
          ORDER BY exercise_id, completed_at, log_id, position`,
         [exceptLogId ?? null, ...(exerciseIds ?? [])]
       )
       const best = new Map<string, PersonalRecord>()
+      const names = new Map<string, string>()
       for (const set of sets) {
+        names.set(set.exercise_id, set.exercise_name)
         for (const [type, value] of scores(set)) {
           const id = `${set.exercise_id}:${type}`
           if (value <= (best.get(id)?.value ?? 0)) continue
           best.set(id, {
             id,
             exerciseId: set.exercise_id,
+            exerciseName: '',
             type,
             value,
             achievedAt: set.completed_at,
@@ -316,11 +321,13 @@ export function createProgressRepository(
           })
         }
       }
-      return [...best.values()].sort(
-        (a, b) =>
-          b.achievedAt.localeCompare(a.achievedAt) ||
-          KINDS.indexOf(a.type) - KINDS.indexOf(b.type)
-      )
+      return [...best.values()]
+        .map(pr => ({ ...pr, exerciseName: names.get(pr.exerciseId)! }))
+        .sort(
+          (a, b) =>
+            b.achievedAt.localeCompare(a.achievedAt) ||
+            KINDS.indexOf(a.type) - KINDS.indexOf(b.type)
+        )
     },
 
     /**
@@ -334,7 +341,8 @@ export function createProgressRepository(
       now = new Date()
     ): Promise<ExerciseProgressionData> {
       const sets = await driver.query<SetRow>(
-        `SELECT exercise_id, weight, reps, duration_seconds, completed_at
+        `SELECT exercise_id, exercise_name, weight, reps, duration_seconds,
+           completed_at
          FROM log_sets
          WHERE exercise_id = ? AND completed_at >= ? AND reps IS NOT NULL
          ORDER BY completed_at`,
@@ -364,13 +372,22 @@ export function createProgressRepository(
       }
     },
 
-    /** Exercises with at least one rep Set, most recently trained first. */
-    async exercisesWithData(): Promise<string[]> {
-      const rows = await driver.query<{ exercise_id: string }>(
-        `SELECT exercise_id FROM log_sets WHERE reps IS NOT NULL
-         GROUP BY exercise_id ORDER BY MAX(completed_at) DESC`
+    /**
+     * Exercises with at least one rep Set, most recently trained first, each
+     * with the name it was last logged under.
+     */
+    async exercisesWithData(): Promise<{ id: string; name: string }[]> {
+      // SQLite takes the bare columns from the row that holds the MAX.
+      const rows = await driver.query<{
+        exercise_id: string
+        exercise_name: string
+        last: string
+      }>(
+        `SELECT exercise_id, exercise_name, MAX(completed_at) AS last
+         FROM log_sets WHERE reps IS NOT NULL
+         GROUP BY exercise_id ORDER BY last DESC`
       )
-      return rows.map(row => row.exercise_id)
+      return rows.map(row => ({ id: row.exercise_id, name: row.exercise_name }))
     },
 
     /** What to fill a new Session's Sets with: each Exercise's last rep Set. */

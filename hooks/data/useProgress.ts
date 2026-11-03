@@ -26,6 +26,7 @@ export type {
 type Read<T> = (progress: ProgressRepository) => Promise<T>
 
 const nothing = async () => undefined
+const NO_EXERCISES: { id: string; name: string }[] = []
 
 /** Reads `read` live; a `null` read is skipped and yields no data. */
 export function useProgress<T>(read: Read<T> | null) {
@@ -127,7 +128,7 @@ export function useExerciseProgression(
 /** Exercises with rep Sets to chart, most recently trained first. */
 export function useExercisesWithProgression() {
   const { data, loading } = useProgress(readExercisesWithData)
-  return { exerciseIds: data ?? [], loading }
+  return { exercises: data ?? NO_EXERCISES, loading }
 }
 
 /** Whether a PR was reached within the last `days` days. */

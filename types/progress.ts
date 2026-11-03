@@ -15,6 +15,7 @@ export type PersonalRecordType =
 export type PersonalRecord = {
   id: string
   exerciseId: string
+  exerciseName: string // as last logged, so it outlives the Exercise
   type: PersonalRecordType
   value: number
   achievedAt: string // ISO datetime of the Set

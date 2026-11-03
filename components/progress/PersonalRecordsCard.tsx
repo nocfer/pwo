@@ -117,7 +117,7 @@ export default function PersonalRecordsCard({ limit = 3, onViewAll }: Props) {
             <PRItem
               key={pr.id}
               pr={pr}
-              exerciseName={exercise?.name ?? pr.exerciseId}
+              exerciseName={exercise?.name ?? pr.exerciseName}
               exerciseIcon={exercise?.icon}
               index={index}
             />
