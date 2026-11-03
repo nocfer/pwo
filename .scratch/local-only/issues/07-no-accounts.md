@@ -16,8 +16,7 @@ unsaved work.
 - [x] A first launch with no network reaches a usable app with no sign-in step. The user
       can create Exercises and Programs, run Sessions and see progress.
 - [x] The sign-in and sign-up screens, the auth route guards and guest login are gone.
-- [ ] Firebase is no longer a dependency and nothing in the app imports it. (Nothing
-      imports it; the `npm uninstall` is still pending.)
+- [x] Firebase is no longer a dependency and nothing in the app imports it.
 - [x] The profile screen shows a locally stored, editable display name and has no
       sign-out.
 - [x] No data operation checks for a signed-in user.
@@ -39,9 +38,8 @@ Restore stay. The Display name is not part of a Backup. CONTEXT.md has the term,
 **Firebase.** Deleted `lib/firebase.ts`, `context/AuthContext.tsx` and `lib/api.ts`.
 Nothing imported `lib/api.ts`, and its auth token came from Firebase. The app config had no
 Firebase plugin, and no `GoogleService-Info.plist` / `google-services.json` was checked in.
-Still to do:
-- `npm uninstall firebase @react-native-async-storage/async-storage`. Only
-  `lib/firebase.ts` used AsyncStorage.
+Uninstalled `firebase` and `@react-native-async-storage/async-storage` (only
+`lib/firebase.ts` used it) in `chore(deps): drop firebase and async-storage`. Still to do:
 - Drop the `EXPO_PUBLIC_FIREBASE_*` and `EXPO_PUBLIC_API_*` keys from `.env`, which is
   gitignored.
 - Several `docs/*.md` scan docs (architecture, development-guide, …) still describe
