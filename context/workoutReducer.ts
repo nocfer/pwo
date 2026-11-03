@@ -133,6 +133,10 @@ export function workoutReducer(
           status: 'completed' as const,
           confirmedReps: s.reps,
           confirmedWeight: s.weight,
+          completedAt:
+            s.status === 'editing'
+              ? (s.completedAt ?? action.completedAt)
+              : action.completedAt,
           // Commit the seconds actually held for timed sets (undefined for reps
           // sets). The held value comes from the action; durationSeconds stays
           // the target so an added set inherits the target, not the held time.

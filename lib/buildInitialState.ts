@@ -1,4 +1,5 @@
 import type { Program } from '@/types'
+import { uuid } from 'expo-modules-core'
 import type { ExerciseState, SetStatus, WorkoutState , PrefillMap } from '@/types/workout'
 
 function resolveSetValues(
@@ -66,7 +67,7 @@ export function buildInitialState(
   }
 
   return {
-    workoutId: `${program.id}_${sessionIndex}_${Date.now()}`,
+    workoutId: uuid.v4(),
     programSlug: program.id,
     sessionIndex,
     sessionName: program.name,

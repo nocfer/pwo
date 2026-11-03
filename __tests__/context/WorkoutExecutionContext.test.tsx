@@ -52,6 +52,7 @@ describe('workoutReducer — CONFIRM_SET', () => {
     const state = createMockWorkoutState()
     const next = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0
     })
@@ -66,6 +67,7 @@ describe('workoutReducer — CONFIRM_SET', () => {
     const state = createMockWorkoutState()
     const next = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0
     })
@@ -101,6 +103,7 @@ describe('workoutReducer — CONFIRM_SET', () => {
 
     const next = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 2
     })
@@ -130,6 +133,7 @@ describe('workoutReducer — CONFIRM_SET', () => {
 
     const next = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 1,
       setIndex: 0
     })
@@ -159,6 +163,7 @@ describe('workoutReducer — CONFIRM_SET', () => {
 
     const next = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 1,
       setIndex: 0
     })

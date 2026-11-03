@@ -40,7 +40,7 @@ import { formatHold } from '@/lib/utils/format'
 import { showToast } from '@/lib/toast'
 import { readPersistedWorkout } from '@/lib/workout-persistence'
 import { theme } from '@/theme/theme'
-import type { AccumulatedSet, Program } from '@/types'
+import type { Program } from '@/types'
 import type { ExerciseState } from '@/types/workout'
 import { isTimedSet } from '@/types/workout'
 import { usePreventRemove } from '@react-navigation/native'
@@ -459,65 +459,22 @@ function WorkoutSessionContent() {
     [state.isCompleted, state.exercises, elapsedMs, bestWeightById]
   )
 
-  // Record the finished workout to the backend exactly once when it completes.
-  // This POSTs the session (so it appears in Statistics/Home/PRs) and bumps the
-  // progress version so those screens refetch. Fires for both natural completion
-  // and the End-workout path; skipped/pending sets are not recorded.
+  // Write the finished Session's Log once. Both natural completion and End
+  // workout land here; on failure the Session stays in MMKV and DataProvider
+  // retries it on the next launch.
   const recordedRef = useRef(false)
   useEffect(() => {
     if (!state.isCompleted || recordedRef.current) return
     recordedRef.current = true
-
-    const completedAtIso = new Date(
-      state.completedAt ?? Date.now()
-    ).toISOString()
-
-    const accumulatedSets: AccumulatedSet[] = []
-    for (const exercise of state.exercises) {
-      for (const set of exercise.sets) {
-        if (set.status !== 'completed') continue
-        // TODO(timed) #2: AccumulatedSet has no duration field, so timed (hold)
-        // sets can't be recorded to the backend yet — skip them so they don't
-        // pollute stats as 0-rep bodyweight sets. They still appear in the
-        // in-app recap. Revisit when the API models held seconds.
-        if (set.durationSeconds != null) continue
-        const weight = set.confirmedWeight ?? set.weight
-        const isBodyweight = !weight || weight <= 0
-        accumulatedSets.push({
-          exerciseId: exercise.exerciseId,
-          reps: set.confirmedReps ?? set.reps,
-          ...(isBodyweight ? {} : { weight }),
-          isBodyweight,
-          timestamp: completedAtIso
-        })
-      }
-    }
-
-    if (accumulatedSets.length === 0) return // nothing logged → nothing to record
-
-    completeSession(
-      state.programSlug,
-      state.sessionIndex,
-      `${accumulatedSets.length} sets`,
-      Math.round(elapsedMs / 1000),
-      accumulatedSets
-    ).catch(error => {
+    completeSession(state).catch(error => {
       console.error('Failed to record completed workout:', error)
       showToast({
         type: 'error',
-        text1: 'Could not save workout to your stats',
-        visibilityTime: 2500
+        text1: 'Could not save workout',
+        text2: "It'll be saved next time you open the app"
       })
     })
-  }, [
-    state.isCompleted,
-    state.exercises,
-    state.completedAt,
-    state.programSlug,
-    state.sessionIndex,
-    elapsedMs,
-    completeSession
-  ])
+  }, [state, completeSession])
 
   const handleDone = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack()

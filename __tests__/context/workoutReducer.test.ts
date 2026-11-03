@@ -678,6 +678,7 @@ describe('workoutReducer — EDIT_SET', () => {
 
     const reconfirmed = workoutReducer(edited, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0
     })
@@ -765,6 +766,7 @@ describe('workoutReducer — CONFIRM_SET on editing set', () => {
 
     const next = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0
     })
@@ -774,6 +776,54 @@ describe('workoutReducer — CONFIRM_SET on editing set', () => {
     expect(next.exercises[0].sets[0].confirmedWeight).toBe(70)
     expect(next.exercises[0].sets[1].status).toBe('active')
     expect(next.activeSetIndex).toBe(1)
+  })
+})
+
+describe('workoutReducer — CONFIRM_SET completion time', () => {
+  it('stamps a set when first confirmed and keeps that time through an edit', () => {
+    const confirmed = workoutReducer(createMockWorkoutState(), {
+      type: 'CONFIRM_SET',
+      exerciseIndex: 0,
+      setIndex: 0,
+      completedAt: 5000
+    })
+    expect(confirmed.exercises[0].sets[0].completedAt).toBe(5000)
+
+    const edited = workoutReducer(confirmed, {
+      type: 'EDIT_SET',
+      exerciseIndex: 0,
+      setIndex: 0
+    })
+    const reconfirmed = workoutReducer(edited, {
+      type: 'CONFIRM_SET',
+      exerciseIndex: 0,
+      setIndex: 0,
+      completedAt: 9000
+    })
+    expect(reconfirmed.exercises[0].sets[0].completedAt).toBe(5000)
+  })
+
+  it('re-stamps a set confirmed again after being un-logged', () => {
+    const confirmed = workoutReducer(createMockWorkoutState(), {
+      type: 'CONFIRM_SET',
+      exerciseIndex: 0,
+      setIndex: 0,
+      completedAt: 5000
+    })
+    const unlogged = workoutReducer(confirmed, {
+      type: 'UNLOG_SET',
+      exerciseIndex: 0,
+      setIndex: 0
+    })
+    const again = workoutReducer(
+      workoutReducer(unlogged, {
+        type: 'EXPAND_EXERCISE',
+        exerciseIndex: 0,
+        setIndex: 0
+      }),
+      { type: 'CONFIRM_SET', exerciseIndex: 0, setIndex: 0, completedAt: 9000 }
+    )
+    expect(again.exercises[0].sets[0].completedAt).toBe(9000)
   })
 })
 
@@ -1191,6 +1241,7 @@ describe('workoutReducer — natural completion endpoint', () => {
 
     const confirmed = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 1
     })
@@ -1273,6 +1324,7 @@ describe('workoutReducer — LOG_DURATION', () => {
   it('CONFIRM_SET commits the action held seconds and preserves the target', () => {
     const confirmed = workoutReducer(timedState(), {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0,
       durationSeconds: 38 // done early, below the 45s target
@@ -1291,6 +1343,7 @@ describe('workoutReducer — LOG_DURATION', () => {
   it('CONFIRM_SET falls back to the target when no held value is supplied', () => {
     const confirmed = workoutReducer(timedState(), {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0
     })
@@ -1301,6 +1354,7 @@ describe('workoutReducer — LOG_DURATION', () => {
     const state = createMockWorkoutState() // reps×weight sets
     const confirmed = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0
     })
@@ -1340,6 +1394,7 @@ describe('workoutReducer — ADD_SET inherits timed-ness', () => {
     // Done early at 18s against a 45s target.
     const confirmed = workoutReducer(state, {
       type: 'CONFIRM_SET',
+      completedAt: 5000,
       exerciseIndex: 0,
       setIndex: 0,
       durationSeconds: 18

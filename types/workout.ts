@@ -1,8 +1,7 @@
 /**
  * Workout Execution types for v1.2 state machine.
  *
- * These types define the contract for the new WorkoutExecutionContext
- * and are separate from the legacy session types in types/session.ts.
+ * These types define the contract for the WorkoutExecutionContext.
  */
 
 export type SetStatus =
@@ -30,6 +29,8 @@ export type ExerciseSetState = {
   confirmedDurationSeconds?: number
   /** Rest after this set (ms). Falls back to ExerciseState.restDurationMs. */
   restDurationMs?: number
+  /** Epoch ms the set was first confirmed; kept through an edit. */
+  completedAt?: number
 }
 
 /** A set is timed (hold) rather than reps×weight when it carries a duration. */
@@ -124,6 +125,7 @@ export type WorkoutAction =
       setIndex: number
       /** Seconds actually held — committed to confirmedDurationSeconds (timed sets). */
       durationSeconds?: number
+      completedAt: number
     }
   | { type: 'SKIP_SET'; exerciseIndex: number; setIndex: number }
   | { type: 'START_REST_TIMER'; durationMs: number; startedAt: number }

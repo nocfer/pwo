@@ -109,6 +109,35 @@ export const MIGRATIONS: Migration[] = [
          );
          CREATE INDEX program_blocks_exercise ON program_blocks (exercise_id);`
       )
+  },
+  {
+    version: 4,
+    name: 'logs',
+    up: tx =>
+      tx.script(
+        `CREATE TABLE logs (
+           id TEXT PRIMARY KEY NOT NULL,
+           program_id TEXT NOT NULL,
+           program_name TEXT NOT NULL,
+           started_at TEXT NOT NULL,
+           completed_at TEXT NOT NULL
+         );
+         CREATE INDEX logs_completed_at ON logs (completed_at);
+         CREATE TABLE log_sets (
+           log_id TEXT NOT NULL REFERENCES logs (id),
+           position INTEGER NOT NULL,
+           exercise_id TEXT NOT NULL,
+           exercise_name TEXT NOT NULL,
+           weight REAL,
+           reps INTEGER,
+           duration_seconds INTEGER,
+           completed_at TEXT NOT NULL,
+           PRIMARY KEY (log_id, position),
+           CHECK ((reps IS NULL) = (weight IS NULL)),
+           CHECK ((reps IS NULL) <> (duration_seconds IS NULL))
+         );
+         CREATE INDEX log_sets_exercise ON log_sets (exercise_id, completed_at);`
+      )
   }
 ]
 

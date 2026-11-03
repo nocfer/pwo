@@ -191,56 +191,6 @@ export async function fetchPrefillData(
 
 // ─── Stats API Types ──────────────────────────────────────────────────────────
 
-/** Input for recording a completed workout */
-export interface WorkoutLogInput {
-  workoutId: string
-  completedAt: string // ISO datetime
-  timeSpentSeconds: number // minimum 1
-  exercises: WorkoutLogExerciseInput[]
-}
-
-export interface WorkoutLogExerciseInput {
-  exerciseId: string
-  sets: WorkoutLogSetInput[] // minItems 1
-  lastCompletedAt: string // ISO datetime
-}
-
-export interface WorkoutLogSetInput {
-  reps: number
-  weight?: number // minimum 0
-  isBodyweight: boolean
-  timestamp: string // ISO datetime
-}
-
-/** Response from recording a workout */
-export interface WorkoutLogResponse {
-  workoutLog: {
-    id: string
-    userId: string
-    workoutId: string
-    completedAt: string
-    timeSpentSeconds: number
-    exercises: WorkoutLogExerciseResult[]
-  }
-  newPRs: NewPREntry[]
-}
-
-export interface WorkoutLogExerciseResult {
-  exerciseId: string
-  repsCompleted: number
-  setsCompleted: number
-  sets: WorkoutLogSetInput[]
-  totalVolume: number
-  lastCompletedAt: string
-}
-
-export interface NewPREntry {
-  exerciseId: string
-  type: 'max_weight' | 'max_reps' | 'max_volume' | 'estimated_1rm'
-  value: number
-  previousValue?: number
-}
-
 /** Personal record from API */
 export interface APIPR {
   id: string
@@ -293,18 +243,6 @@ export interface ProgressionPoint {
 }
 
 // ─── Stats API Functions ──────────────────────────────────────────────────────
-
-/**
- * Record a completed workout
- */
-export async function recordWorkout(
-  input: WorkoutLogInput
-): Promise<WorkoutLogResponse> {
-  return request<WorkoutLogResponse>('/api/v1/stats/workouts', {
-    method: 'POST',
-    body: input
-  })
-}
 
 /**
  * Fetch personal records

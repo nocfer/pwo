@@ -21,6 +21,7 @@ vi.mock('@/lib/mmkv', () => {
       getNumber: (k: string) => map.get(k) as number | undefined,
       set: (k: string, v: unknown) => map.set(k, v),
       delete: (k: string) => map.delete(k),
+      remove: (k: string) => map.delete(k),
       clearAll: () => map.clear()
     }
   }

@@ -5,8 +5,7 @@
  * and never through SQL. That is what lets the storage engine change (ADR-0004)
  * and what lets any feature be tested against an in-memory LocalStore.
  *
- * Logs arrive with the ticket that moves them; `meta` is the LocalStore's own
- * bookkeeping.
+ * `meta` is the LocalStore's own bookkeeping.
  */
 
 import type { Driver } from '@/lib/db/driver'
@@ -14,6 +13,10 @@ import {
   createExercisesRepository,
   type ExercisesRepository
 } from '@/lib/repositories/exercises'
+import {
+  createLogsRepository,
+  type LogsRepository
+} from '@/lib/repositories/logs'
 import {
   createMetaRepository,
   type MetaRepository
@@ -25,6 +28,7 @@ import {
 
 export type Repositories = {
   exercises: ExercisesRepository
+  logs: LogsRepository
   meta: MetaRepository
   programs: ProgramsRepository
 }
@@ -32,9 +36,15 @@ export type Repositories = {
 export function createRepositories(driver: Driver): Repositories {
   return {
     exercises: createExercisesRepository(driver),
+    logs: createLogsRepository(driver),
     meta: createMetaRepository(driver),
     programs: createProgramsRepository(driver)
   }
 }
 
-export type { ExercisesRepository, MetaRepository, ProgramsRepository }
+export type {
+  ExercisesRepository,
+  LogsRepository,
+  MetaRepository,
+  ProgramsRepository
+}

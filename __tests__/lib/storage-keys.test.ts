@@ -17,10 +17,6 @@ describe('STORAGE_KEYS', () => {
     expect(STORAGE_KEYS.WORKOUT_SYNC_QUEUE).toBe('pwo:workout:sync-queue')
   })
 
-  it('defines WORKOUT_SESSION_ID key', () => {
-    expect(STORAGE_KEYS.WORKOUT_SESSION_ID).toBe('pwo:workout:session-id')
-  })
-
   it('all key values are unique', () => {
     const values = Object.values(STORAGE_KEYS)
     const unique = new Set(values)

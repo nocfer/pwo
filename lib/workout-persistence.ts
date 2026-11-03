@@ -35,11 +35,6 @@ export function readPersistedWorkout(): WorkoutState | null {
       return null
     }
 
-    if (parsed.isCompleted) {
-      storage.remove(STORAGE_KEYS.WORKOUT_ACTIVE_STATE)
-      return null
-    }
-
     return parsed
   } catch {
     storage.remove(STORAGE_KEYS.WORKOUT_ACTIVE_STATE)

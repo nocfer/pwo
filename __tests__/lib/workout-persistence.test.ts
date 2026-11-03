@@ -69,17 +69,15 @@ describe('readPersistedWorkout', () => {
     )
   })
 
-  it('returns null and clears MMKV when isCompleted is true', () => {
+  it('returns a finished Session still awaiting its Log, and keeps it', () => {
     const state = createValidState({
       isCompleted: true,
       completedAt: Date.now()
     })
     mockStorage.getString.mockReturnValue(JSON.stringify(state))
 
-    expect(readPersistedWorkout()).toBeNull()
-    expect(mockStorage.remove).toHaveBeenCalledWith(
-      STORAGE_KEYS.WORKOUT_ACTIVE_STATE
-    )
+    expect(readPersistedWorkout()).toEqual(state)
+    expect(mockStorage.remove).not.toHaveBeenCalled()
   })
 
   it('returns null and clears MMKV when workoutId is missing', () => {

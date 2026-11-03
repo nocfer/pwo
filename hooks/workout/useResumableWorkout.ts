@@ -25,7 +25,7 @@ const WORK_PER_SET_MS = 40_000
 
 function buildSummary(): ResumableWorkout | null {
   const state = readPersistedWorkout()
-  if (!state) return null
+  if (!state || state.isCompleted) return null
 
   const exercise = state.exercises[state.expandedExerciseIndex]
   if (!exercise) return null

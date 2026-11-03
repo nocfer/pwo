@@ -74,30 +74,6 @@ describe('Workout persistence integration', () => {
     expect(elapsed).toBeLessThanOrEqual(thirtyMinMs + 1000)
   })
 
-  it('session ID preservation: existing session ID reused when active state present', () => {
-    const sessionId = 'session-abc-123'
-    const state = createValidState()
-    mockStorage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, JSON.stringify(state))
-    mockStorage.set(STORAGE_KEYS.WORKOUT_SESSION_ID, sessionId)
-
-    const restored = readPersistedWorkout()
-    expect(restored).not.toBeNull()
-
-    const retrievedId = mockStorage.getString(STORAGE_KEYS.WORKOUT_SESSION_ID)
-    expect(retrievedId).toBe(sessionId)
-  })
-
-  it('session ID not reused when no active state (fresh workout scenario)', () => {
-    const oldSessionId = 'old-session-from-completed-workout'
-    mockStorage.set(STORAGE_KEYS.WORKOUT_SESSION_ID, oldSessionId)
-
-    const restored = readPersistedWorkout()
-    expect(restored).toBeNull()
-
-    const activeState = mockStorage.getString(STORAGE_KEYS.WORKOUT_ACTIVE_STATE)
-    expect(activeState).toBeUndefined()
-  })
-
   it('corrupted state recovery: garbage JSON is cleared and returns null', () => {
     mockStorage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, '{{bad json}}')
 
@@ -109,18 +85,16 @@ describe('Workout persistence integration', () => {
     )
   })
 
-  it('completed workout cleanup: isCompleted=true is cleared and returns null', () => {
+  it('finished workout awaiting its Log survives a restart', () => {
     const state = createValidState({
       isCompleted: true,
       completedAt: Date.now()
     })
     mockStorage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, JSON.stringify(state))
 
-    const result = readPersistedWorkout()
-
-    expect(result).toBeNull()
+    expect(readPersistedWorkout()).toEqual(state)
     expect(mockStorage._store.has(STORAGE_KEYS.WORKOUT_ACTIVE_STATE)).toBe(
-      false
+      true
     )
   })
 

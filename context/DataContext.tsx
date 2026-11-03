@@ -10,7 +10,7 @@ import {
   useLiveQuery,
   useLocalStoreState
 } from '@/context/RepositoryContext'
-import { recordWorkout } from '@/lib/api'
+import { completeSession as recordSession } from '@/lib/completeSession'
 import type {
   ExerciseInput,
   ExercisesRepository
@@ -19,25 +19,25 @@ import type {
   ProgramInput,
   ProgramsRepository
 } from '@/lib/repositories/programs'
-import { buildWorkoutLog } from '@/lib/utils/sessionBuilder'
 import {
   importSharedProgram,
   type ShareableProgramData
 } from '@/lib/utils/programShare'
+import { readPersistedWorkout } from '@/lib/workout-persistence'
 import type {
   EnhancedDataActions,
   EnhancedDataState,
   Exercise,
-  PersonalRecord,
   Program
 } from '@/types'
+import type { WorkoutState } from '@/types/workout'
 import { useNetworkStatus } from '@/hooks/useNetworkStatus'
-import type { AccumulatedSet } from '@/types/session'
 import React, {
   createContext,
   ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useReducer
 } from 'react'
@@ -47,8 +47,6 @@ import React, {
 // ============================================================================
 
 interface DataState {
-  lastCompletedSlug: string | null
-  lastNewPRs: PersonalRecord[]
   progressVersion: number
   historyVersion: number
   completedVersion: number
@@ -62,8 +60,6 @@ type LocalStoreData = {
 }
 
 type DataAction =
-  | { type: 'SET_LAST_COMPLETED_SLUG'; slug: string | null }
-  | { type: 'SET_LAST_NEW_PRS'; prs: PersonalRecord[] }
   | { type: 'INCREMENT_PROGRESS_VERSION' }
   | { type: 'INCREMENT_HISTORY_VERSION' }
   | { type: 'INCREMENT_COMPLETED_VERSION' }
@@ -74,14 +70,8 @@ type DataContextValue = {
 
   // Actions
   actions: {
-    // Session completion flow - call this when a session is completed
-    completeSession: (
-      slug: string,
-      sessionIndex: number,
-      summary: string,
-      timeSpentSeconds: number,
-      accumulatedSets: AccumulatedSet[]
-    ) => Promise<void>
+    // Writes a finished Session's Log, then clears it from MMKV
+    completeSession: (session: WorkoutState) => Promise<void>
 
     // Refresh data
     refreshAll: () => void
@@ -107,8 +97,6 @@ type DataContextValue = {
 // ============================================================================
 
 export const initialState: DataState = {
-  lastCompletedSlug: null,
-  lastNewPRs: [],
   progressVersion: 0,
   historyVersion: 0,
   completedVersion: 0
@@ -116,10 +104,6 @@ export const initialState: DataState = {
 
 export function dataReducer(state: DataState, action: DataAction): DataState {
   switch (action.type) {
-    case 'SET_LAST_COMPLETED_SLUG':
-      return { ...state, lastCompletedSlug: action.slug }
-    case 'SET_LAST_NEW_PRS':
-      return { ...state, lastNewPRs: action.prs }
     case 'INCREMENT_PROGRESS_VERSION':
       return { ...state, progressVersion: state.progressVersion + 1 }
     case 'INCREMENT_HISTORY_VERSION':
@@ -166,56 +150,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
   )
   const { isOnline } = useNetworkStatus()
 
-  // Actions
+  const logs = localStore.repositories?.logs ?? null
+
+  // A Session that finished but whose Log never landed (the app died, or the
+  // write failed) is still in MMKV. Record it now; a repeat is a no-op.
+  useEffect(() => {
+    const pending = readPersistedWorkout()
+    if (!logs || !pending?.isCompleted) return
+    recordSession(logs, pending).catch(error =>
+      console.error('[Logs] failed to record a finished Session', error)
+    )
+  }, [logs])
+
   const completeSession = useCallback(
-    async (
-      slug: string,
-      _sessionIndex: number,
-      _summary: string,
-      timeSpentSeconds: number,
-      accumulatedSets: AccumulatedSet[]
-    ) => {
-      const completedAt = new Date().toISOString()
-
-      // Build WorkoutLogInput from accumulated sets
-      const workoutLogInput = buildWorkoutLog(
-        slug,
-        completedAt,
-        Math.max(1, Math.round(timeSpentSeconds)),
-        accumulatedSets
-      )
-
-      // POST workout data to API — errors propagate to caller
-      const response = await recordWorkout(workoutLogInput)
-
-      // Transform NewPREntry to PersonalRecord format
-      const personalRecords: PersonalRecord[] = response.newPRs.map(
-        (pr, index) => ({
-          id: `pr_${Date.now()}_${index}`,
-          exerciseId: pr.exerciseId,
-          type: pr.type,
-          value: pr.value,
-          achievedAt: completedAt,
-          details: {
-            weight: undefined,
-            reps: undefined
-          }
-        })
-      )
-
-      // Store new PRs from response for UI display
-      dispatch({ type: 'SET_LAST_NEW_PRS', prs: personalRecords })
-
-      // Mark this program as last completed
-      dispatch({ type: 'SET_LAST_COMPLETED_SLUG', slug })
-
-      // Increment progressVersion so dependent hooks re-fetch
-      dispatch({ type: 'INCREMENT_PROGRESS_VERSION' })
-    },
-    []
+    (session: WorkoutState) =>
+      recordSession(readRepositories(localStore).logs, session),
+    [localStore]
   )
-
-  // recordEvent, saveSessionState, loadSessionState removed — session data is now accumulated in-memory
 
   const refreshAll = useCallback(() => {
     dispatch({ type: 'REFRESH_ALL' })

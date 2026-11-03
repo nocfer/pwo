@@ -102,7 +102,13 @@ export function WorkoutExecutionProvider({
 
   const confirmSet = useCallback(
     (exerciseIndex: number, setIndex: number, durationSeconds?: number) =>
-      dispatch({ type: 'CONFIRM_SET', exerciseIndex, setIndex, durationSeconds }),
+      dispatch({
+        type: 'CONFIRM_SET',
+        exerciseIndex,
+        setIndex,
+        durationSeconds,
+        completedAt: Date.now()
+      }),
     []
   )
 

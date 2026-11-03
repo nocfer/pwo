@@ -12,8 +12,8 @@ export type {
   StepStatus
 } from './storage'
 
-// Session types
-export type { AccumulatedSet, SessionPhase } from './session'
+// Log types
+export type { Log, LogSet } from './log'
 
 // Exercise types
 export type { Exercise, ExerciseCategory, ExerciseSource } from './exercise'
