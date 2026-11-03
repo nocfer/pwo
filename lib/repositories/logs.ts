@@ -39,6 +39,17 @@ function toSet(row: SetRow): LogSet {
     : { ...base, weight: row.weight ?? 0, reps: row.reps ?? 0 }
 }
 
+function toLog(row: LogRow, sets: LogSet[]): Log {
+  return {
+    id: row.id,
+    programId: row.program_id,
+    programName: row.program_name,
+    startedAt: row.started_at,
+    completedAt: row.completed_at,
+    sets
+  }
+}
+
 /** ISO datetimes; `from` inclusive, `to` exclusive, either open-ended. */
 export type LogRange = { from?: string; to?: string }
 
@@ -67,14 +78,7 @@ export function createLogsRepository(driver: Driver) {
       for (const row of sets) {
         byLog.set(row.log_id, [...(byLog.get(row.log_id) ?? []), toSet(row)])
       }
-      return logs.map(row => ({
-        id: row.id,
-        programId: row.program_id,
-        programName: row.program_name,
-        startedAt: row.started_at,
-        completedAt: row.completed_at,
-        sets: byLog.get(row.id) ?? []
-      }))
+      return logs.map(row => toLog(row, byLog.get(row.id) ?? []))
     },
 
     /**

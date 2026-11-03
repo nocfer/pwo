@@ -129,6 +129,7 @@ describe('completeSession', () => {
     const failing = {
       append: () => Promise.reject(new Error('disk full'))
     } as unknown as LogsRepository
+    storage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, JSON.stringify(finished()))
 
     await expect(completeSession(failing, finished())).rejects.toThrow(
       'disk full'
@@ -139,6 +140,18 @@ describe('completeSession', () => {
     await completeSession(logs(), JSON.parse(persisted()!))
     expect(await logs().list()).toHaveLength(1)
     expect(persisted()).toBeUndefined()
+  })
+
+  it('leaves a newer Session in MMKV alone', async () => {
+    const next = JSON.stringify(
+      finished({ workoutId: 'session-2', isCompleted: false, completedAt: null })
+    )
+    storage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, next)
+
+    await completeSession(logs(), finished())
+
+    expect(await logs().list()).toHaveLength(1)
+    expect(persisted()).toBe(next)
   })
 
   it('completing the same Session again writes no second Log', async () => {

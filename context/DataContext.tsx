@@ -163,7 +163,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [logs])
 
   const completeSession = useCallback(
-    (session: WorkoutState) =>
+    async (session: WorkoutState) =>
       recordSession(readRepositories(localStore).logs, session),
     [localStore]
   )

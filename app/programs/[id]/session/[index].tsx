@@ -678,12 +678,21 @@ export default function ProgramSession() {
   const id = params.id as string
   const index = Number(params.index)
 
-  const persistedState = useMemo(() => {
-    const state = readPersistedWorkout()
-    if (!state) return null
-    if (state.programSlug !== id || state.sessionIndex !== index) return null
-    return state
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- read the persisted workout once on mount
+  const persisted = useMemo(readPersistedWorkout, [])
+  const persistedState =
+    persisted?.programSlug === id && persisted.sessionIndex === index
+      ? persisted
+      : null
+
+  // A finished Session whose Log never landed is about to be replaced in MMKV
+  // by this one, so record it now.
+  const { completeSession } = useDataActions()
+  useEffect(() => {
+    if (!persisted?.isCompleted || persisted === persistedState) return
+    completeSession(persisted).catch(error =>
+      console.error('Failed to record an earlier finished Session:', error)
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the Session read on mount
   }, [])
 
   const { data: programs, loading: programsLoading } = usePrograms()
