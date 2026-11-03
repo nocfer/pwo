@@ -26,36 +26,7 @@ cd pwo
 npm install
 ```
 
-#### 2. Create Environment File
-
-```bash
-# Copy example
-cp .env.example .env
-
-# Edit .env and add Firebase config
-nano .env
-```
-
-**Required Environment Variables**:
-
-```bash
-EXPO_PUBLIC_FIREBASE_API_KEY=your_api_key
-EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-EXPO_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
-EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-EXPO_PUBLIC_FIREBASE_APP_ID=your_app_id
-```
-
-**Optional Variables**:
-
-```bash
-EXPO_PUBLIC_API_ENABLED=true
-EXPO_PUBLIC_API_BASE_URL=https://api.example.com
-EXPO_PUBLIC_API_TIMEOUT=30000
-```
-
-#### 3. Verify Installation
+#### 2. Verify Installation
 
 ```bash
 npm run compile    # Check TypeScript
@@ -279,26 +250,6 @@ describe('Button', () => {
 })
 ```
 
-#### Integration Test Example
-
-```typescript
-import { describe, it, expect } from 'vitest'
-import { completeWorkout } from '@/context/DataContext'
-
-describe('Workout Completion Flow', () => {
-  it('updates progress and records events', async () => {
-    const progress = await completeWorkout({
-      programId: 'test-program',
-      sessionIndex: 0,
-      exercises: [...],
-    })
-
-    expect(progress.completed).toBe(true)
-    expect(progress.lifetimeWorkoutsCompleted).toBeGreaterThan(0)
-  })
-})
-```
-
 ### Test Patterns
 
 - **Unit tests**: Utilities, validation, pure functions
@@ -318,8 +269,6 @@ npm run web
 # Open: http://localhost:8081 → DevTools (F12 or Cmd+I)
 # Tabs:
 #   Console: Logs and errors
-#   Network: API calls
-#   Storage: localStorage debugging
 #   Elements: DOM inspection
 ```
 
@@ -428,30 +377,10 @@ const styles = StyleSheet.create({
 
 ### Add a New Hook
 
-1. **Create file**: `hooks/data/useNewData.ts` or `hooks/session/useNewLogic.ts`
-2. **Implement logic**: Use `useAsyncData`, `useContext`, etc.
-3. **Export from barrel**: `hooks/index.ts`
+1. **Create file**: `hooks/data/useNewData.ts` or `hooks/workout/useNewLogic.ts`
+2. **Read data**: `useLiveQuery(repository, read)` from `context/RepositoryContext.tsx` re-reads whenever the Repository signals a change
+3. **Export from barrel**: `hooks/data/index.ts` or `hooks/workout/index.ts`
 4. **Add tests**: `__tests__/hooks/useNewData.test.ts`
-
-**Template**:
-
-```typescript
-import { useContext, useCallback } from 'react'
-import { DataContext } from '@/context/DataContext'
-import useAsyncData from './useAsyncData'
-
-export function useNewData() {
-  const { data, loading } = useContext(DataContext)
-
-  const {
-    data: result,
-    loading: resultLoading,
-    error
-  } = useAsyncData(() => processData(data), [data])
-
-  return { result, loading: loading || resultLoading, error }
-}
-```
 
 ### Add a New Screen
 
@@ -493,10 +422,9 @@ const styles = StyleSheet.create({
 
 1. **Update type file**: `types/model.ts`
 2. **Update validation**: `lib/validation.ts`
-3. **Update storage**: `lib/storage.ts` operations
-4. **Update context**: `context/DataContext.tsx` reducer
-5. **Update tests**: New test cases
-6. **Document**: Update `docs/data-models.md`
+3. **Add a migration**: `lib/db/migrations.ts`
+4. **Update the Repository**: `lib/repositories/`
+5. **Update tests**: test through the Repository on `createTestLocalStore()`
 
 ---
 
@@ -536,18 +464,6 @@ npm test -- --clearCache
 # Or restart test runner
 ```
 
-### Issue: Firebase auth not working
-
-**Solution**:
-
-```bash
-# Verify .env file
-cat .env | grep EXPO_PUBLIC_FIREBASE
-
-# Check Firebase config in lib/firebase.ts
-npm run compile  # Verify no TypeScript errors
-```
-
 ### Issue: Port 8081 already in use
 
 **Solution**:
@@ -585,7 +501,6 @@ npm run android
 - **ES7+ React/Redux/React-Native snippets**: Quick snippets
 - **Prettier - Code formatter**: Auto-formatting
 - **ESLint**: Linting integration
-- **Thunder Client** or **REST Client**: API testing
 - **Git Graph**: Git visualization
 
 ### IntelliJ IDEA / WebStorm
@@ -614,12 +529,6 @@ npm run lint:fix
 - Use `useCallback` for event handlers
 - Use `useMemo` for computed values
 - Avoid creating objects in render
-
-### Optimize Data Fetching
-
-- Use `useAsyncData` hook for consistent caching
-- Batch requests where possible
-- Implement pagination for large lists
 
 ---
 
@@ -664,14 +573,13 @@ eas build --platform android --local
 - [Expo Docs](https://docs.expo.dev)
 - [React Native Docs](https://reactnative.dev/docs/getting-started)
 - [React Hooks API](https://react.dev/reference/react)
-- [Firebase Docs](https://firebase.google.com/docs)
 
 ### Project Documentation
 
-- [Architecture](./architecture.md)
-- [Data Models](./data-models.md)
-- [API Contracts](./api-contracts.md)
-- [Component Inventory](./component-inventory.md)
+- [Domain language](../CONTEXT.md)
+- [Architecture decisions](./adr/)
+- [Component kit](../components/ui/README.md)
+- [Active-workout surfaces](./active-workout-native.md)
 
 ---
 
