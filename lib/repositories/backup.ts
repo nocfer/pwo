@@ -4,7 +4,7 @@
  *
  * - Records match by id. A Log already present is kept as is.
  * - An Exercise or Program on both sides keeps whichever was updated last,
- *   except that an Exercise never takes a name another local Exercise has.
+ *   An Exercise whose newer name another local Exercise holds stays as it is.
  * - A backup Exercise with an unknown id but a local Exercise's name (in any
  *   case) merges into the local one, and restored Blocks and Sets point at it.
  *
@@ -129,6 +129,10 @@ function parseBackup(contents: string): BackupFile {
     if (!Array.isArray(file[list]) || !file[list].every(isFields)) {
       throw new Error(`This backup is damaged: its ${list} are missing.`)
     }
+    const ids = (file[list] as Fields[]).map(x => x.id)
+    if (new Set(ids).size !== ids.length) {
+      throw new Error(`This backup is damaged: its ${list} repeat an id.`)
+    }
   }
   const exercises = file.exercises as Fields[]
   const exerciseIds = new Set(exercises.map(e => e.id as string))
@@ -185,35 +189,54 @@ export function createBackupRepository(
         const counts: RestoreResult = { exercises: 0, programs: 0, logs: 0 }
         const survivor = new Map<string, string>()
 
+        const localUpdatedAt = new Map<string, string>()
         for (const e of backup.exercises) {
-          const values = [e.name, e.category ?? null, e.icon ?? null]
           const [local] = await tx.query<{ updated_at: string }>(
             'SELECT updated_at FROM exercises WHERE id = ?',
             [e.id]
           )
-          const [namesake] = await tx.query<{ id: string }>(
-            'SELECT id FROM exercises WHERE name = ? COLLATE NOCASE AND id IS NOT ?',
-            [e.name, e.id]
+          if (local) localUpdatedAt.set(e.id, local.updated_at)
+        }
+        const namesakeOf = async (e: BackupExercise) =>
+          (
+            await tx.query<{ id: string }>(
+              'SELECT id FROM exercises WHERE name = ? COLLATE NOCASE AND id IS NOT ?',
+              [e.name, e.id]
+            )
+          )[0]?.id
+
+        // Known ids first, so a rename frees its old name before names match.
+        for (const e of backup.exercises.filter(e =>
+          localUpdatedAt.has(e.id)
+        )) {
+          survivor.set(e.id, e.id)
+          if (!isNewer(e.updatedAt, localUpdatedAt.get(e.id)!)) continue
+          if (await namesakeOf(e)) continue
+          await tx.exec(
+            `UPDATE exercises SET name = ?, category = ?, icon = ?, updated_at = ?
+             WHERE id = ?`,
+            [e.name, e.category ?? null, e.icon ?? null, e.updatedAt, e.id]
           )
-          if (local) {
-            survivor.set(e.id, e.id)
-            if (namesake || !isNewer(e.updatedAt, local.updated_at)) continue
-            await tx.exec(
-              `UPDATE exercises SET name = ?, category = ?, icon = ?, updated_at = ?
-               WHERE id = ?`,
-              [...values, e.updatedAt, e.id]
-            )
-          } else if (namesake) {
-            survivor.set(e.id, namesake.id)
-            continue
-          } else {
-            survivor.set(e.id, e.id)
-            await tx.exec(
-              `INSERT INTO exercises (id, name, category, icon, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?)`,
-              [e.id, ...values, e.createdAt, e.updatedAt]
-            )
-          }
+          counts.exercises++
+        }
+        for (const e of backup.exercises.filter(
+          e => !localUpdatedAt.has(e.id)
+        )) {
+          const namesake = await namesakeOf(e)
+          survivor.set(e.id, namesake ?? e.id)
+          if (namesake) continue
+          await tx.exec(
+            `INSERT INTO exercises (id, name, category, icon, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+              e.id,
+              e.name,
+              e.category ?? null,
+              e.icon ?? null,
+              e.createdAt,
+              e.updatedAt
+            ]
+          )
           counts.exercises++
         }
 

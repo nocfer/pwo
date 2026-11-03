@@ -123,10 +123,7 @@ export default function ProfileScreen() {
     try {
       const { backup } = readRepositories(localStore)
       if (await saveBackupFile(await backup.create())) {
-        showAlert(
-          'Backed up',
-          'Your Exercises, Programs and history are saved.'
-        )
+        showAlert('Backed up', 'Your Exercises, Programs and Logs are saved.')
       }
     } catch (error) {
       showAlert('Backup failed', errorMessage(error))

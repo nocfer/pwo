@@ -165,6 +165,36 @@ describe('Backup', () => {
     expect(merged.programs.map(p => p.name)).toEqual(['Leg Day v2'])
   })
 
+  it('applies a rename before matching names, so a name freed by it is not merged away', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-01T00:00:00.000Z'))
+    const { squat, plank, program } = await seed(source)
+    await target.repositories.backup.restore(
+      await source.repositories.backup.create()
+    )
+    vi.setSystemTime(new Date('2026-11-02T00:00:00.000Z'))
+    await source.repositories.exercises.update(squat.id, { name: 'Zquat' })
+    const newSquat = await source.repositories.exercises.create({
+      name: 'Squat'
+    })
+    await source.repositories.programs.update(program.id, {
+      ...program,
+      blocks: [{ type: 'exercise', exerciseId: newSquat.id, sets: 1 }]
+    })
+
+    await target.repositories.backup.restore(
+      await source.repositories.backup.create()
+    )
+
+    const merged = await contents(target)
+    expect(merged.exercises.map(e => [e.name, e.id])).toEqual([
+      ['Plank', plank.id],
+      ['Squat', newSquat.id],
+      ['Zquat', squat.id]
+    ])
+    expect(merged.programs[0].blocks[0].exerciseId).toBe(newSquat.id)
+  })
+
   it('signals readers of every Repository it wrote to', async () => {
     await seed(source)
     const heard = { exercises: 0, programs: 0, logs: 0 }
@@ -208,6 +238,16 @@ describe('Backup', () => {
       [
         'an invalid Exercise',
         file => ({ ...file, exercises: [{ ...file.exercises[0], name: '' }] }),
+        /Exercise 1/
+      ],
+      [
+        'a repeated id',
+        file => ({ ...file, programs: [file.programs[0], file.programs[0]] }),
+        /programs repeat an id/
+      ],
+      [
+        'an Exercise whose name is not text',
+        file => ({ ...file, exercises: [{ ...file.exercises[0], name: {} }] }),
         /Exercise 1/
       ],
       [

@@ -57,7 +57,6 @@ export function createLogsRepository(
   driver: Driver,
   changes = createChangeSignal()
 ) {
-
   return {
     subscribe: changes.subscribe,
 

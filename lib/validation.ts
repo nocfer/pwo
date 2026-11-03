@@ -66,7 +66,10 @@ function checkName(name: unknown, pattern: RegExp, errors: ValidationError[]) {
     )
     return
   }
-  if (typeof name !== 'string') return
+  if (typeof name !== 'string') {
+    errors.push(err('name', 'name must be text'))
+    return
+  }
   if (name.length > 100) {
     errors.push(err('name', 'name must be no more than 100 characters'))
   }

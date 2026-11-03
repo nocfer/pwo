@@ -70,7 +70,6 @@ export function createExercisesRepository(
   driver: Driver,
   changes = createChangeSignal()
 ) {
-
   return {
     subscribe: changes.subscribe,
 
