@@ -196,8 +196,8 @@ export default function StatisticsScreen() {
               />
               <StatCard
                 icon="time"
-                label="Active Workouts"
-                value={allProgress?.activeWorkouts ?? 0}
+                label="Active Programs"
+                value={allProgress?.activePrograms ?? 0}
                 color={theme.colors.success}
                 animationConfig={{ type: 'clockwise', duration: 600 }}
                 trigger={trigger}

@@ -155,7 +155,8 @@ export function useRepositories(): Repositories {
  * This is how screens stay current: no version counters, no refetch calls.
  *
  * `undefined` until the first read lands, including while the LocalStore is
- * still opening (pass `null` for the Repository then). A failed read is thrown
+ * still opening (pass `null` for the Repository then), and again whenever
+ * `repository` or `read` changes, until that read lands. A failed read is thrown
  * during render, for the nearest error boundary. `read` is an effect
  * dependency, so pass a stable function.
  */
@@ -163,7 +164,12 @@ export function useLiveQuery<
   R extends { subscribe(listener: () => void): Unsubscribe },
   T
 >(repository: R | null, read: (repository: R) => Promise<T>): T | undefined {
-  const [result, setResult] = useState<{ value?: T; error?: unknown }>({})
+  const [result, setResult] = useState<{
+    repository?: R
+    read?: (repository: R) => Promise<T>
+    value?: T
+    error?: unknown
+  }>({})
 
   useEffect(() => {
     if (!repository) return
@@ -171,10 +177,10 @@ export function useLiveQuery<
     const load = () => {
       read(repository).then(
         value => {
-          if (active) setResult({ value })
+          if (active) setResult({ repository, read, value })
         },
         error => {
-          if (active) setResult({ error })
+          if (active) setResult({ repository, read, error })
         }
       )
     }
@@ -186,6 +192,9 @@ export function useLiveQuery<
     }
   }, [repository, read])
 
+  // A result belongs to the read that produced it: when the arguments change,
+  // report nothing until the new read lands rather than the old answer.
+  if (result.repository !== repository || result.read !== read) return undefined
   if (result.error) throw result.error
   return result.value
 }

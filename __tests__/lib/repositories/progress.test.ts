@@ -69,7 +69,7 @@ describe('Progress: overview', () => {
       totalWorkoutsCompleted: 0,
       totalTimeSpentSeconds: 0,
       totalRepsCompleted: 0,
-      activeWorkouts: 0,
+      activePrograms: 0,
       currentStreak: 0,
       recentActivity: []
     })
@@ -102,13 +102,13 @@ describe('Progress: overview', () => {
     ).toBe(0)
   })
 
-  it('active workouts are the Programs with a Session in the last 30 days', async () => {
+  it('active Programs are those with a Session in the last 30 days', async () => {
     await logSession(-40, [lift('squat', 100, 5)], { programId: 'old' })
     await logSession(1, [lift('squat', 100, 5)], { programId: 'legs' })
     await logSession(2, [lift('squat', 100, 5)], { programId: 'legs' })
     await logSession(3, [lift('bench', 100, 5)], { programId: 'push' })
 
-    expect((await progress().overview(NOW)).activeWorkouts).toBe(2)
+    expect((await progress().overview(NOW)).activePrograms).toBe(2)
   })
 
   it('recent activity is the last 20 Sessions, newest first', async () => {
@@ -139,8 +139,7 @@ describe('Progress: this week', () => {
       weekEnd: '2026-11-08',
       workoutsCompleted: 2,
       totalTimeSeconds: 60 * 60,
-      totalVolume: 200 * 5 + 100 * 8,
-      totalReps: 5 + 20 + 8
+      totalVolume: 200 * 5 + 100 * 8
     })
   })
 })
@@ -188,11 +187,7 @@ describe('Progress: Consistency heatmap', () => {
         isFuture: true
       }
     ])
-    expect(data).toMatchObject({
-      totalWorkouts: 6,
-      activeDays: 3,
-      maxWorkoutsPerDay: 4
-    })
+    expect(data).toMatchObject({ totalWorkouts: 6, activeDays: 3 })
   })
 })
 
@@ -334,6 +329,25 @@ describe('Progress: Progression', () => {
     expect(data.hasWeightData).toBe(true)
   })
 
+  it('covers the last `days` local days in full, today included', async () => {
+    const lateOn = (day: number) => ({
+      ...lift('squat', 100, 5),
+      completedAt: at(day, 22)
+    })
+    await local.repositories.logs.append({
+      id: 'late',
+      programId: 'legs',
+      programName: 'legs',
+      startedAt: at(0, 21),
+      completedAt: at(1, 22),
+      sets: [lateOn(0), lateOn(1)]
+    })
+
+    const { dataPoints } = await progress().progression('squat', 3, NOW)
+
+    expect(dataPoints.map(point => point.date)).toEqual(['2026-11-01'])
+  })
+
   it('trends on top weight, comparing the first half of the points with the second', async () => {
     await logSession(-2, [lift('squat', 100, 5)])
     await logSession(-1, [lift('squat', 100, 5)])
@@ -342,7 +356,6 @@ describe('Progress: Progression', () => {
 
     expect((await progress().progression('squat', 30, NOW)).trend).toEqual({
       direction: 'up',
-      delta: 20,
       percentChange: 20
     })
   })
@@ -350,7 +363,7 @@ describe('Progress: Progression', () => {
   it('is empty and stable for an Exercise with no Sets', async () => {
     expect(await progress().progression('squat', 30, NOW)).toEqual({
       dataPoints: [],
-      trend: { direction: 'stable', delta: 0, percentChange: 0 },
+      trend: { direction: 'stable', percentChange: 0 },
       hasWeightData: false
     })
   })
@@ -367,6 +380,25 @@ describe('Progress: Progression', () => {
 })
 
 describe('Progress: prefill', () => {
+  it('takes the later Set when two were confirmed at the same moment', async () => {
+    const moment = at(1, 17)
+    await local.repositories.logs.append({
+      id: 'old-build',
+      programId: 'legs',
+      programName: 'legs',
+      startedAt: at(1, 16),
+      completedAt: moment,
+      sets: [100, 110, 120, 130].map(weight => ({
+        ...lift('squat', weight, 5),
+        completedAt: moment
+      }))
+    })
+
+    expect(await progress().prefill(['squat'])).toEqual(
+      new Map([['squat', { weight: 130, reps: 5 }]])
+    )
+  })
+
   it('is the last rep Set logged for each Exercise', async () => {
     await logSession(1, [lift('squat', 200, 5), lift('bench', 150, 8)])
     await logSession(2, [lift('squat', 210, 5), lift('squat', 215, 3)])

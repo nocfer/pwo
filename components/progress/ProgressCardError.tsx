@@ -15,7 +15,7 @@ type Props = {
 
 export default function ProgressCardError({
   title,
-  message = "Your workout history couldn't be read on this device."
+  message = "Your logged sessions couldn't be read on this device."
 }: Props) {
   return (
     <View style={styles.card}>

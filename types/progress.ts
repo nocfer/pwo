@@ -29,5 +29,4 @@ export type WeeklyStats = {
   workoutsCompleted: number
   totalTimeSeconds: number
   totalVolume: number // Σ weight × reps over rep Sets
-  totalReps: number
 }

@@ -23,14 +23,6 @@ export function getWeekStart(date: Date): Date {
 }
 
 /**
- * Format a date to YYYY-MM-DD string
- */
-export function formatDate(date: Date | string): string {
-  const d = typeof date === 'string' ? new Date(date) : date
-  return d.toISOString().slice(0, 10)
-}
-
-/**
  * Get today's Monday-based day index
  */
 export function getTodayIndex(): number {

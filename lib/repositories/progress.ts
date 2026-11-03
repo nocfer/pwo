@@ -30,7 +30,7 @@ export type AggregatedProgress = {
   totalWorkoutsCompleted: number
   totalTimeSpentSeconds: number
   totalRepsCompleted: number
-  activeWorkouts: number
+  activePrograms: number
   currentStreak: number
   recentActivity: { programId: string; completedAt: string }[]
 }
@@ -51,7 +51,6 @@ export type ConsistencyData = {
   weeks: WeekData[]
   totalWorkouts: number
   activeDays: number
-  maxWorkoutsPerDay: number
 }
 
 export type ProgramProgress = {
@@ -116,7 +115,6 @@ export type ProgressionDataPoint = {
 
 export type ProgressionTrend = {
   direction: 'up' | 'down' | 'stable'
-  delta: number
   percentChange: number
 }
 
@@ -134,20 +132,18 @@ function trendOf(
   points: ProgressionDataPoint[],
   useWeight: boolean
 ): ProgressionTrend {
-  if (points.length < 2)
-    return { direction: 'stable', delta: 0, percentChange: 0 }
+  if (points.length < 2) return { direction: 'stable', percentChange: 0 }
   const value = (point: ProgressionDataPoint) =>
     useWeight && point.maxWeight !== undefined ? point.maxWeight : point.reps
   const average = (half: ProgressionDataPoint[]) =>
     half.reduce((total, point) => total + value(point), 0) / half.length
   const midpoint = Math.floor(points.length / 2)
   const first = average(points.slice(0, midpoint))
-  const delta = average(points.slice(midpoint)) - first
-  const percentChange = first > 0 ? (delta / first) * 100 : 0
+  const second = average(points.slice(midpoint))
+  const percentChange = first > 0 ? ((second - first) / first) * 100 : 0
   return {
     direction:
       percentChange > 5 ? 'up' : percentChange < -5 ? 'down' : 'stable',
-    delta: Math.round(delta * 10) / 10,
     percentChange: Math.round(percentChange * 10) / 10
   }
 }
@@ -161,7 +157,14 @@ function consistencyLevel(count: number): ConsistencyLevel {
   return 3
 }
 
-const seconds = (row: SummaryRow) =>
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate())
+
+/** `?, ?, …`, one placeholder per value. */
+const placeholders = (values: unknown[]) => values.map(() => '?').join(', ')
+
+/** How long a Logged Session took. */
+const duration = (row: SummaryRow) =>
   Math.round((Date.parse(row.completed_at) - Date.parse(row.started_at)) / 1000)
 
 /**
@@ -213,9 +216,9 @@ export function createProgressRepository(
       const monthAgo = new Date(now.getTime() - 30 * DAY_MS).toISOString()
       return {
         totalWorkoutsCompleted: rows.length,
-        totalTimeSpentSeconds: sum(rows, seconds),
+        totalTimeSpentSeconds: sum(rows, duration),
         totalRepsCompleted: sum(rows, row => row.reps),
-        activeWorkouts: new Set(
+        activePrograms: new Set(
           rows
             .filter(row => row.completed_at >= monthAgo)
             .map(row => row.program_id)
@@ -236,9 +239,8 @@ export function createProgressRepository(
         weekStart: formatLocalDate(start),
         weekEnd: formatLocalDate(addDays(start, 6)),
         workoutsCompleted: rows.length,
-        totalTimeSeconds: sum(rows, seconds),
-        totalVolume: sum(rows, row => row.volume),
-        totalReps: sum(rows, row => row.reps)
+        totalTimeSeconds: sum(rows, duration),
+        totalVolume: sum(rows, row => row.volume)
       }
     },
 
@@ -257,8 +259,7 @@ export function createProgressRepository(
       const result: ConsistencyData = {
         weeks: [],
         totalWorkouts: 0,
-        activeDays: 0,
-        maxWorkoutsPerDay: 0
+        activeDays: 0
       }
       for (let w = 0; w < weeks; w++) {
         const days = Array.from({ length: 7 }, (_, d): DayData => {
@@ -277,7 +278,6 @@ export function createProgressRepository(
       for (const count of counts.values()) {
         result.totalWorkouts += count
         result.activeDays++
-        result.maxWorkoutsPerDay = Math.max(result.maxWorkoutsPerDay, count)
       }
       return result
     },
@@ -291,7 +291,7 @@ export function createProgressRepository(
       PersonalRecord[]
     > {
       const only = exerciseIds
-        ? `AND exercise_id IN (${exerciseIds.map(() => '?').join(', ')})`
+        ? `AND exercise_id IN (${placeholders(exerciseIds)})`
         : ''
       const sets = await driver.query<SetRow>(
         `SELECT exercise_id, exercise_name, weight, reps, duration_seconds,
@@ -331,8 +331,8 @@ export function createProgressRepository(
     },
 
     /**
-     * An Exercise's rep Sets over the last `days` days, one point per local
-     * day: total reps, and the top weight and Volume of its weighted Sets
+     * An Exercise's rep Sets over the last `days` local days (today
+     * included), one point per day: total reps, and the top weight and Volume of its weighted Sets
      * (absent when every Set that day was bodyweight).
      */
     async progression(
@@ -346,7 +346,7 @@ export function createProgressRepository(
          FROM log_sets
          WHERE exercise_id = ? AND completed_at >= ? AND reps IS NOT NULL
          ORDER BY completed_at`,
-        [exerciseId, new Date(now.getTime() - days * DAY_MS).toISOString()]
+        [exerciseId, startOfDay(addDays(now, 1 - days)).toISOString()]
       )
       const byDay = new Map<string, ProgressionDataPoint>()
       for (const set of sets) {
@@ -390,20 +390,24 @@ export function createProgressRepository(
       return rows.map(row => ({ id: row.exercise_id, name: row.exercise_name }))
     },
 
-    /** What to fill a new Session's Sets with: each Exercise's last rep Set. */
+    /**
+     * What to fill a new Session's Sets with: each Exercise's last rep Set,
+     * the later position winning between Sets confirmed at the same moment.
+     */
     async prefill(exerciseIds: string[]): Promise<PrefillMap> {
       if (!exerciseIds.length) return new Map()
-      // SQLite takes the bare columns from the row that holds the MAX.
       const rows = await driver.query<{
         exercise_id: string
         weight: number
         reps: number
-        completed_at: string
       }>(
-        `SELECT exercise_id, weight, reps, MAX(completed_at) AS completed_at
-         FROM log_sets
-         WHERE reps IS NOT NULL AND exercise_id IN (${exerciseIds.map(() => '?').join(', ')})
-         GROUP BY exercise_id`,
+        `SELECT exercise_id, weight, reps FROM (
+           SELECT exercise_id, weight, reps, ROW_NUMBER() OVER (
+             PARTITION BY exercise_id ORDER BY completed_at DESC, position DESC
+           ) AS latest
+           FROM log_sets
+           WHERE reps IS NOT NULL AND exercise_id IN (${placeholders(exerciseIds)})
+         ) WHERE latest = 1`,
         exerciseIds
       )
       return new Map(
@@ -419,7 +423,7 @@ export function createProgressRepository(
       const rows = await summaries({ programId })
       return {
         sessionsCompleted: rows.length,
-        timeSpentSeconds: sum(rows, seconds)
+        timeSpentSeconds: sum(rows, duration)
       }
     }
   }

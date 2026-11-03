@@ -3,13 +3,14 @@
  * aggregate and reads it again whenever a Log is appended.
  *
  * `loading` is true until the first read lands. `error` is the LocalStore
- * failing to open, in which case there is nothing to wait for.
+ * failing to open, or the read failing; either way there is nothing to wait
+ * for, and cards show their error state.
  */
 
 import { useLiveQuery, useLocalStoreState } from '@/context/RepositoryContext'
 import type { ProgressRepository } from '@/lib/repositories/progress'
 import type { PersonalRecord } from '@/types'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 
 export type {
   AggregatedProgress,
@@ -25,19 +26,34 @@ export type {
 
 type Read<T> = (progress: ProgressRepository) => Promise<T>
 
+type Settled<T> = { value: T } | { error: Error }
+
 const nothing = async () => undefined
 const NO_EXERCISES: { id: string; name: string }[] = []
 
 /** Reads `read` live; a `null` read is skipped and yields no data. */
 export function useProgress<T>(read: Read<T> | null) {
-  const { repositories, error } = useLocalStoreState()
-  const data = useLiveQuery(
-    read ? (repositories?.progress ?? null) : null,
-    read ?? nothing
+  const { repositories, error: openError } = useLocalStoreState()
+  const settledRead = useMemo(
+    () =>
+      read &&
+      ((progress: ProgressRepository): Promise<Settled<T>> =>
+        read(progress).then(
+          value => ({ value }),
+          (cause: unknown) => ({
+            error: cause instanceof Error ? cause : new Error(String(cause))
+          })
+        )),
+    [read]
   )
+  const result = useLiveQuery(
+    settledRead ? (repositories?.progress ?? null) : null,
+    settledRead ?? nothing
+  )
+  const error = openError ?? (result && 'error' in result ? result.error : null)
   return {
-    data: read ? (data ?? null) : null,
-    loading: Boolean(read) && data === undefined && !error,
+    data: result && 'value' in result ? result.value : null,
+    loading: Boolean(read) && result === undefined && !error,
     error
   }
 }
@@ -107,7 +123,10 @@ export function usePRsBefore(sessionId: string, exerciseIds: string[]) {
   return useProgress(
     useCallback(
       (progress: ProgressRepository) =>
-        progress.prs({ exerciseIds: key.split(','), exceptLogId: sessionId }),
+        progress.prs({
+          exerciseIds: key ? key.split(',') : [],
+          exceptLogId: sessionId
+        }),
       [key, sessionId]
     )
   )
