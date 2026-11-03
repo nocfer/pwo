@@ -26,7 +26,7 @@ screen effect today.
 - [x] Both rep Sets and timed-hold Sets are recorded, with weight, reps or held duration,
       and each Set keeps its own completion time.
 - [x] A Session with no completed Sets writes no Log.
-- [ ] Workout history reads from the LocalStore and needs no network or sign-in.
+- [x] Workout history reads from the LocalStore and needs no network or sign-in.
 - [x] Nothing in the app edits or deletes a Log.
 - [x] Session completion is tested as finished Session state in, Log out, on the
       in-memory driver, without rendering the session screen.
@@ -119,4 +119,10 @@ Deferred or worth knowing:
   starts, that earlier Session is lost. That takes two failed SQLite writes in a row.
 - Old generated docs (`docs/architecture.md`, `breaking-changes.md`,
   `data-models.md`) still mention `recordWorkout`. Left for 09.
+
+**Workout history criterion met by ticket 05** (`b4559d7`). The app's history is its
+stats and Home's recent activity: the heatmap, weekly summary, PRs, Progression,
+per-Program progress, and the recent Sessions behind Home's prioritisation. All of it
+now reads Logs through the Progress Repository, with no network and no sign-in. The
+"go stale until 05" note above no longer applies.
 
