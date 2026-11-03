@@ -27,8 +27,9 @@ had more cheaply with a file backup.
 - Existing users start fresh. Nothing is migrated from the Backend.
 - There are no built-in Exercises (that catalog lived only on the server). Users create
   their own, and Exercises and Programs no longer record a source.
-- Ids are client-minted UUIDs, so restoring a backup into a non-empty LocalStore is a
-  union, not a reconciliation.
+- Ids are client-minted UUIDs, so restoring a backup into a non-empty LocalStore matches
+  records by id: it adds what is missing, keeps whichever side of a record was updated
+  last, and folds a backup Exercise into a local one with the same name.
 - ADR-0002 (aggregates on the device) and ADR-0004 (SQLite everywhere behind a driver
   seam) still hold, and are now simpler: there is no server answer to stay consistent
   with.

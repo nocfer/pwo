@@ -1,9 +1,11 @@
 /**
  * A Backup: every Exercise, Program and Log in the LocalStore as one versioned
- * JSON file. Restoring one is a union, written in a single transaction:
+ * JSON file. Restoring one, in a single transaction, adds what is missing and
+ * keeps whichever side of a record was updated last, folding Exercises together
+ * by name:
  *
  * - Records match by id. A Log already present is kept as is.
- * - An Exercise or Program on both sides keeps whichever was updated last,
+ * - An Exercise or Program on both sides keeps whichever was updated last.
  *   An Exercise whose newer name another local Exercise holds stays as it is.
  * - A backup Exercise with an unknown id but a local Exercise's name (in any
  *   case) merges into the local one, and restored Blocks and Sets point at it.
