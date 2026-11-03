@@ -3,7 +3,7 @@
  *
  * A Driver is the only thing in the app that knows how SQL gets executed. Above
  * it sit Repositories (the app-facing contract); below it sit concrete engines —
- * `expo-sqlite` on device, `node:sqlite` in tests, and eventually a web driver.
+ * `expo-sqlite` on device and on web, `node:sqlite` in tests.
  *
  * Deliberately narrow: query, exec, script, transaction, close. Anything a
  * driver could plausibly disagree about (row shape, parameter binding,

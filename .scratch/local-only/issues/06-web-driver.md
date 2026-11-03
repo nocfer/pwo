@@ -17,8 +17,9 @@ This can run in parallel with tickets 03–05.
 
 **Status:** ready-for-human
 
-- [x] A browser driver implements the same contract as the device driver and passes the
-      same shared conformance suite.
+- [ ] A browser driver implements the same contract as the device driver and passes the
+      same shared conformance suite. *(Partial: same adapter, and the suite passes against
+      it via the node-sqlite mock. The real wasm engine got only the browser probe below.)*
 - [x] Data written on web persists across a page reload and a browser restart.
 - [ ] The deployed build on GitHub Pages works on a first visit with a cold cache.
 - [x] Schema migrations run on web exactly as on device.
@@ -80,5 +81,10 @@ This can run in parallel with tickets 03–05.
   whether to add a "PWO is open in another tab" message. This ticket doesn't cover it.
 - `PRAGMA journal_mode = WAL` silently stays `delete` on web (the VFS has no shared
   memory). This is harmless.
+- The `device.web.ts` workaround is fragile. If a lazy chunk ever shares a module with the
+  SQLite worker again, the exported worker breaks silently. A quick check after an export:
+  `dist/_expo/static/js/web/` must contain no `__common-*.js` alongside the `worker-*.js`.
+- Schema upgrades on web (from an older version) are untested; only a fresh install to v1
+  was run.
 - Unrelated and pre-existing: the web app fetches `/` (outside `/pwo`), which returns 404 on
   Pages. I didn't trace its source; it isn't SQLite's.

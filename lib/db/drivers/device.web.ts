@@ -4,6 +4,7 @@
  * then hoists the modules that chunk shares with the SQLite worker into
  * `__common.js` — which only the page loads, so the worker dies on start with
  * "Requiring unknown module". Keeping `expo-sqlite` in the entry chunk leaves
- * the worker bundle whole.
+ * the worker bundle whole. Drop this file once `extractCommonChunk` skips
+ * worker chunks upstream.
  */
 export { createSQLiteDriver as openDeviceDriver } from '@/lib/db/drivers/sqlite'

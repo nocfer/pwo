@@ -1,6 +1,6 @@
 # SQLite on every platform, including web
 
-Status: accepted, amended by ADR-0005. MMKV still holds the in-flight Session. The app has no authentication at all.
+Status: accepted, amended by ADR-0005. MMKV still holds the in-flight Session. The app has no authentication at all. Revised by ticket 06: no COOP/COEP service worker (see below).
 
 Device-side aggregates (ADR-0002) need real queries over the full Log history, which MMKV
 cannot provide — it is a key-value store, so every PR or consistency calculation would
