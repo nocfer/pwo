@@ -1,5 +1,4 @@
 import { LoadingScreen } from '@/components/common/LoadingScreen'
-import { DataProvider } from '@/context/DataContext'
 import { RepositoryProvider } from '@/context/RepositoryContext'
 import { theme } from '@/theme/theme'
 import {
@@ -73,11 +72,9 @@ export default function RootLayout() {
         loading state until it is (useLiveQuery, useLocalStoreState()).
       */}
       <RepositoryProvider>
-        <DataProvider>
-          <RootLayoutNav />
-          <StatusBar style="light" />
-          <Toast />
-        </DataProvider>
+        <RootLayoutNav />
+        <StatusBar style="light" />
+        <Toast />
       </RepositoryProvider>
     </GestureHandlerRootView>
   )

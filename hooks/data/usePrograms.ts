@@ -1,17 +1,12 @@
-/**
- * usePrograms - Hook for accessing training programs
- *
- * Uses the DataContext for reactive updates.
- */
+import { useLiveQuery } from '@/context/RepositoryContext'
+import type { ProgramsRepository } from '@/lib/repositories/programs'
+import type { Program } from '@/types'
 
-import { useDataContext } from '@/context/DataContext'
+const NO_PROGRAMS: Program[] = []
+const listPrograms = (programs: ProgramsRepository) => programs.list()
 
+/** Every Program in the LocalStore, kept current. */
 export function usePrograms() {
-  const { state } = useDataContext()
-
-  return {
-    data: state.programs,
-    loading: state.programsLoading,
-    error: null
-  } as const
+  const { data, loading, error } = useLiveQuery('programs', listPrograms)
+  return { data: data ?? NO_PROGRAMS, loading, error }
 }

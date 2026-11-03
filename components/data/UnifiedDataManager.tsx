@@ -2,7 +2,8 @@
  * UnifiedDataManager - Central component for managing exercises and programs
  */
 
-import { useDataContext } from '@/context/DataContext'
+import { ErrorScreen } from '@/components/common'
+import { useDataActions, useExercises, usePrograms } from '@/hooks/data'
 import { haptics } from '@/lib/haptics'
 import { showError } from '@/lib/toast'
 import { theme } from '@/theme/theme'
@@ -36,8 +37,11 @@ export function UnifiedDataManager({
   style,
   onActiveTabChange
 }: Props) {
-  const { state, actions } = useDataContext()
+  const exercises = useExercises()
+  const programs = usePrograms()
+  const actions = useDataActions()
   const [activeTab, setActiveTab] = useState<DataType>(initialTab)
+  const current = activeTab === 'exercises' ? exercises : programs
   const [searchState, setSearchState] = useState<SearchState>({
     query: searchQuery,
     filters: {},
@@ -60,16 +64,7 @@ export function UnifiedDataManager({
   const pendingDeleteRef = useRef<PendingDelete | null>(null)
   pendingDeleteRef.current = pendingDelete
 
-  const currentData = useMemo(() => {
-    switch (activeTab) {
-      case 'exercises':
-        return state.exercises
-      case 'programs':
-        return state.programs
-      default:
-        return []
-    }
-  }, [activeTab, state.exercises, state.programs])
+  const currentData: (Exercise | Program)[] = current.data
 
   // Hide items with a pending undoable delete from the visible list.
   const visibleData = useMemo(() => {
@@ -290,10 +285,6 @@ export function UnifiedDataManager({
     setSelectedItems([])
   }, [selectedItems, activeTab, beginUndoableDelete])
 
-  const isLoading =
-    (activeTab === 'exercises' && state.exercisesLoading) ||
-    (activeTab !== 'exercises' && state.programsLoading)
-
   const hasActiveFilters =
     searchState.filters.category && searchState.filters.category.length > 0
 
@@ -301,8 +292,8 @@ export function UnifiedDataManager({
     <View style={[styles.container, style]}>
       {/* Segmented control */}
       <View style={styles.tabContainer}>
-        {renderTabButton('programs', 'Programs', state.programs.length)}
-        {renderTabButton('exercises', 'Exercises', state.exercises.length)}
+        {renderTabButton('programs', 'Programs', programs.data.length)}
+        {renderTabButton('exercises', 'Exercises', exercises.data.length)}
       </View>
 
       {/* Search and Filters */}
@@ -366,29 +357,37 @@ export function UnifiedDataManager({
       )}
 
       {/* Data List */}
-      <DataList
-        dataType={activeTab}
-        data={visibleData}
-        searchState={searchState}
-        selectedItems={selectedItems}
-        onSelectionChange={handleSelectionChange}
-        onItemPress={handleItemPress}
-        onItemEdit={handleItemEdit}
-        onItemDelete={handleDeletePress}
-        showInlineActions={activeTab === 'programs'}
-        isLoading={isLoading}
-        emptyActionLabel={
-          activeTab === 'exercises' ? 'Create an exercise' : 'Create a program'
-        }
-        onEmptyAction={handleCreateNew}
-        emptySecondaryActionLabel={
-          activeTab === 'programs' ? 'Scan a QR code' : undefined
-        }
-        onEmptySecondaryAction={
-          activeTab === 'programs' ? handleScanQR : undefined
-        }
-        style={styles.dataList}
-      />
+      {current.error ? (
+        <ErrorScreen
+          inline
+          title={`Couldn't load ${activeTab}`}
+          message="Your library couldn't be read on this device."
+        />
+      ) : (
+        <DataList
+          dataType={activeTab}
+          data={visibleData}
+          searchState={searchState}
+          selectedItems={selectedItems}
+          onSelectionChange={handleSelectionChange}
+          onItemPress={handleItemPress}
+          onItemEdit={handleItemEdit}
+          onItemDelete={handleDeletePress}
+          showInlineActions={activeTab === 'programs'}
+          isLoading={current.loading}
+          emptyActionLabel={
+            activeTab === 'exercises' ? 'Create an exercise' : 'Create a program'
+          }
+          onEmptyAction={handleCreateNew}
+          emptySecondaryActionLabel={
+            activeTab === 'programs' ? 'Scan a QR code' : undefined
+          }
+          onEmptySecondaryAction={
+            activeTab === 'programs' ? handleScanQR : undefined
+          }
+          style={styles.dataList}
+        />
+      )}
 
       {/* Bulk Delete Toolbar */}
       {selectedItems.length > 0 && (

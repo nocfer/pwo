@@ -10,12 +10,12 @@ import { LogActionBar } from '@/components/workout/LogActionBar'
 import { RestSheet } from '@/components/workout/RestSheet'
 import { WorkoutHeader } from '@/components/workout/WorkoutHeader'
 import { WorkoutRecap } from '@/components/workout/WorkoutRecap'
-import { useDataActions } from '@/context/DataContext'
 import {
   findNextPendingSet,
   WorkoutExecutionProvider
 } from '@/context/WorkoutExecutionContext'
 import {
+  useDataActions,
   useExerciseNames,
   useExercises,
   usePrograms,

@@ -5,8 +5,7 @@ import {
   ProgramForm,
   type ProgramFormData
 } from '@/components/data/forms/ProgramForm'
-import { useDataActions } from '@/context/DataContext'
-import { useExercises, usePrograms } from '@/hooks/data'
+import { useDataActions, useExercises, usePrograms } from '@/hooks/data'
 import { haptics } from '@/lib/haptics'
 import { showError, showSuccess } from '@/lib/toast'
 import { theme } from '@/theme/theme'

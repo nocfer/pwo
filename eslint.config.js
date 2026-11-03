@@ -23,7 +23,7 @@ module.exports = defineConfig([
             {
               group: ['@/lib/db', '@/lib/db/*', '@/lib/db/**'],
               message:
-                'Reach data through Repositories — useRepositories() from @/context/RepositoryContext — never a Driver or SQL.'
+                'Reach data through Repositories — the hooks in @/hooks/data, or useLiveQuery / readRepositories(useLocalStoreState()) from @/context/RepositoryContext — never a Driver or SQL.'
             }
           ]
         }

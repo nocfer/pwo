@@ -2,9 +2,9 @@
  * Data hooks barrel export
  */
 
+export { useDataActions } from './useDataActions'
 export { useDisplayName } from './useDisplayName'
-export { useExercises } from './useExercises'
-export { useExerciseNames } from '@/context/DataContext'
+export { useExerciseNames, useExercises } from './useExercises'
 export { usePrograms } from './usePrograms'
 export {
   isPRRecent,

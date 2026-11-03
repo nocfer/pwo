@@ -1,17 +1,19 @@
-/**
- * useExercises - Hook for accessing exercise library
- *
- * Uses the DataContext for reactive updates.
- */
+import { useLiveQuery } from '@/context/RepositoryContext'
+import type { ExercisesRepository } from '@/lib/repositories/exercises'
+import type { Exercise } from '@/types'
+import { useMemo } from 'react'
 
-import { useDataContext } from '@/context/DataContext'
+const NO_EXERCISES: Exercise[] = []
+const listExercises = (exercises: ExercisesRepository) => exercises.list()
 
+/** Every Exercise in the LocalStore, kept current. */
 export function useExercises() {
-  const { state } = useDataContext()
+  const { data, loading, error } = useLiveQuery('exercises', listExercises)
+  return { data: data ?? NO_EXERCISES, loading, error }
+}
 
-  return {
-    data: state.exercises,
-    loading: state.exercisesLoading,
-    error: null
-  } as const
+/** Exercise id → name, for every Exercise in the LocalStore. */
+export function useExerciseNames(): Map<string, string> {
+  const { data } = useExercises()
+  return useMemo(() => new Map(data.map(e => [e.id, e.name])), [data])
 }

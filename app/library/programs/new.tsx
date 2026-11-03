@@ -2,8 +2,7 @@ import {
   ProgramForm,
   type ProgramFormData
 } from '@/components/data/forms/ProgramForm'
-import { useDataActions } from '@/context/DataContext'
-import { useExercises } from '@/hooks/data'
+import { useDataActions, useExercises } from '@/hooks/data'
 import { theme } from '@/theme/theme'
 import { router } from 'expo-router'
 import { useState } from 'react'

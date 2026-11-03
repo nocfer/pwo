@@ -2,7 +2,7 @@ import {
   ExerciseForm,
   type ExerciseFormData
 } from '@/components/data/forms/ExerciseForm'
-import { useDataActions } from '@/context/DataContext'
+import { useDataActions } from '@/hooks/data'
 import { theme } from '@/theme/theme'
 import { router } from 'expo-router'
 import { useState } from 'react'

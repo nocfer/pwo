@@ -2,7 +2,7 @@
  * QRCodeShareModal - Modal component for displaying QR code for program sharing
  */
 
-import { useExerciseNames } from '@/context/DataContext'
+import { useExerciseNames } from '@/hooks/data'
 import { encodeProgramForShare } from '@/lib/utils/programShare'
 import { theme } from '@/theme/theme'
 import { Program } from '@/types'

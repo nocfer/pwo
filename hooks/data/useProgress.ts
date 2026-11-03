@@ -7,10 +7,10 @@
  * for, and cards show their error state.
  */
 
-import { useLiveQuery, useLocalStoreState } from '@/context/RepositoryContext'
+import { useLiveQuery } from '@/context/RepositoryContext'
 import type { ProgressRepository } from '@/lib/repositories/progress'
 import type { PersonalRecord } from '@/types'
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 
 export type {
   AggregatedProgress,
@@ -24,38 +24,13 @@ export type {
   WeekData
 } from '@/lib/repositories/progress'
 
-type Read<T> = (progress: ProgressRepository) => Promise<T>
-
-type Settled<T> = { value: T } | { error: Error }
-
-const nothing = async () => undefined
 const NO_EXERCISES: { id: string; name: string }[] = []
 
 /** Reads `read` live; a `null` read is skipped and yields no data. */
-export function useProgress<T>(read: Read<T> | null) {
-  const { repositories, error: openError } = useLocalStoreState()
-  const settledRead = useMemo(
-    () =>
-      read &&
-      ((progress: ProgressRepository): Promise<Settled<T>> =>
-        read(progress).then(
-          value => ({ value }),
-          (cause: unknown) => ({
-            error: cause instanceof Error ? cause : new Error(String(cause))
-          })
-        )),
-    [read]
-  )
-  const result = useLiveQuery(
-    settledRead ? (repositories?.progress ?? null) : null,
-    settledRead ?? nothing
-  )
-  const error = openError ?? (result && 'error' in result ? result.error : null)
-  return {
-    data: result && 'value' in result ? result.value : null,
-    loading: Boolean(read) && result === undefined && !error,
-    error
-  }
+export function useProgress<T>(
+  read: ((progress: ProgressRepository) => Promise<T>) | null
+) {
+  return useLiveQuery('progress', read)
 }
 
 const readOverview = (progress: ProgressRepository) => progress.overview()

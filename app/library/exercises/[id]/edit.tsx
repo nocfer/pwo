@@ -5,8 +5,7 @@ import {
   ExerciseForm,
   type ExerciseFormData
 } from '@/components/data/forms/ExerciseForm'
-import { useDataActions } from '@/context/DataContext'
-import { useExercises } from '@/hooks/data'
+import { useDataActions, useExercises } from '@/hooks/data'
 import { notifyError, notifySuccess, notifyWarning } from '@/lib/haptics'
 import { showError, showSuccess } from '@/lib/toast'
 import { theme } from '@/theme/theme'

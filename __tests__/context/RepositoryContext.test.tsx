@@ -1,14 +1,14 @@
 import {
-  errorState,
-  OPENING_STATE,
   readRepositories,
-  readyState,
   RepositoryProvider,
   startLocalStore,
   type LocalStoreState
 } from '@/context/RepositoryContext'
 import { createMemoryDriver } from '@/lib/db/drivers/memory'
 import { openLocalStore, type LocalStore } from '@/lib/db/localStore'
+import { storage } from '@/lib/mmkv'
+import { STORAGE_KEYS } from '@/lib/storage-keys'
+import type { WorkoutState } from '@/types/workout'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
 
@@ -16,53 +16,6 @@ import {
   createTestLocalStore,
   type TestLocalStore
 } from '../helpers/localStore'
-
-// ---------------------------------------------------------------------------
-// State transitions
-// ---------------------------------------------------------------------------
-
-describe('LocalStore state', () => {
-  let store: LocalStore | null = null
-
-  afterEach(async () => {
-    await store?.close()
-    store = null
-  })
-
-  it('starts out opening', () => {
-    expect(OPENING_STATE).toEqual({
-      status: 'opening',
-      repositories: null,
-      error: null
-    })
-  })
-
-  it('carries the store Repositories once ready', async () => {
-    store = await openLocalStore({
-      createDriver: async () => createMemoryDriver()
-    })
-
-    expect(readyState(store)).toEqual({
-      status: 'ready',
-      repositories: store.repositories,
-      error: null
-    })
-  })
-
-  it('keeps the failure that stopped it opening', () => {
-    const cause = new Error('migration failed')
-
-    expect(errorState(cause)).toEqual({
-      status: 'error',
-      repositories: null,
-      error: cause
-    })
-  })
-
-  it('wraps a non-Error failure', () => {
-    expect(errorState('disk full').error).toEqual(new Error('disk full'))
-  })
-})
 
 // ---------------------------------------------------------------------------
 // startLocalStore — the provider's startup effect
@@ -116,6 +69,47 @@ describe('startLocalStore', () => {
     cleanup()
   })
 
+  it('records a finished Session MMKV still holds', async () => {
+    const finished: WorkoutState = {
+      workoutId: 'session-1',
+      programSlug: 'program-1',
+      sessionIndex: 0,
+      sessionName: 'Leg Day',
+      exercises: [
+        {
+          exerciseId: 'squat',
+          exerciseName: 'Squat',
+          sets: [{ reps: 5, weight: 225, status: 'completed' }]
+        }
+      ],
+      expandedExerciseIndex: 0,
+      activeSetIndex: 0,
+      restTimer: { isActive: false, startedAt: 0, durationMs: 0 },
+      startedAt: Date.parse('2026-11-02T10:00:00Z'),
+      completedAt: Date.parse('2026-11-02T10:40:00Z'),
+      isCompleted: true
+    }
+    storage.set(STORAGE_KEYS.WORKOUT_ACTIVE_STATE, JSON.stringify(finished))
+    let opened: LocalStore | null = null
+
+    const cleanup = startLocalStore(
+      () => {},
+      async () => {
+        opened = await openMemoryStore()
+        return opened
+      }
+    )
+
+    await vi.waitFor(async () =>
+      expect(
+        storage.getString(STORAGE_KEYS.WORKOUT_ACTIVE_STATE)
+      ).toBeUndefined()
+    )
+    const logs = await opened!.repositories.logs.list()
+    expect(logs.map(log => log.id)).toEqual(['session-1'])
+    cleanup()
+  })
+
   it('reports a failure to open rather than throwing', async () => {
     const failure = new Error('migration failed')
     const reported: LocalStoreState[] = []
@@ -135,6 +129,20 @@ describe('startLocalStore', () => {
       error: failure
     })
     expect(logged).toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
+  it('reports a non-Error failure as an Error', async () => {
+    const reported: LocalStoreState[] = []
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    startLocalStore(
+      state => reported.push(state),
+      () => Promise.reject('disk full')
+    )
+    await vi.waitFor(() => expect(reported).toHaveLength(1))
+
+    expect(reported[0].error).toEqual(new Error('disk full'))
     logged.mockRestore()
   })
 
@@ -190,7 +198,7 @@ describe('startLocalStore', () => {
 })
 
 // ---------------------------------------------------------------------------
-// readRepositories — what useRepositories does
+// readRepositories — how writes reach the Repositories
 // ---------------------------------------------------------------------------
 
 describe('readRepositories', () => {
@@ -206,7 +214,13 @@ describe('readRepositories', () => {
       createDriver: async () => createMemoryDriver()
     })
 
-    expect(readRepositories(readyState(store))).toBe(store.repositories)
+    expect(
+      readRepositories({
+        status: 'ready',
+        repositories: store.repositories,
+        error: null
+      })
+    ).toBe(store.repositories)
   })
 
   it('explains itself when there is no provider', () => {
@@ -214,7 +228,9 @@ describe('readRepositories', () => {
   })
 
   it('refuses to hand out Repositories while still opening', () => {
-    expect(() => readRepositories(OPENING_STATE)).toThrow(/still opening/)
+    expect(() =>
+      readRepositories({ status: 'opening', repositories: null, error: null })
+    ).toThrow(/still opening/)
   })
 
   it('surfaces the open failure as the cause', () => {
@@ -222,7 +238,7 @@ describe('readRepositories', () => {
 
     const thrown = (() => {
       try {
-        readRepositories(errorState(cause))
+        readRepositories({ status: 'error', repositories: null, error: cause })
         return null
       } catch (error) {
         return error as Error

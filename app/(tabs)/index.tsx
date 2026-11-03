@@ -1,5 +1,5 @@
 import { WeeklyChart } from '@/components/progress'
-import { AnimatedCard, EmptyState } from '@/components/common'
+import { AnimatedCard, EmptyState, ErrorScreen } from '@/components/common'
 import {
   useAllProgress,
   useConsistencyData,
@@ -53,7 +53,7 @@ function getTodayLabel(): string {
 export default function Index() {
   const userName = useDisplayName()
   const { workout: resumable, resume } = useResumableWorkout()
-  const { data: programs } = usePrograms()
+  const { data: programs, error: programsError } = usePrograms()
   const [programSelectorOpen, setProgramSelectorOpen] = useState(false)
   const [prioritizedPrograms, setPrioritizedPrograms] = useState<
     ProgramWithPriority[]
@@ -303,19 +303,27 @@ export default function Index() {
           </AnimatedCard>
 
           {/* Empty State */}
-          {prioritizedPrograms.length === 0 && (
-            <AnimatedCard delay={150}>
-              <EmptyState
-                variant="default"
-                icon="barbell-outline"
-                title="No programs yet"
-                description="Create your first program to get started"
-                actionLabel="Create a program"
-                onAction={() => router.navigate('/library/programs/new')}
-                secondaryActionLabel="Browse library"
-                onSecondaryAction={() => router.navigate('/(tabs)/library')}
-              />
-            </AnimatedCard>
+          {programsError ? (
+            <ErrorScreen
+              inline
+              title="Couldn't load your programs"
+              message="Your library couldn't be read on this device."
+            />
+          ) : (
+            prioritizedPrograms.length === 0 && (
+              <AnimatedCard delay={150}>
+                <EmptyState
+                  variant="default"
+                  icon="barbell-outline"
+                  title="No programs yet"
+                  description="Create your first program to get started"
+                  actionLabel="Create a program"
+                  onAction={() => router.navigate('/library/programs/new')}
+                  secondaryActionLabel="Browse library"
+                  onSecondaryAction={() => router.navigate('/(tabs)/library')}
+                />
+              </AnimatedCard>
+            )
           )}
         </View>
       </ScrollView>
