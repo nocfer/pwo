@@ -1,5 +1,8 @@
 # UI audit — emulator walkthrough
 
+Method: the `ui-sweep` skill (steps 1–5 produced this report; 6–8 are in
+`.scratch/ui-audit/issues/`). The per-run route map is `surfaces.md`.
+
 Device: Android 15 emulator (`pwo` AVD), 1080 × 2280 px, 440 dpi (2.75×), edge-to-edge.
 Two navigation modes were exercised:
 
