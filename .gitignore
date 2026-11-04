@@ -50,3 +50,8 @@ _bmad_output/*
 
 # Gradle output of local Expo modules
 modules/*/android/build/
+
+# UI audit artefacts (screenshots are large, keep them local)
+.scratch/ui-audit/shots/
+.scratch/ui-audit/zoom-*.png
+.scratch/ui-audit/metro.log
