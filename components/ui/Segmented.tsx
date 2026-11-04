@@ -119,6 +119,11 @@ export default function Segmented<T extends string>({
 
 const styles = StyleSheet.create({
   container: {
+    // Size to the segments, never to the row: a growing child here makes the
+    // container measure against the parent's full available width, which
+    // squeezes a sibling label (Profile → Units, Program editor → Type).
+    flexGrow: 0,
+    flexShrink: 0,
     flexDirection: 'row',
     backgroundColor: theme.colors.inset,
     borderWidth: 1,
@@ -135,9 +140,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.sm
   },
   segment: {
-    flex: 1,
+    // No `flex`: each segment takes its label's width (clamped to `minWidth`)
+    // so the track stays compact and its width is intrinsic.
     minHeight: 40,
-    minWidth: 44,
+    minWidth: 60,
+    paddingHorizontal: theme.spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: theme.radius.sm

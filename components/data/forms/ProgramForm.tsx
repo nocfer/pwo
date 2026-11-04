@@ -33,6 +33,7 @@ import {
   TextInput,
   View
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Checkbox, Segmented, Toggle } from '@/components/ui'
 import { SearchInput } from '../../common/SearchInput'
 
@@ -199,6 +200,7 @@ export function ProgramForm({
   saving = false,
   exercises
 }: ProgramFormProps) {
+  const insets = useSafeAreaInsets()
   const [name, setName] = useState(initialData?.name || '')
   const [nameFocused, setNameFocused] = useState(false)
   const [blocks, setBlocks] = useState<BlockDraft[]>(
@@ -997,7 +999,12 @@ export function ProgramForm({
             )}
           </ScrollView>
 
-          <View style={styles.pickerFooter}>
+          <View
+            style={[
+              styles.pickerFooter,
+              { paddingBottom: insets.bottom + theme.spacing.lg }
+            ]}
+          >
             <Pressable
               onPress={confirmPicker}
               disabled={pickerSelected.length === 0}

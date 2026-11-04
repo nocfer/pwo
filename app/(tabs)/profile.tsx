@@ -143,14 +143,16 @@ export default function ProfileScreen() {
             iconBg={theme.colors.primaryLight}
             label="Units"
             right={
-              <Segmented
-                options={[
-                  { value: 'lb', label: 'lb' },
-                  { value: 'kg', label: 'kg' }
-                ]}
-                value={units}
-                onChange={setUnits}
-              />
+              <View style={styles.rowRight}>
+                <Segmented
+                  options={[
+                    { value: 'lb', label: 'lb' },
+                    { value: 'kg', label: 'kg' }
+                  ]}
+                  value={units}
+                  onChange={setUnits}
+                />
+              </View>
             }
           />
           <SettingsRow
