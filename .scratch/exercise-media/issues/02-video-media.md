@@ -20,6 +20,7 @@ viewer.
       The player is released when the viewer closes.
 - [ ] `expo-video` is added with its config plugin; the iOS microphone usage string is
       present because the camera records audio.
-- [ ] Resolve the spec's open question about stripping audio before closing.
+- [ ] Recorded files keep their audio track; nothing ever plays it (see the spec,
+      "Resolved after writing").
 
 ## Comments

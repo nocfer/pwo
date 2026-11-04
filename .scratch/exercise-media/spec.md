@@ -53,9 +53,8 @@ Store the file **name**, not an absolute URI. On iOS the app container path chan
 across installs and some updates, so an absolute `file://` path goes stale. Resolve the
 name against the documents directory at read time.
 
-## Open at time of writing
+## Resolved after writing
 
-- **Stripping audio.** We decided video has no sound. `expo-image-picker` cannot drop the
-  audio track, and doing it on device needs a transcoding library. The proposal is to
-  keep the audio track in the file, always play muted, and accept ~250 KB per 15 s clip.
-  Confirm, or decide that stripping is worth a native dependency.
+- **Audio stays in the file, playback is always muted** (2026-11-04).
+  `expo-image-picker` can't drop the audio track, and stripping it on device would need
+  a native transcoding library. ~250 KB per 15 s clip wasn't worth that dependency.
