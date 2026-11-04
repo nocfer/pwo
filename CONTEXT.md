@@ -30,6 +30,12 @@ A named movement that can be prescribed and performed. The user authors every Ex
 there are no built-in ones.
 _Avoid_: Movement, lift
 
+**Media**:
+A photo or short video the user took of an Exercise, to remember how to perform it. An
+Exercise has at most one. It stays on the device where it was taken and is not part of a
+Backup (see `docs/adr/0006`).
+_Avoid_: Attachment, demo, clip, reference
+
 ### Execution
 
 **Workout**:
