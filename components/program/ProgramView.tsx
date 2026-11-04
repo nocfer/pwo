@@ -10,6 +10,25 @@ import { AnimatedCard } from '../common'
 
 type Props = { program: Program; progress: ProgramProgress | null }
 
+/**
+ * Subtitle for one exercise row. Timed blocks show their hold duration (the
+ * same precedence as `blockReps` in ProgramImportPreview); rep blocks keep the
+ * wording they have always had.
+ */
+export function formatExerciseDetail(
+  sets: number,
+  reps: number,
+  durationSeconds: number | null
+): string {
+  if (durationSeconds !== null) {
+    return sets > 1
+      ? `${sets} sets × ${durationSeconds}s`
+      : `${durationSeconds}s`
+  }
+  if (sets > 1) return `${sets} sets × ${reps} reps`
+  return reps > 0 ? `${reps} reps` : 'Self-guided'
+}
+
 // Format seconds to human-readable time (e.g., "15 min", "1h 30m")
 function formatEstimatedTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600)
@@ -66,8 +85,7 @@ export default function ProgramView({ program, progress }: Props) {
     const details: {
       id: string
       name: string
-      sets: number
-      reps: number
+      detail: string
     }[] = []
     const seen = new Set<string>()
 
@@ -77,7 +95,15 @@ export default function ProgramView({ program, progress }: Props) {
         const name = exerciseNames.get(block.exerciseId) ?? block.exerciseId
         const sets = block.sets ?? 1
         const reps = getFirstReps(block.targetReps)
-        details.push({ id: block.exerciseId, name, sets, reps })
+        const durationSeconds =
+          typeof block.durationSeconds === 'number'
+            ? block.durationSeconds
+            : null
+        details.push({
+          id: block.exerciseId,
+          name,
+          detail: formatExerciseDetail(sets, reps, durationSeconds)
+        })
       }
     })
 
@@ -196,13 +222,7 @@ export default function ProgramView({ program, progress }: Props) {
                     <Text style={styles.exerciseName} numberOfLines={1}>
                       {exercise.name}
                     </Text>
-                    <Text style={styles.exerciseDetail}>
-                      {exercise.sets > 1
-                        ? `${exercise.sets} sets × ${exercise.reps} reps`
-                        : exercise.reps > 0
-                          ? `${exercise.reps} reps`
-                          : 'Self-guided'}
-                    </Text>
+                    <Text style={styles.exerciseDetail}>{exercise.detail}</Text>
                   </View>
                 </View>
               ))}

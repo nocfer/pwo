@@ -40,7 +40,7 @@ import { haptics } from '@/lib/haptics'
 import { buildInitialState } from '@/lib/buildInitialState'
 import { recordPendingSession } from '@/lib/completeSession'
 import { buildWorkoutRecap } from '@/lib/workoutRecap'
-import { formatHold } from '@/lib/utils/format'
+import { formatCount, formatHold } from '@/lib/utils/format'
 import { showToast } from '@/lib/toast'
 import { readPersistedWorkout } from '@/lib/workout-persistence'
 import { theme } from '@/theme/theme'
@@ -502,7 +502,7 @@ function WorkoutSessionContent() {
   const handleShare = useCallback(() => {
     if (!recap) return
     Share.share({
-      message: `Finished ${state.sessionName} — ${recap.setsCount} sets · ${recap.volume.toLocaleString('en-US')} kg · ${recap.timeStr}`
+      message: `Finished ${state.sessionName} — ${formatCount(recap.setsCount, 'set')} · ${recap.volume.toLocaleString('en-US')} kg · ${recap.timeStr}`
     }).catch(() => {})
   }, [state.sessionName, recap])
 

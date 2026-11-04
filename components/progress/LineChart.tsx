@@ -39,6 +39,30 @@ type Props = {
 // Sensible first-paint width before onLayout reports the real one.
 const DEFAULT_WIDTH = 320
 
+/**
+ * The three Y-axis ticks, as `[top, middle, bottom]`.
+ *
+ * A series with no variation (e.g. every point 24) would otherwise produce the
+ * same label three times. Its range is padded by a magnitude-aware step so the
+ * axis reads as a scale — 26 / 24 / 22 instead of 24 / 24 / 24 — with the real
+ * value still in the middle. The bottom tick stays at or above zero, so a flat
+ * series at 0 reads 2 / 1 / 0. A varied series keeps its real min and max.
+ */
+export function yAxisTicks(
+  minValue: number,
+  maxValue: number
+): [number, number, number] {
+  if (maxValue > minValue) {
+    return [maxValue, (maxValue + minValue) / 2, minValue]
+  }
+
+  const value = minValue
+  const pad = Math.max(1, Math.round(Math.abs(value) * 0.1))
+  const bottom = value < 0 ? value - pad : Math.max(0, value - pad)
+  const top = value === 0 ? pad * 2 : value * 2 - bottom
+  return [top, (top + bottom) / 2, bottom]
+}
+
 export default function LineChart({
   data,
   height = 180,
@@ -71,15 +95,15 @@ export default function LineChart({
   const values = data.map(d => (Number.isFinite(d.value) ? d.value : 0))
   const minValue = Math.min(...values)
   const maxValue = Math.max(...values)
-  const valueRange = maxValue - minValue
+  const [topTick, middleTick, bottomTick] = yAxisTicks(minValue, maxValue)
+  const axisRange = topTick - bottomTick
 
   const getX = (index: number) =>
     padding.left + (index / (data.length - 1 || 1)) * chartWidth
   const getY = (value: number) =>
-    // A flat series (range 0) is centered rather than pinned to the axis.
-    valueRange === 0
-      ? padding.top + chartHeight / 2
-      : padding.top + chartHeight - ((value - minValue) / valueRange) * chartHeight
+    // A flat series is plotted against its padded range, which keeps it
+    // centred instead of pinned to the axis.
+    padding.top + chartHeight - ((value - bottomTick) / axisRange) * chartHeight
 
   const linePath = data
     .map((point, index) => {
@@ -96,9 +120,9 @@ export default function LineChart({
     ` L ${getX(0)} ${baseline} Z`
 
   const yLabels = [
-    { value: maxValue, y: padding.top },
-    { value: (maxValue + minValue) / 2, y: padding.top + chartHeight / 2 },
-    { value: minValue, y: baseline }
+    { value: topTick, y: padding.top },
+    { value: middleTick, y: padding.top + chartHeight / 2 },
+    { value: bottomTick, y: baseline }
   ]
 
   const xLabelIndices = [0, Math.floor(data.length / 2), data.length - 1]

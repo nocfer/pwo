@@ -3,6 +3,7 @@
  * Consolidates progress tracking, consistency, PRs, and exercise progression
  */
 
+import { Skeleton } from '@/components/common/Skeleton'
 import {
   ConsistencyHeatmap,
   EnhancedExerciseProgressionChart,
@@ -53,7 +54,9 @@ Generated on ${new Date().toLocaleDateString()}`
 
 export default function StatisticsScreen() {
   const [refreshing, setRefreshing] = useState(false)
-  const { data: allProgress } = useAllProgress()
+  // `loading` is true until the first read lands, so the tiles below show a
+  // placeholder instead of a frame of zeros that reads as lost data.
+  const { data: allProgress, loading: progressLoading } = useAllProgress()
 
   const { trigger, staggerDelay } = useScreenIconAnimation({
     icons: [
@@ -166,6 +169,7 @@ export default function StatisticsScreen() {
                 icon="fitness"
                 label="Total Workouts"
                 value={allProgress?.totalSessionsCompleted ?? 0}
+                loading={progressLoading}
                 color={theme.colors.primary}
                 animationConfig={{ type: 'pulse', duration: 500 }}
                 trigger={trigger}
@@ -176,6 +180,7 @@ export default function StatisticsScreen() {
                 icon="flame"
                 label="Current Streak"
                 value={allProgress?.currentStreak ?? 0}
+                loading={progressLoading}
                 color={theme.colors.accent}
                 animationConfig={{ type: 'bounceY', duration: 450 }}
                 trigger={trigger}
@@ -186,6 +191,7 @@ export default function StatisticsScreen() {
                 icon="barbell"
                 label="Total Reps"
                 value={allProgress?.totalRepsCompleted ?? 0}
+                loading={progressLoading}
                 color={theme.colors.phases.working}
                 animationConfig={{ type: 'spin', duration: 500 }}
                 trigger={trigger}
@@ -196,6 +202,7 @@ export default function StatisticsScreen() {
                 icon="time"
                 label="Active Programs"
                 value={allProgress?.activePrograms ?? 0}
+                loading={progressLoading}
                 color={theme.colors.success}
                 animationConfig={{ type: 'clockwise', duration: 600 }}
                 trigger={trigger}
@@ -243,6 +250,7 @@ function StatCard({
   icon,
   label,
   value,
+  loading = false,
   color,
   animationConfig,
   trigger,
@@ -252,6 +260,8 @@ function StatCard({
   icon: keyof typeof Ionicons.glyphMap
   label: string
   value: number
+  /** No value yet: render a placeholder so a zero is never shown for "unknown". */
+  loading?: boolean
   color: string
   animationConfig: import('@/hooks/useScreenIconAnimation').IconAnimationConfig
   trigger: import('react-native-reanimated').SharedValue<number>
@@ -270,7 +280,16 @@ function StatCard({
           <Ionicons name={icon} size={20} color={color} />
         </AnimatedIcon>
       </View>
-      <Text style={styles.statValue}>{value}</Text>
+      {loading ? (
+        <Skeleton
+          width={48}
+          height={26}
+          borderRadius={theme.radius.sm}
+          style={styles.statValuePlaceholder}
+        />
+      ) : (
+        <Text style={styles.statValue}>{value}</Text>
+      )}
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   )
@@ -347,6 +366,9 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     marginBottom: theme.spacing.xs,
     letterSpacing: -0.5
+  },
+  statValuePlaceholder: {
+    marginBottom: theme.spacing.xs
   },
   statLabel: {
     ...theme.typography.caption,
