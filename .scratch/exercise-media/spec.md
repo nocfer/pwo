@@ -58,3 +58,28 @@ name against the documents directory at read time.
 - **Audio stays in the file, playback is always muted** (2026-11-04).
   `expo-image-picker` can't drop the audio track, and stripping it on device would need
   a native transcoding library. ~250 KB per 15 s clip wasn't worth that dependency.
+
+## Status (2026-11-04)
+
+All four tickets are implemented on `feature/exercise-media` and passed a two-axis code review
+plus a fix-up pass. 528 tests pass, and tsc and the web export are clean. Every ticket is
+`ready-for-human` until these are checked on a real device (rebuild first: three native
+modules were added):
+
+- [ ] Photo: take and pick one; output is ~1080 px with the right orientation; it survives a
+      restart and an app update.
+- [ ] The picker opens over the add sheet on iOS. Denying camera or photo access shows the
+      "Open Settings" toast, and the toast opens Settings. iOS "limited" photo access works.
+- [ ] Video: recording stops at 15 s. A library video over 15 s shows a toast. The microphone
+      prompt shows the new text.
+- [ ] Viewer: opens from the form, Library and Workout card thumbnails; tap closes it; video
+      plays muted, looping, straight away; music from another app keeps playing.
+- [ ] Tapping a thumbnail on the Workout card leaves timers and the active set alone. A long
+      Library list scrolls smoothly.
+- [ ] Deleting an Exercise removes its files from `Documents/media/`. A stray file there is
+      gone after the next launch, and saved Media stays.
+
+Known limits:
+- Android records at the device's default quality.
+- A video whose length the picker doesn't report is accepted.
+- In dev, a fast refresh of `MediaSweep.tsx` can delete a photo picked on an open form.
