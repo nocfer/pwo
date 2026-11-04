@@ -123,7 +123,19 @@ export function workoutReducer(
       return { ...state, exercises }
     }
 
-    case 'CONFIRM_SET':
+    case 'CONFIRM_SET': {
+      // Only a live set can be confirmed. A duplicate dispatch (e.g. an input's
+      // blur landing after the set was already logged) must not advance twice
+      // and activate a second set.
+      const target =
+        state.exercises[action.exerciseIndex]?.sets[action.setIndex]
+      if (
+        !target ||
+        target.status === 'completed' ||
+        target.status === 'skipped'
+      ) {
+        return state
+      }
       return resolveSetAndAdvance(
         state,
         action.exerciseIndex,
@@ -148,6 +160,7 @@ export function workoutReducer(
             : {})
         })
       )
+    }
 
     case 'SKIP_SET':
       return resolveSetAndAdvance(

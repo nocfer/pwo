@@ -30,6 +30,14 @@ export type ExerciseAccordionItemProps = {
   onToggle: () => void
   onSetRepsPress?: (setIndex: number) => void
   onSetWeightPress?: (setIndex: number) => void
+  /** Inline weight entry — fires per keystroke while the weight field is open. */
+  onSetWeightChange?: (setIndex: number, weight: number) => void
+  /** Inline weight entry closed (blur) — commit and drop focus. */
+  onSetWeightDone?: (setIndex: number) => void
+  /** Inline reps entry — fires per keystroke while the reps field is open. */
+  onSetRepsChange?: (setIndex: number, reps: number) => void
+  /** Inline reps entry closed (blur) — commit and drop focus. */
+  onSetRepsDone?: (setIndex: number) => void
   onSetConfirm?: (setIndex: number) => void
   onSetPress?: (setIndex: number) => void
   onAddSet?: () => void
@@ -167,6 +175,10 @@ export function ExerciseAccordionItem({
   onToggle,
   onSetRepsPress,
   onSetWeightPress,
+  onSetWeightChange,
+  onSetWeightDone,
+  onSetRepsChange,
+  onSetRepsDone,
   onSetConfirm,
   onSetPress,
   onAddSet,
@@ -381,6 +393,10 @@ export function ExerciseAccordionItem({
             isWeightFocused={
               focusedField?.setIndex === sIdx && focusedField.field === 'weight'
             }
+            onWeightChange={value => onSetWeightChange?.(sIdx, value)}
+            onWeightDone={() => onSetWeightDone?.(sIdx)}
+            onRepsChange={value => onSetRepsChange?.(sIdx, value)}
+            onRepsDone={() => onSetRepsDone?.(sIdx)}
           />
         ))}
 

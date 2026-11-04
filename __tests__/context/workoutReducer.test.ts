@@ -694,6 +694,46 @@ describe('workoutReducer — EDIT_SET', () => {
 })
 
 // ---------------------------------------------------------------------------
+// workoutReducer — CONFIRM_SET is idempotent
+// ---------------------------------------------------------------------------
+
+describe('workoutReducer — CONFIRM_SET on an already-completed set', () => {
+  it('is a no-op, so a duplicate dispatch cannot activate a second set', () => {
+    const state = createMockWorkoutState({
+      expandedExerciseIndex: 0,
+      activeSetIndex: 1,
+      exercises: [
+        {
+          exerciseId: 'ex1',
+          exerciseName: 'A',
+          sets: [
+            {
+              reps: 10,
+              weight: 60,
+              status: 'completed',
+              confirmedReps: 10,
+              confirmedWeight: 60
+            },
+            { reps: 10, weight: 60, status: 'active' },
+            { reps: 10, weight: 60, status: 'pending' }
+          ]
+        }
+      ]
+    })
+
+    const next = workoutReducer(state, {
+      type: 'CONFIRM_SET',
+      exerciseIndex: 0,
+      setIndex: 0,
+      completedAt: 9000
+    })
+
+    expect(next).toBe(state)
+    expect(next.exercises[0].sets[2].status).toBe('pending')
+  })
+})
+
+// ---------------------------------------------------------------------------
 // workoutReducer — EXPAND_EXERCISE reverts editing sets
 // ---------------------------------------------------------------------------
 

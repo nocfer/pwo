@@ -65,6 +65,23 @@ type EditorTarget = {
   exerciseIndex: number
   setIndex: number
   field: EditorField
+  /** Inline field in the row (weight/reps); false opens the stepper sheet. */
+  inline: boolean
+}
+
+/** True when `target` still owns the given inline field in the row. */
+function isInlineTarget(
+  target: EditorTarget | null,
+  exerciseIndex: number,
+  setIndex: number,
+  field: EditorField
+): boolean {
+  return (
+    target?.inline === true &&
+    target.exerciseIndex === exerciseIndex &&
+    target.setIndex === setIndex &&
+    target.field === field
+  )
 }
 
 function isExercisePending(exercise: ExerciseState): boolean {
@@ -123,24 +140,39 @@ function WorkoutSessionContent() {
   )
 
   const [editor, setEditor] = useState<EditorTarget | null>(null)
+  // Mirrors `editor` so a blur fired mid-unmount (the input closing because the
+  // set was just logged) can tell whether it still owns the focus.
+  const editorRef = useRef<EditorTarget | null>(null)
+
+  const openEditorState = useCallback((target: EditorTarget | null) => {
+    editorRef.current = target
+    setEditor(target)
+  }, [])
 
   const handleExpandExercise = useCallback(
     (exerciseIndex: number) => {
-      setEditor(null)
+      openEditorState(null)
       expandExercise(exerciseIndex)
       scrollToExercise(exerciseIndex)
       haptics.navigationTap()
     },
-    [expandExercise, scrollToExercise]
+    [openEditorState, expandExercise, scrollToExercise]
   )
 
-  // Open the stepper editor for a set's weight/reps value. Promote the set into
-  // an editable status first so stepper changes actually take effect and commit:
-  //  - completed → editing (EDIT_SET); Done re-confirms
+  // Focus a set's value. A weight or rep count opens the inline numeric field in
+  // the row; a hold (or the trailing check, which carries Skip/Unlog) opens the
+  // stepper sheet. Promote the set into an editable status first so typed values
+  // actually commit:
+  //  - completed → editing (EDIT_SET); closing re-confirms
   //  - skipped   → pending/active (RESTORE_SET); no longer silently discarded
   //  - pending   → active (EXPAND_EXERCISE)
   const openEditor = useCallback(
-    (exerciseIndex: number, setIndex: number, field: EditorField) => {
+    (
+      exerciseIndex: number,
+      setIndex: number,
+      field: EditorField,
+      inline?: boolean
+    ) => {
       const set = state.exercises[exerciseIndex]?.sets[setIndex]
       if (!set) return
       // Timed sets only have a hold duration to edit — ignore the reps/weight
@@ -153,9 +185,14 @@ function WorkoutSessionContent() {
       } else if (set.status === 'pending') {
         expandExercise(exerciseIndex, setIndex)
       }
-      setEditor({ exerciseIndex, setIndex, field: resolvedField })
+      openEditorState({
+        exerciseIndex,
+        setIndex,
+        field: resolvedField,
+        inline: inline ?? resolvedField !== 'duration'
+      })
     },
-    [state.exercises, editSet, restoreSet, expandExercise]
+    [state.exercises, editSet, restoreSet, expandExercise, openEditorState]
   )
 
   // Trailing box on a non-active row: edit (completed/skipped) or navigate.
@@ -164,7 +201,8 @@ function WorkoutSessionContent() {
       const set = state.exercises[exerciseIndex]?.sets[setIndex]
       if (!set) return
       if (set.status === 'completed' || set.status === 'skipped') {
-        openEditor(exerciseIndex, setIndex, 'reps')
+        // The sheet is where Unlog/Restore live, so this one stays a sheet.
+        openEditor(exerciseIndex, setIndex, 'reps', false)
       } else {
         expandExercise(exerciseIndex, setIndex)
         scrollToExercise(exerciseIndex)
@@ -207,7 +245,7 @@ function WorkoutSessionContent() {
       // a reps×weight set — guard against a stray confirm corrupting stats.
       if (isTimedSet(set)) return
 
-      setEditor(null)
+      openEditorState(null)
       logSet(exerciseIndex, setIndex, set.reps, set.weight)
       confirmSet(exerciseIndex, setIndex)
       haptics.setConfirmed()
@@ -221,7 +259,7 @@ function WorkoutSessionContent() {
 
       advanceAfterSet(exerciseIndex, setIndex)
     },
-    [state.exercises, logSet, confirmSet, advanceAfterSet]
+    [state.exercises, logSet, confirmSet, advanceAfterSet, openEditorState]
   )
 
   const handleAddSet = useCallback(
@@ -240,19 +278,17 @@ function WorkoutSessionContent() {
     [moveExercise]
   )
 
-  // ---- Editor adjust / done / secondary ----
+  // ---- Editor adjust / done / secondary (reps and holds) ----
   const handleEditorChange = useCallback(
     (nextValue: number) => {
       if (!editor) return
-      const set = state.exercises[editor.exerciseIndex]?.sets[editor.setIndex]
-      if (!set) return
       if (editor.field === 'duration') {
         logDuration(editor.exerciseIndex, editor.setIndex, nextValue)
         return
       }
-      const reps = editor.field === 'reps' ? nextValue : set.reps
-      const weight = editor.field === 'weight' ? nextValue : set.weight
-      logSet(editor.exerciseIndex, editor.setIndex, reps, weight)
+      const set = state.exercises[editor.exerciseIndex]?.sets[editor.setIndex]
+      if (!set) return
+      logSet(editor.exerciseIndex, editor.setIndex, nextValue, set.weight)
     },
     [editor, state.exercises, logSet, logDuration]
   )
@@ -264,8 +300,8 @@ function WorkoutSessionContent() {
       confirmSet(editor.exerciseIndex, editor.setIndex)
     }
     haptics.buttonTap()
-    setEditor(null)
-  }, [editor, state.exercises, confirmSet])
+    openEditorState(null)
+  }, [editor, state.exercises, confirmSet, openEditorState])
 
   const handleEditorSecondary = useCallback(() => {
     if (!editor) return
@@ -282,8 +318,48 @@ function WorkoutSessionContent() {
       skipSet(exerciseIndex, setIndex)
       haptics.skipAction()
     }
-    setEditor(null)
-  }, [editor, state.exercises, unlogSet, restoreSet, skipSet])
+    openEditorState(null)
+  }, [editor, state.exercises, unlogSet, restoreSet, skipSet, openEditorState])
+
+  // ---- Inline weight / reps fields (no modal) ----
+  const handleFieldChange = useCallback(
+    (
+      exerciseIndex: number,
+      setIndex: number,
+      field: 'weight' | 'reps',
+      nextValue: number
+    ) => {
+      if (!isInlineTarget(editorRef.current, exerciseIndex, setIndex, field)) {
+        return
+      }
+      const set = state.exercises[exerciseIndex]?.sets[setIndex]
+      if (!set) return
+      logSet(
+        exerciseIndex,
+        setIndex,
+        field === 'reps' ? nextValue : set.reps,
+        field === 'weight' ? nextValue : set.weight
+      )
+    },
+    [state.exercises, logSet]
+  )
+
+  // Closing a field commits an edited set (same as the old Done) so it never
+  // lingers in 'editing' with uncommitted values. A blur that arrives after the
+  // editor already moved on (e.g. the set was logged) is ignored.
+  const handleFieldDone = useCallback(
+    (exerciseIndex: number, setIndex: number, field: 'weight' | 'reps') => {
+      if (!isInlineTarget(editorRef.current, exerciseIndex, setIndex, field)) {
+        return
+      }
+      if (state.exercises[exerciseIndex]?.sets[setIndex]?.status === 'editing') {
+        confirmSet(exerciseIndex, setIndex)
+      }
+      haptics.buttonTap()
+      openEditorState(null)
+    },
+    [state.exercises, confirmSet, openEditorState]
+  )
 
   const handleExtendRest = useCallback(() => {
     extendRest()
@@ -517,11 +593,12 @@ function WorkoutSessionContent() {
     )
   }
 
-  // Only the reps/weight cells highlight on focus; the timed focus has no cells.
-  const focusForExercise = (exerciseIndex: number) =>
-    editor?.exerciseIndex === exerciseIndex && editor.field !== 'duration'
-      ? { setIndex: editor.setIndex, field: editor.field }
-      : null
+  // Only a row-level (inline) value highlights; the sheet has no cells.
+  const focusForExercise = (exerciseIndex: number) => {
+    if (!editor?.inline || editor.exerciseIndex !== exerciseIndex) return null
+    if (editor.field === 'duration') return null
+    return { setIndex: editor.setIndex, field: editor.field }
+  }
 
   const editorSet = editor
     ? state.exercises[editor.exerciseIndex]?.sets[editor.setIndex]
@@ -537,6 +614,8 @@ function WorkoutSessionContent() {
           ref={scrollRef}
           style={styles.scroll}
           contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           <MaxWidthContainer>
             <WorkoutHeader
@@ -571,6 +650,14 @@ function WorkoutSessionContent() {
                     onToggle={() => handleExpandExercise(idx)}
                     onSetRepsPress={sIdx => openEditor(idx, sIdx, 'reps')}
                     onSetWeightPress={sIdx => openEditor(idx, sIdx, 'weight')}
+                    onSetWeightChange={(sIdx, value) =>
+                      handleFieldChange(idx, sIdx, 'weight', value)
+                    }
+                    onSetWeightDone={sIdx => handleFieldDone(idx, sIdx, 'weight')}
+                    onSetRepsChange={(sIdx, value) =>
+                      handleFieldChange(idx, sIdx, 'reps', value)
+                    }
+                    onSetRepsDone={sIdx => handleFieldDone(idx, sIdx, 'reps')}
                     onSetConfirm={sIdx => handleLogSet(idx, sIdx)}
                     onSetPress={sIdx => handleSetPress(idx, sIdx)}
                     onAddSet={() => handleAddSet(idx)}
@@ -653,7 +740,9 @@ function WorkoutSessionContent() {
         />
       ) : null}
 
-      {editor && editorSet ? (
+      {/* Weight and reps edit inline (SetRow inputs); the sheet is for holds
+          and for the trailing check's Skip/Unlog actions. */}
+      {editor && editorSet && !editor.inline ? (
         <InlineSetEditor
           visible
           field={editor.field}
@@ -662,16 +751,12 @@ function WorkoutSessionContent() {
           value={
             editor.field === 'duration'
               ? editorSet.durationSeconds ?? 0
-              : editor.field === 'weight'
-                ? editorSet.weight
-                : editorSet.reps
+              : editorSet.reps
           }
           prefillBase={
             editor.field === 'duration'
               ? editorBaseSet?.durationSeconds ?? editorSet.durationSeconds ?? 0
-              : editor.field === 'weight'
-                ? editorBaseSet?.weight ?? 0
-                : editorBaseSet?.reps ?? 0
+              : editorBaseSet?.reps ?? 0
           }
           onChange={handleEditorChange}
           onDone={handleEditorDone}

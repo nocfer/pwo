@@ -25,6 +25,10 @@ vi.mock('react-native', () => ({
     type: 'Text',
     props: { children, style }
   }),
+  TextInput: (props: Record<string, unknown>) => ({
+    type: 'TextInput',
+    props
+  }),
   View: ({ children, style, accessibilityLabel }: Record<string, unknown>) => ({
     type: 'View',
     props: { children, style, accessibilityLabel }
@@ -34,6 +38,16 @@ vi.mock('react-native', () => ({
   },
   Platform: { OS: 'ios' }
 }))
+
+// SetRow renders the inline weight field as a component; the test calls it
+// directly, so give it a working useState.
+vi.mock('react', async importOriginal => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    useState: (initial: unknown) => [initial, () => {}]
+  }
+})
 
 function renderSetRow(overrides?: Partial<Parameters<typeof SetRow>[0]>) {
   return SetRow({
@@ -158,6 +172,87 @@ describe('SetRow', () => {
         s => s && typeof s === 'object' && 'backgroundColor' in s
       )
       expect(focused).toBe(true)
+    })
+
+    it('swaps the weight cell for a numeric input when focused', () => {
+      const onWeightChange = vi.fn()
+      const onWeightDone = vi.fn()
+      const result = renderSetRow({
+        weight: 135,
+        isWeightFocused: true,
+        onWeightChange,
+        onWeightDone
+      })
+      const input = findByAccessibilityLabel(result, 'Weight in kilograms')
+      expect(input).toBeDefined()
+      expect(input!.props.keyboardType).toBe('decimal-pad')
+      expect(
+        findByAccessibilityLabel(result, 'Weight 135 kilograms')
+      ).toBeUndefined()
+    })
+
+    it('commits the typed weight and ignores a half-typed value', () => {
+      const onWeightChange = vi.fn()
+      const result = renderSetRow({
+        weight: 135,
+        isWeightFocused: true,
+        onWeightChange
+      })
+      const input = findByAccessibilityLabel(result, 'Weight in kilograms')
+      const type = (text: string) =>
+        (input!.props.onChangeText as (text: string) => void)(text)
+
+      type('140.5')
+      expect(onWeightChange).toHaveBeenNthCalledWith(1, 140.5)
+
+      type('')
+      expect(onWeightChange).toHaveBeenCalledTimes(1)
+    })
+
+    it('closes the weight input on blur', () => {
+      const onWeightDone = vi.fn()
+      const result = renderSetRow({
+        weight: 135,
+        isWeightFocused: true,
+        onWeightChange: vi.fn(),
+        onWeightDone
+      })
+      const input = findByAccessibilityLabel(result, 'Weight in kilograms')
+      ;(input!.props.onBlur as () => void)()
+      expect(onWeightDone).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('inline reps field', () => {
+    it('swaps the reps cell for a whole-number input when focused', () => {
+      const result = renderSetRow({
+        reps: 8,
+        isRepsFocused: true,
+        onRepsChange: vi.fn(),
+        onRepsDone: vi.fn()
+      })
+      const input = findByAccessibilityLabel(result, 'Reps')
+      expect(input).toBeDefined()
+      expect(input!.props.keyboardType).toBe('number-pad')
+      expect(findByAccessibilityLabel(result, 'Reps 8')).toBeUndefined()
+    })
+
+    it('commits a typed rep count and ignores zero', () => {
+      const onRepsChange = vi.fn()
+      const result = renderSetRow({
+        reps: 8,
+        isRepsFocused: true,
+        onRepsChange
+      })
+      const input = findByAccessibilityLabel(result, 'Reps')
+      const type = (text: string) =>
+        (input!.props.onChangeText as (text: string) => void)(text)
+
+      type('12')
+      expect(onRepsChange).toHaveBeenCalledWith(12)
+
+      type('0')
+      expect(onRepsChange).toHaveBeenCalledTimes(1)
     })
   })
 

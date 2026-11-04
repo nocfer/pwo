@@ -1,11 +1,12 @@
 import { popScale } from '@/lib/motion'
 import { ActiveGlow } from '@/components/workout/ActiveGlow'
 import { formatHold } from '@/lib/utils/format'
+import { selectionColor } from '@/lib/utils/selection'
 import { theme } from '@/theme/theme'
 import type { SetStatus } from '@/types/workout'
 import { Ionicons } from '@expo/vector-icons'
-import React from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import React, { useState } from 'react'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -25,6 +26,14 @@ export type SetRowProps = {
   onPress: () => void
   isRepsFocused?: boolean
   isWeightFocused?: boolean
+  /** Live weight while the weight field is open (fires per keystroke). */
+  onWeightChange?: (weight: number) => void
+  /** The weight field lost focus — commit and close it. */
+  onWeightDone?: () => void
+  /** Live rep count while the reps field is open (fires per keystroke). */
+  onRepsChange?: (reps: number) => void
+  /** The reps field lost focus — commit and close it. */
+  onRepsDone?: () => void
   /**
    * When set, this is a timed (hold) row: a single HOLD column (m:ss) replaces
    * the weight/reps cells and the active trailing control is a play ▶.
@@ -49,6 +58,72 @@ function statusLabel(status: SetStatus): string {
   }
 }
 
+const FIELD_CONFIG = {
+  weight: { label: 'Weight in kilograms', decimals: true, min: 0 },
+  reps: { label: 'Reps', decimals: false, min: 1 }
+}
+
+type FieldKind = keyof typeof FIELD_CONFIG
+
+/**
+ * Inline value entry: the cell swaps to a numeric field, so a weight or a rep
+ * count is typed in place instead of through the stepper sheet. Every keystroke
+ * commits; blur commits and closes.
+ */
+function NumberField({
+  kind,
+  value,
+  isActive,
+  onChange,
+  onDone
+}: {
+  kind: FieldKind
+  value: number
+  isActive: boolean
+  onChange: (value: number) => void
+  onDone?: () => void
+}) {
+  const { label, decimals, min } = FIELD_CONFIG[kind]
+  const [draft, setDraft] = useState(String(value))
+
+  const handleChange = (text: string) => {
+    // Keep digits and, for weight, a single separator (decimal-pad emits ',' in
+    // some locales).
+    const next = decimals
+      ? text.replace(',', '.').replace(/[^0-9.]/g, '')
+      : text.replace(/[^0-9]/g, '')
+    setDraft(next)
+    const parsed = Number.parseFloat(next)
+    // An empty or half-typed field ("12.") keeps the last committed value.
+    if (!Number.isFinite(parsed)) return
+    const committed = decimals ? parsed : Math.round(parsed)
+    if (committed < min) return
+    onChange(committed)
+  }
+
+  return (
+    <TextInput
+      value={draft}
+      onChangeText={handleChange}
+      onBlur={() => onDone?.()}
+      onSubmitEditing={() => onDone?.()}
+      keyboardType={decimals ? 'decimal-pad' : 'number-pad'}
+      returnKeyType="done"
+      autoFocus
+      selectTextOnFocus
+      selectionColor={selectionColor}
+      cursorColor={theme.colors.session.lime}
+      accessibilityLabel={label}
+      style={[
+        styles.valueCell,
+        styles.valueCellFocused,
+        styles.valueInput,
+        isActive && styles.valueInputActive
+      ]}
+    />
+  )
+}
+
 export function SetRow({
   setNumber,
   reps,
@@ -60,6 +135,10 @@ export function SetRow({
   onPress,
   isRepsFocused = false,
   isWeightFocused = false,
+  onWeightChange,
+  onWeightDone,
+  onRepsChange,
+  onRepsDone,
   durationSeconds = null,
   onHoldPress
 }: SetRowProps) {
@@ -127,23 +206,43 @@ export function SetRow({
         </Pressable>
       ) : (
         <>
-          <Pressable
-            onPress={onWeightPress}
-            style={[styles.valueCell, isWeightFocused && styles.valueCellFocused]}
-            accessibilityRole="button"
-            accessibilityLabel={`Weight ${weight} kilograms`}
-          >
-            <Text style={valueStyle}>{weight}</Text>
-          </Pressable>
+          {isWeightFocused && onWeightChange ? (
+            <NumberField
+              kind="weight"
+              value={weight}
+              isActive={isActive}
+              onChange={onWeightChange}
+              onDone={onWeightDone}
+            />
+          ) : (
+            <Pressable
+              onPress={onWeightPress}
+              style={[styles.valueCell, isWeightFocused && styles.valueCellFocused]}
+              accessibilityRole="button"
+              accessibilityLabel={`Weight ${weight} kilograms`}
+            >
+              <Text style={valueStyle}>{weight}</Text>
+            </Pressable>
+          )}
 
-          <Pressable
-            onPress={onRepsPress}
-            style={[styles.valueCell, isRepsFocused && styles.valueCellFocused]}
-            accessibilityRole="button"
-            accessibilityLabel={`Reps ${reps}`}
-          >
-            <Text style={valueStyle}>{reps}</Text>
-          </Pressable>
+          {isRepsFocused && onRepsChange ? (
+            <NumberField
+              kind="reps"
+              value={reps}
+              isActive={isActive}
+              onChange={onRepsChange}
+              onDone={onRepsDone}
+            />
+          ) : (
+            <Pressable
+              onPress={onRepsPress}
+              style={[styles.valueCell, isRepsFocused && styles.valueCellFocused]}
+              accessibilityRole="button"
+              accessibilityLabel={`Reps ${reps}`}
+            >
+              <Text style={valueStyle}>{reps}</Text>
+            </Pressable>
+          )}
         </>
       )}
 
@@ -235,6 +334,18 @@ const styles = StyleSheet.create({
   },
   valueCellFocused: {
     backgroundColor: theme.colors.session.limeTintBg
+  },
+  valueInput: {
+    paddingVertical: 0,
+    fontSize: 15,
+    fontFamily: theme.fonts.medium,
+    color: theme.colors.session.textPrimary,
+    textAlignVertical: 'center',
+    fontVariant: ['tabular-nums']
+  },
+  valueInputActive: {
+    fontSize: 20,
+    fontFamily: theme.fonts.displayMed
   },
   holdCell: {
     flex: 2,
