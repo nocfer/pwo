@@ -5,6 +5,7 @@ import { formatCount } from '@/lib/utils/format'
 import type { WorkoutRecap as WorkoutRecapModel } from '@/lib/workoutRecap'
 import React from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export type WorkoutRecapProps = {
   programName: string
@@ -38,12 +39,17 @@ export function WorkoutRecap({
   onShare,
   onDone
 }: WorkoutRecapProps) {
+  const insets = useSafeAreaInsets()
+
   return (
     <View style={styles.root}>
       <ConfettiCelebration show message="Session complete 🎉" subMessage="" />
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 22 }
+        ]}
       >
         <MaxWidthContainer>
           <Text style={styles.eyebrow}>SESSION COMPLETE</Text>
@@ -51,7 +57,12 @@ export function WorkoutRecap({
 
           <View style={styles.statRow}>
             <Stat value={recap.timeStr} label="time" />
-            <Stat value={String(recap.setsCount)} label="sets" />
+            <Stat
+              value={String(recap.setsCount)}
+              // Same singular/plural rule as formatCount, but the stat splits
+              // the number (value) from its unit (label) across two lines.
+              label={recap.setsCount === 1 ? 'set' : 'sets'}
+            />
             <Stat
               value={recap.volume.toLocaleString('en-US')}
               label="kg volume"
@@ -127,6 +138,8 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1
   },
+  // paddingBottom is supplied at render time (inset + 22) so the Share / Done
+  // row clears the system navigation bar at the end of the scroll.
   content: {
     padding: 22,
     paddingTop: theme.spacing.xxl

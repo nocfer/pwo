@@ -13,6 +13,7 @@ import { formatHold } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export type HoldPhase = 'ready' | 'holding' | 'paused'
 
@@ -37,9 +38,17 @@ export function HoldActionBar({
   onResume,
   onDoneEarly
 }: HoldActionBarProps) {
+  const insets = useSafeAreaInsets()
+  // Shared by both branches: clears the Android system navigation bar while
+  // keeping spacing.lg of breathing room under the controls.
+  const wrapperStyle = [
+    styles.wrapper,
+    { paddingBottom: insets.bottom + theme.spacing.lg }
+  ]
+
   if (phase === 'ready') {
     return (
-      <View style={styles.wrapper}>
+      <View style={wrapperStyle}>
         <View style={styles.bar}>
           <View style={styles.info}>
             <Text style={styles.label} numberOfLines={1}>
@@ -69,7 +78,7 @@ export function HoldActionBar({
   // holding / paused — two-up controls
   const paused = phase === 'paused'
   return (
-    <View style={styles.wrapper}>
+    <View style={wrapperStyle}>
       <View style={styles.controls}>
         <Pressable
           style={({ pressed }) => [styles.freezeBtn, pressed && styles.pressed]}
@@ -101,7 +110,8 @@ const styles = StyleSheet.create({
   wrapper: {
     paddingTop: 12,
     paddingHorizontal: 16,
-    paddingBottom: 16,
+    // paddingBottom comes from the safe-area inset (+ spacing.lg) in the
+    // component so both phases share one bar geometry.
     backgroundColor: theme.colors.session.appBg
   },
   // ready — info + Start (mirrors LogActionBar)

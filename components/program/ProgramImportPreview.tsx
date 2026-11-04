@@ -16,6 +16,7 @@ import { ProgramBlock } from '@/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type Props = {
   programData: ShareableProgramData
@@ -47,6 +48,7 @@ export default function ProgramImportPreview({
   isImporting = false
 }: Props) {
   const { data: exercises } = useExercises()
+  const insets = useSafeAreaInsets()
 
   const exerciseIds = useMemo(
     () => Array.from(new Set(programData.blocks.map(b => b.exerciseId))),
@@ -159,7 +161,12 @@ export default function ProgramImportPreview({
       </ScrollView>
 
       {/* Footer */}
-      <View style={styles.footer}>
+      <View
+        style={[
+          styles.footer,
+          { paddingBottom: insets.bottom + theme.spacing.lg }
+        ]}
+      >
         <Pressable
           onPress={onCancel}
           disabled={isImporting}

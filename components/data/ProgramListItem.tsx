@@ -10,6 +10,7 @@ import type { Program } from '@/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Checkbox } from '@/components/ui'
 
 export interface ProgramListItemProps {
@@ -34,6 +35,7 @@ export function ProgramListItem({
   style
 }: ProgramListItemProps) {
   const [menuVisible, setMenuVisible] = useState(false)
+  const insets = useSafeAreaInsets()
 
   const inSelectionMode = Boolean(onSelectionChange)
 
@@ -107,7 +109,12 @@ export function ProgramListItem({
         onRequestClose={closeMenu}
       >
         <Pressable style={styles.menuOverlay} onPress={closeMenu}>
-          <View style={styles.menuSheet}>
+          <View
+            style={[
+              styles.menuSheet,
+              { paddingBottom: insets.bottom + theme.spacing.xl }
+            ]}
+          >
             <Pressable style={styles.menuItem} onPress={handleEditFromMenu}>
               <Ionicons
                 name="create-outline"
@@ -195,8 +202,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: theme.radius.xl,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    paddingVertical: theme.spacing.sm,
-    paddingBottom: theme.spacing.xl
+    paddingVertical: theme.spacing.sm
   },
   menuItem: {
     flexDirection: 'row',

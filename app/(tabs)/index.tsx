@@ -29,7 +29,7 @@ import {
   Text,
   View
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const NO_ACTIVITY = [0, 0, 0, 0, 0, 0, 0]
 
@@ -55,6 +55,7 @@ export default function Index() {
   const { workout: resumable, resume } = useResumableWorkout()
   const { data: programs, error: programsError } = usePrograms()
   const [programSelectorOpen, setProgramSelectorOpen] = useState(false)
+  const insets = useSafeAreaInsets()
   const [prioritizedPrograms, setPrioritizedPrograms] = useState<
     ProgramWithPriority[]
   >([])
@@ -340,7 +341,10 @@ export default function Index() {
           onPress={() => setProgramSelectorOpen(false)}
         >
           <Pressable
-            style={styles.modalContent}
+            style={[
+              styles.modalContent,
+              { paddingBottom: insets.bottom + theme.spacing.xxl }
+            ]}
             onPress={e => e.stopPropagation()}
           >
             <View style={styles.modalHandle} />
@@ -671,8 +675,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderTopLeftRadius: theme.radius.xl,
     borderTopRightRadius: theme.radius.xl,
-    maxHeight: '70%',
-    paddingBottom: theme.spacing.xxl
+    maxHeight: '70%'
   },
   modalHandle: {
     width: 36,

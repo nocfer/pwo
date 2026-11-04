@@ -8,12 +8,13 @@ import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export default function ProgramDetail() {
   const params = useLocalSearchParams()
   const id = params.id as string
   const { data: programs, loading } = usePrograms()
+  const insets = useSafeAreaInsets()
   const [showQRModal, setShowQRModal] = useState(false)
 
   const program = useMemo(
@@ -78,7 +79,10 @@ export default function ProgramDetail() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         style={styles.container}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + theme.spacing.xxl }
+        ]}
       >
         <ProgramView program={program} progress={progress} />
       </ScrollView>

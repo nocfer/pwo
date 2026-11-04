@@ -17,6 +17,7 @@ import Animated, {
   withRepeat,
   withTiming
 } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type Props = {
   onScan: (data: string) => void
@@ -30,6 +31,7 @@ const SCAN_TRAVEL = FRAME_SIZE - 28
 export default function QRCodeScanner({ onScan, onClose, onImportFile }: Props) {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null)
   const [scanned, setScanned] = useState(false)
+  const insets = useSafeAreaInsets()
   const scanY = useSharedValue(0)
   const reduced = useReducedMotion()
 
@@ -159,7 +161,12 @@ export default function QRCodeScanner({ onScan, onClose, onImportFile }: Props) 
           </View>
         </View>
 
-        <View style={styles.bottomBar}>
+        <View
+          style={[
+            styles.bottomBar,
+            { paddingBottom: insets.bottom + theme.spacing.xxl }
+          ]}
+        >
           {onImportFile && (
             <Pressable
               onPress={onImportFile}
@@ -307,7 +314,6 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     padding: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
     gap: theme.spacing.md
   },
   importButton: {

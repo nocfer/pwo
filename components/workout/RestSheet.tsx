@@ -3,6 +3,7 @@ import { theme } from '@/theme/theme'
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { SlideInDown, useReducedMotion } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CountdownRing } from './CountdownRing'
 
 export type RestSheetProps = {
@@ -32,10 +33,11 @@ export function RestSheet({
   const progress =
     durationMs > 0 ? Math.min(1, Math.max(0, remainingMs / durationMs)) : 0
   const reduced = useReducedMotion()
+  const insets = useSafeAreaInsets()
 
   return (
     <Animated.View
-      style={styles.sheet}
+      style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]}
       entering={
         reduced ? undefined : SlideInDown.duration(theme.motion.duration.slow)
       }
@@ -98,7 +100,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 26,
     paddingTop: 16,
     paddingHorizontal: 20,
-    paddingBottom: 18,
+    // paddingBottom = safe-area inset + 18 at call time, so the rest controls
+    // clear the Android system navigation bar and stay tappable.
     boxShadow: '0 -16px 36px rgba(0,0,0,0.5)',
     elevation: 12
   },

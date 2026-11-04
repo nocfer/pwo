@@ -1,5 +1,6 @@
 import { theme } from '@/theme/theme'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export type LogActionBarProps = {
   setNumber: number
@@ -16,8 +17,15 @@ export function LogActionBar({
   reps,
   onLog
 }: LogActionBarProps) {
+  const insets = useSafeAreaInsets()
+
   return (
-    <View style={styles.wrapper}>
+    <View
+      style={[
+        styles.wrapper,
+        { paddingBottom: insets.bottom + theme.spacing.lg }
+      ]}
+    >
       <View style={styles.bar}>
         <View style={styles.info}>
           <Text style={styles.label} numberOfLines={1}>
@@ -44,7 +52,8 @@ const styles = StyleSheet.create({
   wrapper: {
     paddingTop: 12,
     paddingHorizontal: 16,
-    paddingBottom: 16,
+    // paddingBottom comes from the safe-area inset (+ spacing.lg) at call time,
+    // so the bar clears the Android system navigation bar.
     backgroundColor: theme.colors.session.appBg
   },
   bar: {
