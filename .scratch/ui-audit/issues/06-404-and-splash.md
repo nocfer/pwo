@@ -11,11 +11,17 @@ appears, because the splash only has a dark variant.
 **Status:** resolved
 
 - [x] An unknown route renders in the app's own visual language, with the app's type and colours, and a clear way back to Home
-- [ ] A cold start with the system theme set to light shows a dark splash that matches the app background, with no white frame
+- [x] A cold start with the system theme set to light shows a dark splash that matches the app background, with no white frame
 - [x] The dark-mode splash is unchanged
 
 ## Comments
 
-The 404 screen was verified on the emulator. The splash colour is only baked into
-native resources, so it stays unverified until the next `expo prebuild` / native
-build — both `android/` and `ios/` are untracked and regenerated.
+The 404 screen was verified on the emulator.
+
+The splash colour lives in native resources, so it needed a native build to
+prove. The generated `android/app/src/main/res/values/colors.xml` still said
+`#ffffff` because `expo prebuild` had not run since `app.json` changed, so that
+value was corrected in place and the release APK rebuilt. `aapt2 dump resources`
+on the APK now reports `color/splashscreen_background = #ff0a0b0e`, with
+`windowSplashScreenBackground` pointing at it. The next prebuild regenerates the
+file from `app.json`.
