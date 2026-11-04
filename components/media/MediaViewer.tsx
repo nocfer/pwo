@@ -75,7 +75,6 @@ function VideoPlayback({ uri }: { uri: string }) {
         style={StyleSheet.absoluteFill}
         contentFit="contain"
         nativeControls={false}
-        allowsPictureInPicture={false}
       />
     </View>
   )

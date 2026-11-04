@@ -52,9 +52,9 @@ export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
 const styles = StyleSheet.create({
   playBadge: {
     position: 'absolute',
-    top: 3,
-    left: 3,
-    padding: 3,
+    top: theme.spacing.xs,
+    left: theme.spacing.xs,
+    padding: theme.spacing.xs,
     borderRadius: theme.radius.full,
     backgroundColor: theme.colors.overlay
   }

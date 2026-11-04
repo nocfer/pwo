@@ -59,7 +59,7 @@ export const mediaFileNames = (media: ExerciseMedia) =>
     ? [media.fileName, thumbnailFileName(media)]
     : [media.fileName]
 
-export type ExerciseSave =ExerciseInput & {
+export type ExerciseSave = ExerciseInput & {
   /** Absent for a new Exercise. */
   id?: string
   /** The Media to attach; null clears it, absent leaves it as it is. */

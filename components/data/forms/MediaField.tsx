@@ -9,19 +9,13 @@
 import { MediaThumbnail } from '@/components/media/MediaThumbnail'
 import { ListRow, Sheet } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
-import { VIDEO_MAX_SECONDS, videoSeconds } from '@/lib/exerciseMedia'
-import {
-  importPhoto,
-  importVideo,
-  pickMedia,
-  type MediaSource
-} from '@/lib/mediaFiles'
+import { VIDEO_MAX_SECONDS } from '@/lib/exerciseMedia'
+import { importMedia, pickMedia, type MediaSource } from '@/lib/mediaFiles'
 import { showError, showToast } from '@/lib/toast'
 import { formatTime } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
 import type { ExerciseMedia } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
-import type { ImagePickerAsset } from 'expo-image-picker'
 import { useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -36,27 +30,12 @@ const DENIED: Record<MediaSource, string> = {
   library: 'Photo access is off'
 }
 
-function label(media: ExerciseMedia | undefined) {
+function mediaLabel(media: ExerciseMedia | undefined) {
   if (!media) return 'No media'
   if (media.kind === 'photo') return 'Photo'
   return media.durationSeconds === undefined
     ? 'Video'
     : `Video · ${formatTime(media.durationSeconds)}`
-}
-
-/** Writes a picked asset into the media folder, or says why it can't. */
-async function importAsset(asset: ImagePickerAsset) {
-  if (asset.type !== 'video') return importPhoto(asset.uri)
-  const seconds = videoSeconds(asset.duration)
-  if (seconds === 'too-long') {
-    showToast({
-      type: 'info',
-      text1: `That video is over ${VIDEO_MAX_SECONDS} s`,
-      text2: 'Pick a shorter one, or record one here'
-    })
-    return undefined
-  }
-  return importVideo(asset.uri, seconds)
 }
 
 export function MediaField({ value, onChange }: Props) {
@@ -78,8 +57,16 @@ export function MediaField({ value, onChange }: Props) {
           onPress: () => void Linking.openSettings()
         })
       } else if (picked) {
-        const media = await importAsset(picked)
-        if (media) onChange(media)
+        const media = await importMedia(picked)
+        if (media === 'too-long') {
+          showToast({
+            type: 'info',
+            text1: `That video is over ${VIDEO_MAX_SECONDS} s`,
+            text2: 'Pick a shorter one, or record one here'
+          })
+        } else {
+          onChange(media)
+        }
       }
     } catch (error) {
       setSheetOpen(false)
@@ -117,7 +104,7 @@ export function MediaField({ value, onChange }: Props) {
           )}
         </View>
         <View style={styles.label}>
-          <Text style={styles.title}>{label(value)}</Text>
+          <Text style={styles.title}>{mediaLabel(value)}</Text>
           <Text style={styles.meta}>
             {value
               ? 'Tap the thumbnail to view'

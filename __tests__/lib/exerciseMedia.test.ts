@@ -138,11 +138,11 @@ describe('photoResize', () => {
 
 describe('videoSeconds', () => {
   it.each([
-    ['a 12 s clip', 12_000, 12],
+    ['a 12 s video', 12_000, 12],
     ['a full 15 s recording that runs a frame over', 15_030, 15],
-    ['a 16 s clip', 15_600, 'too-long'],
-    ['a minute-long clip', 60_000, 'too-long'],
-    ['a clip whose length the picker did not report', null, undefined]
+    ['a 16 s video', 15_600, 'too-long'],
+    ['a minute-long video', 60_000, 'too-long'],
+    ['a video whose length the picker did not report', null, undefined]
   ])('measures %s', (_, durationMs, seconds) => {
     expect(videoSeconds(durationMs)).toBe(seconds)
   })

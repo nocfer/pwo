@@ -13,14 +13,15 @@ import {
   mediaFileNames,
   photoResize,
   thumbnailFileName,
-  VIDEO_MAX_SECONDS
+  VIDEO_MAX_SECONDS,
+  videoSeconds
 } from '@/lib/exerciseMedia'
 import type { ExerciseMedia } from '@/types'
 import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { uuid } from 'expo-modules-core'
-import { createVideoPlayer } from 'expo-video'
+import { createVideoPlayer, type VideoPlayer } from 'expo-video'
 
 /** Take a photo, record a video, or choose either from the library. */
 export type MediaSource = 'camera' | 'video' | 'library'
@@ -50,6 +51,8 @@ const PICKERS = {
   { options: ImagePicker.ImagePickerOptions } & Record<string, unknown>
 >
 
+const JPEG = { compress: 0.7, format: SaveFormat.JPEG }
+
 /** Long edge of a video's thumbnail; lists show it at 40-56 px. */
 const THUMBNAIL_EDGE = 320
 
@@ -73,16 +76,13 @@ export async function pickMedia(
 }
 
 /** Writes the photo at `uri` into the media folder, resized to 1080 px on the long edge, as JPEG. */
-export async function importPhoto(uri: string): Promise<ExerciseMedia> {
+async function importPhoto(uri: string): Promise<ExerciseMedia> {
   const original = await ImageManipulator.manipulate(uri).renderAsync()
   const resize = photoResize(original.width, original.height)
   const image = resize
     ? await ImageManipulator.manipulate(original).resize(resize).renderAsync()
     : original
-  const saved = await image.saveAsync({
-    compress: 0.7,
-    format: SaveFormat.JPEG
-  })
+  const saved = await image.saveAsync(JPEG)
   const folder = mediaFolder()
   folder.create({ idempotent: true })
   const file = new File(folder, `${uuid.v4()}.jpg`)
@@ -91,10 +91,25 @@ export async function importPhoto(uri: string): Promise<ExerciseMedia> {
 }
 
 /**
- * Copies the video at `uri` into the media folder as it is (audio included;
+ * Writes a picked photo or video into the media folder, or answers 'too-long'
+ * for a video past 15 s (trimming is out of scope).
+ */
+export async function importMedia(
+  asset: ImagePicker.ImagePickerAsset
+): Promise<ExerciseMedia | 'too-long'> {
+  if (asset.type !== 'video') return importPhoto(asset.uri)
+  const seconds = videoSeconds(asset.duration)
+  // ponytail: a video whose length the picker didn't report is let in
+  // unmeasured; read the player's duration if that ever happens on a device.
+  if (seconds === 'too-long') return seconds
+  return importVideo(asset.uri, seconds)
+}
+
+/**
+ * Moves the video at `uri` into the media folder as it is (audio included;
  * nothing plays it) and writes its thumbnail, a JPEG of the first frame.
  */
-export async function importVideo(
+async function importVideo(
   uri: string,
   durationSeconds: number | undefined
 ): Promise<ExerciseMedia> {
@@ -102,29 +117,27 @@ export async function importVideo(
   folder.create({ idempotent: true })
   const picked = new File(uri)
   const file = new File(folder, `${uuid.v4()}${picked.extension || '.mp4'}`)
-  picked.copy(file)
+  picked.move(file)
   const media: ExerciseMedia = {
     kind: 'video',
     fileName: file.name,
     durationSeconds
   }
-  const player = createVideoPlayer(file.uri)
+  let player: VideoPlayer | undefined
   try {
+    player = createVideoPlayer(file.uri)
     const [frame] = await player.generateThumbnailsAsync(0, {
       maxWidth: THUMBNAIL_EDGE,
       maxHeight: THUMBNAIL_EDGE
     })
     const still = await ImageManipulator.manipulate(frame).renderAsync()
-    const saved = await still.saveAsync({
-      compress: 0.7,
-      format: SaveFormat.JPEG
-    })
+    const saved = await still.saveAsync(JPEG)
     new File(saved.uri).move(new File(folder, thumbnailFileName(media)))
   } catch (error) {
     removeMediaFile(media)
     throw error
   } finally {
-    player.release()
+    player?.release()
   }
   return media
 }
