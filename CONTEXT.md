@@ -1,21 +1,29 @@
 # PWO
 
-A strength-training app for planning workouts, executing them set by set, and tracking
-progress over time. Local-only: the device holds all data, and there is no server and no
-account.
+A strength-training app for planning Programs, running them as Workouts set by set, and
+tracking progress over time. Local-only: the device holds all data, and there is no server
+and no account.
 
 ## Language
 
 ### Planning
 
 **Program**:
-A reusable training plan: an ordered list of Blocks.
-_Avoid_: Workout, routine, plan, template
+A reusable training plan: an ordered list of Blocks, optionally preceded by a Warm-up.
+_Avoid_: Routine, plan, template, workout (a Workout is one execution of a Program)
 
 **Block**:
-One exercise's prescription within a Program — which exercise, how many sets, and
-their targets.
+One exercise's prescription within a Program — which exercise, how many sets, their
+targets, and the Rest after each set.
 _Avoid_: Item, entry, slot
+
+**Warm-up**:
+A timed lead-in a Program may prescribe before its first Block.
+_Avoid_: Prep, intro
+
+**Rest**:
+A prescribed pause: between the Sets of a Block, or between one Block and the next.
+_Avoid_: Break, recovery
 
 **Exercise**:
 A named movement that can be prescribed and performed. The user authors every Exercise;
@@ -24,24 +32,27 @@ _Avoid_: Movement, lift
 
 ### Execution
 
-**Session**:
-A single execution of a Program, from the first set to completion or abandonment.
-While in flight it lives in MMKV, not the LocalStore. Completing it writes a Log.
-_Avoid_: Active workout, execution, run
+**Workout**:
+A single execution of a Program, from its first Set until the user finishes or ends it.
+Ending early is finishing: either way, a Workout with at least one performed Set
+yields a Log.
+_Avoid_: Session, active workout, execution, run
 
 **Set**:
-One performed effort within a Session — either reps against a weight, or a timed hold.
+One performed effort within a Workout — either reps against a weight, or a timed hold.
 _Avoid_: Rep block, effort
 
 **Log**:
-The immutable record of a completed Session, kept in the LocalStore. Never edited and
+The immutable record of a finished Workout, kept in the LocalStore. Never edited and
 never deleted.
 _Avoid_: History entry, record, completed workout
 
 ### Progress
 
 **PR**:
-The best performance recorded for an Exercise, derived from Logs.
+The best Set ever logged for an Exercise in one kind of measure: heaviest weight,
+estimated one-rep max, Set volume, most reps, or longest hold. An Exercise has one PR per
+kind.
 _Avoid_: Personal best, record, max
 
 **Volume**:
@@ -49,7 +60,7 @@ Total work performed over a period, derived from Logs.
 _Avoid_: Tonnage, load
 
 **Consistency**:
-How reliably Sessions were completed over a period, derived from Logs.
+How reliably Workouts were finished over a period, derived from Logs.
 _Avoid_: Streak, adherence
 
 **Progression**:
