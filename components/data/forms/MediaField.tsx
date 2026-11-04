@@ -1,13 +1,13 @@
 /**
  * The Exercise form's Media row: a 56 px thumbnail (a dashed "+" when empty),
- * a label, a trash button and an Add/Replace chip that opens a sheet offering
+ * a label, a trash button and an Add/Replace button that opens a sheet offering
  * a photo, a video of up to 15 s, or the library. Picking imports the file
  * into the media folder and hands it to `onChange`; the form decides when it
  * is saved.
  */
 
 import { MediaThumbnail } from '@/components/media/MediaThumbnail'
-import { ListRow, Sheet } from '@/components/ui'
+import { Button, ListRow, Sheet } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
 import { VIDEO_MAX_SECONDS } from '@/lib/exerciseMedia'
 import { importMedia, pickMedia, type MediaSource } from '@/lib/mediaFiles'
@@ -23,6 +23,8 @@ type Props = {
   value: ExerciseMedia | undefined
   onChange: (media: ExerciseMedia | undefined) => void
 }
+
+const PHOTO_OR_VIDEO = `Photo or video up to ${VIDEO_MAX_SECONDS} s`
 
 const DENIED: Record<MediaSource, string> = {
   photo: 'Camera access is off',
@@ -85,8 +87,7 @@ export function MediaField({ value, onChange }: Props) {
   }
 
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Media</Text>
+    <>
       <View style={styles.row}>
         <View style={[styles.tile, !value && styles.tileEmpty]}>
           {value ? (
@@ -106,9 +107,7 @@ export function MediaField({ value, onChange }: Props) {
         <View style={styles.label}>
           <Text style={styles.title}>{mediaLabel(value)}</Text>
           <Text style={styles.meta}>
-            {value
-              ? 'Tap the thumbnail to view'
-              : `Photo or video up to ${VIDEO_MAX_SECONDS} s`}
+            {value ? 'Tap the thumbnail to view' : PHOTO_OR_VIDEO}
           </Text>
         </View>
         {value && (
@@ -129,16 +128,13 @@ export function MediaField({ value, onChange }: Props) {
             />
           </Pressable>
         )}
-        <Pressable
+        <Button
+          size="sm"
+          label={value ? 'Replace' : 'Add'}
+          accessibilityLabel={value ? 'Replace media' : 'Add media'}
           onPress={openSheet}
           disabled={busy}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={value ? 'Replace media' : 'Add media'}
-          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-        >
-          <Text style={styles.chipText}>{value ? 'Replace' : 'Add'}</Text>
-        </Pressable>
+        />
       </View>
 
       <Sheet
@@ -166,28 +162,18 @@ export function MediaField({ value, onChange }: Props) {
           <ListRow
             leadingIcon="images-outline"
             title="Choose from library"
-            meta={`Photo or video up to ${VIDEO_MAX_SECONDS} s`}
+            meta={PHOTO_OR_VIDEO}
             trailing="none"
             disabled={busy}
             onPress={() => void add('library')}
           />
         </View>
       </Sheet>
-    </View>
+    </>
   )
 }
 
 const styles = StyleSheet.create({
-  section: {
-    gap: theme.spacing.md
-  },
-  sectionTitle: {
-    ...theme.typography.small,
-    color: theme.colors.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginLeft: theme.spacing.xs
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -197,9 +183,6 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.border,
     borderRadius: theme.radius.lg,
     padding: theme.spacing.md
-  },
-  pressed: {
-    transform: [{ scale: theme.motion.pressScale }]
   },
   tile: {
     width: 56,
@@ -233,17 +216,6 @@ const styles = StyleSheet.create({
   },
   trash: {
     padding: theme.spacing.xs
-  },
-  chip: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primaryLight
-  },
-  chipText: {
-    ...theme.typography.caption,
-    fontFamily: theme.fonts.semiBold,
-    color: theme.colors.primary
   },
   sources: {
     gap: theme.spacing.sm

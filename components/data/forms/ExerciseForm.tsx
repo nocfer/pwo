@@ -264,7 +264,10 @@ export function ExerciseForm({
         </View>
 
         {Platform.OS !== 'web' && (
-          <MediaField value={media} onChange={changeMedia} />
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Media</Text>
+            <MediaField value={media} onChange={changeMedia} />
+          </View>
         )}
       </ScrollView>
 
