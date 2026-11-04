@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  /* token demos */
+  @keyframes slideDemo { 0%,12% { transform: translateY(18px); opacity: 0; } 36%,82% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+  @keyframes scaleDemo { 0%,80% { transform: scale(1); } 88% { transform: scale(0.94); } 100% { transform: scale(1); } }
+  @keyframes popDemo { 0%,8% { transform: scale(0); opacity: 0; } 26% { transform: scale(1.14); opacity: 1; } 40%,82% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+  @keyframes fadeDemo { 0%,12% { opacity: 0; } 40%,82% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes ringDemo { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 163; } }
+  @keyframes glowDemo { 0%,100% { box-shadow: 0 0 0 0 rgba(198,242,78,0); } 50% { box-shadow: 0 0 0 6px rgba(198,242,78,0.12), 0 6px 22px rgba(198,242,78,0.35); } }
+  @keyframes shimmerDemo { 0% { transform: translateX(-120%); } 100% { transform: translateX(220%); } }
+  @keyframes barDemo { 0%,10% { width: 12%; } 80%,100% { width: 78%; } }
+  @keyframes pulseDot { 0%,100% { opacity: 0.35; } 50% { opacity: 1; } }
+  .ease-track { stroke-dasharray: 4 4; }
+</style>
+</helmet>
+
+<div style="position:absolute; left:40px; top:36px; width:1120px;">
+  <div data-drags-parent="1" style="font:600 12px 'DM Sans'; letter-spacing:0.4px; color:#6b6e7a; margin-bottom:10px; text-transform:uppercase;">Global UX #5</div>
+  <div style="background:#fff; border-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,.08); padding:24px 30px;">
+    <div style="font:700 23px 'Space Grotesk'; color:#14161B; letter-spacing:-0.4px;">Motion &amp; haptics — one codified language</div>
+    <div style="font:400 15px/1.5 'DM Sans'; color:#54576a; margin-top:8px; max-width:900px;">Durations, easings, and signature transitions defined once as tokens (the app has none today — motion is ad-hoc), paired with the existing semantic <b style="color:#14161B;">haptics</b> map so every interaction feels deliberate and the same everywhere. Specimens below loop live.</div>
+  </div>
+</div>
+
+<!-- A · DURATION + EASING -->
+<div style="position:absolute; left:40px; top:188px; width:540px;">
+  <div data-drags-parent="1" style="font:700 16px 'Space Grotesk';color:#14161B;margin-bottom:10px;">Duration &amp; easing tokens</div>
+  <div style="background:#101216;border:1px solid #1c1e25;border-radius:20px;padding:22px;font-family:'DM Sans',sans-serif;color:#F2F3F5;">
+    <div style="font:600 11px 'DM Sans';letter-spacing:1.4px;color:#5B5E6B;margin-bottom:14px;">DURATION SCALE</div>
+    <div style="display:flex;flex-direction:column;gap:13px;">
+      <div style="display:flex;align-items:center;gap:14px;"><span style="width:64px;font:600 13px 'Space Grotesk';color:#C6F24E;">instant</span><div style="flex:1;height:8px;background:#16181E;border-radius:4px;overflow:hidden;"><span style="display:block;height:100%;width:6%;background:#C6F24E;border-radius:4px;"></span></div><span style="width:52px;text-align:right;font:500 12px 'DM Sans';color:#9A9DAB;">80ms</span></div>
+      <div style="display:flex;align-items:center;gap:14px;"><span style="width:64px;font:600 13px 'Space Grotesk';color:#C6F24E;">fast</span><div style="flex:1;height:8px;background:#16181E;border-radius:4px;overflow:hidden;"><span style="display:block;height:100%;width:15%;background:#C6F24E;border-radius:4px;"></span></div><span style="width:52px;text-align:right;font:500 12px 'DM Sans';color:#9A9DAB;">150ms</span></div>
+      <div style="display:flex;align-items:center;gap:14px;"><span style="width:64px;font:600 13px 'Space Grotesk';color:#C6F24E;">base</span><div style="flex:1;height:8px;background:#16181E;border-radius:4px;overflow:hidden;"><span style="display:block;height:100%;width:24%;background:#C6F24E;border-radius:4px;"></span></div><span style="width:52px;text-align:right;font:500 12px 'DM Sans';color:#9A9DAB;">240ms</span></div>
+      <div style="display:flex;align-items:center;gap:14px;"><span style="width:64px;font:600 13px 'Space Grotesk';color:#C6F24E;">slow</span><div style="flex:1;height:8px;background:#16181E;border-radius:4px;overflow:hidden;"><span style="display:block;height:100%;width:35%;background:#C6F24E;border-radius:4px;"></span></div><span style="width:52px;text-align:right;font:500 12px 'DM Sans';color:#9A9DAB;">350ms</span></div>
+      <div style="display:flex;align-items:center;gap:14px;"><span style="width:64px;font:600 13px 'Space Grotesk';color:#C6F24E;">celebrate</span><div style="flex:1;height:8px;background:#16181E;border-radius:4px;overflow:hidden;"><span style="display:block;height:100%;width:60%;background:#C6F24E;border-radius:4px;"></span></div><span style="width:52px;text-align:right;font:500 12px 'DM Sans';color:#9A9DAB;">600ms</span></div>
+    </div>
+    <div style="height:1px;background:#1c1e25;margin:20px 0;"></div>
+    <div style="font:600 11px 'DM Sans';letter-spacing:1.4px;color:#5B5E6B;margin-bottom:14px;">EASING CURVES</div>
+    <div style="display:flex;gap:12px;">
+      <div style="flex:1;background:#0E0F13;border:1px solid #23262F;border-radius:12px;padding:12px;">
+        <svg viewBox="0 0 80 50" style="width:100%;height:42px;"><path d="M4,46 C30,46 50,4 76,4" class="ease-track" fill="none" stroke="#2a2d36" stroke-width="2"></path><path d="M4,46 C30,46 50,4 76,4" fill="none" stroke="#C6F24E" stroke-width="2.5"></path></svg>
+        <div style="font:600 12px 'DM Sans';color:#F2F3F5;margin-top:8px;">standard</div>
+        <div style="font:500 10px 'DM Sans';color:#6b6e7a;">cubic(0.4,0,0.2,1)</div>
+      </div>
+      <div style="flex:1;background:#0E0F13;border:1px solid #23262F;border-radius:12px;padding:12px;">
+        <svg viewBox="0 0 80 50" style="width:100%;height:42px;"><path d="M4,46 C18,4 50,4 76,4" class="ease-track" fill="none" stroke="#2a2d36" stroke-width="2"></path><path d="M4,46 C18,4 50,4 76,4" fill="none" stroke="#56E0F0" stroke-width="2.5"></path></svg>
+        <div style="font:600 12px 'DM Sans';color:#F2F3F5;margin-top:8px;">decelerate</div>
+        <div style="font:500 10px 'DM Sans';color:#6b6e7a;">enter / sheets</div>
+      </div>
+      <div style="flex:1;background:#0E0F13;border:1px solid #23262F;border-radius:12px;padding:12px;">
+        <svg viewBox="0 0 80 50" style="width:100%;height:42px;"><path d="M4,46 C30,52 46,-6 76,4" class="ease-track" fill="none" stroke="#2a2d36" stroke-width="2"></path><path d="M4,46 C30,52 46,-6 76,4" fill="none" stroke="#FBBF24" stroke-width="2.5"></path></svg>
+        <div style="font:600 12px 'DM Sans';color:#F2F3F5;margin-top:8px;">spring</div>
+        <div style="font:500 10px 'DM Sans';color:#6b6e7a;">pops / success</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- B · SIGNATURE TRANSITIONS (live) -->
+<div style="position:absolute; left:620px; top:188px; width:540px;">
+  <div data-drags-parent="1" style="font:700 16px 'Space Grotesk';color:#14161B;margin-bottom:10px;">Signature transitions <span style="font:400 13px 'DM Sans';color:#6b6e7a;">· looping</span></div>
+  <div style="background:#101216;border:1px solid #1c1e25;border-radius:20px;padding:22px;font-family:'DM Sans',sans-serif;color:#F2F3F5;display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+    <!-- press -->
+    <div style="background:#0E0F13;border:1px solid #23262F;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <div style="height:42px;padding:0 22px;border-radius:12px;background:#C6F24E;display:flex;align-items:center;justify-content:center;font:700 14px 'DM Sans';color:#0A0B0E;animation:scaleDemo 2.4s ease-in-out infinite;">Tap</div>
+      <div style="text-align:center;"><div style="font:600 12px 'DM Sans';color:#F2F3F5;">Press</div><div style="font:500 10px 'DM Sans';color:#6b6e7a;">scale .94 · fast · light haptic</div></div>
+    </div>
+    <!-- sheet slide -->
+    <div style="background:#0E0F13;border:1px solid #23262F;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:hidden;">
+      <div style="width:100%;height:42px;background:#1A1D24;border:1px solid #2c303b;border-radius:12px 12px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:7px;animation:slideDemo 3s cubic-bezier(0,0,0.2,1) infinite;"><span style="width:28px;height:3px;border-radius:2px;background:#2a2d36;"></span></div>
+      <div style="text-align:center;"><div style="font:600 12px 'DM Sans';color:#F2F3F5;">Sheet / bar enter</div><div style="font:500 10px 'DM Sans';color:#6b6e7a;">slide-up · base · decelerate</div></div>
+    </div>
+    <!-- success pop -->
+    <div style="background:#0E0F13;border:1px solid #23262F;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <div style="width:42px;height:42px;border-radius:50%;background:#34D399;display:flex;align-items:center;justify-content:center;animation:popDemo 2.6s ease-in-out infinite;"><span style="display:inline-block;width:9px;height:16px;border:solid #06241A;border-width:0 3px 3px 0;transform:rotate(45deg);margin-top:-3px;"></span></div>
+      <div style="text-align:center;"><div style="font:600 12px 'DM Sans';color:#F2F3F5;">Success pop</div><div style="font:500 10px 'DM Sans';color:#6b6e7a;">spring · success haptic</div></div>
+    </div>
+    <!-- countdown ring -->
+    <div style="background:#0E0F13;border:1px solid #23262F;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <div style="position:relative;width:44px;height:44px;"><svg width="44" height="44" viewBox="0 0 44 44" style="transform:rotate(-90deg);"><circle cx="22" cy="22" r="19" fill="none" stroke="#1A1E24" stroke-width="3.5"></circle><circle cx="22" cy="22" r="19" fill="none" stroke="#56E0F0" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="119" style="animation:ringDemo 4s linear infinite;"></circle></svg></div>
+      <div style="text-align:center;"><div style="font:600 12px 'DM Sans';color:#F2F3F5;">Timer ring</div><div style="font:500 10px 'DM Sans';color:#6b6e7a;">linear · 1s tick</div></div>
+    </div>
+    <!-- glow pulse -->
+    <div style="background:#0E0F13;border:1px solid #23262F;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <div style="width:42px;height:42px;border-radius:12px;background:#C6F24E;animation:glowDemo 2.6s ease-in-out infinite;"></div>
+      <div style="text-align:center;"><div style="font:600 12px 'DM Sans';color:#F2F3F5;">Active glow</div><div style="font:500 10px 'DM Sans';color:#6b6e7a;">pulse · loops on the live target</div></div>
+    </div>
+    <!-- shimmer -->
+    <div style="background:#0E0F13;border:1px solid #23262F;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <div style="width:100%;height:42px;border-radius:10px;background:#1c1e25;position:relative;overflow:hidden;"><span style="position:absolute;inset:0;width:50%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.07),transparent);animation:shimmerDemo 1.6s ease-in-out infinite;"></span></div>
+      <div style="text-align:center;"><div style="font:600 12px 'DM Sans';color:#F2F3F5;">Skeleton shimmer</div><div style="font:500 10px 'DM Sans';color:#6b6e7a;">loop · loading only</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- C · HAPTICS MAP -->
+<div style="position:absolute; left:40px; top:610px; width:680px;">
+  <div data-drags-parent="1" style="font:700 16px 'Space Grotesk';color:#14161B;margin-bottom:10px;">Haptics map <span style="font:400 13px 'DM Sans';color:#6b6e7a;">· semantic → physical (lib/haptics.ts)</span></div>
+  <div style="background:#101216;border:1px solid #1c1e25;border-radius:20px;padding:22px;font-family:'DM Sans',sans-serif;color:#F2F3F5;">
+    <div style="display:flex;flex-direction:column;gap:18px;">
+      <!-- light -->
+      <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="width:120px;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;align-items:center;">
+          <span style="display:flex;align-items:flex-end;gap:3px;height:18px;"><i style="display:block;width:5px;height:8px;background:#56E0F0;border-radius:2px;animation:pulseDot 1.8s ease-in-out infinite;"></i></span>
+          <span style="font:700 13px 'Space Grotesk';color:#F2F3F5;">Light</span><span style="font:500 10px 'DM Sans';color:#6b6e7a;">impact · light</span>
+        </div>
+        <div style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;">
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">button tap</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">item select</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">search / filter</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">pause · rest done</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">refresh</span>
+        </div>
+      </div>
+      <div style="height:1px;background:#1c1e25;"></div>
+      <!-- medium -->
+      <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="width:120px;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;align-items:center;">
+          <span style="display:flex;align-items:flex-end;gap:3px;height:18px;"><i style="display:block;width:5px;height:14px;background:#C6F24E;border-radius:2px;animation:pulseDot 1.8s ease-in-out infinite;"></i></span>
+          <span style="font:700 13px 'Space Grotesk';color:#F2F3F5;">Medium</span><span style="font:500 10px 'DM Sans';color:#6b6e7a;">impact · medium</span>
+        </div>
+        <div style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;">
+          <span style="font:600 11px 'DM Sans';color:#C6F24E;background:#1B1E14;border:1px solid #2C3424;padding:5px 10px;border-radius:8px;">set confirmed</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">resume timer</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">update / duplicate</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">bulk select</span>
+          <span style="font:600 11px 'DM Sans';color:#9A9DAB;background:#16181E;border:1px solid #23262F;padding:5px 10px;border-radius:8px;">swipe action</span>
+        </div>
+      </div>
+      <div style="height:1px;background:#1c1e25;"></div>
+      <!-- heavy -->
+      <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="width:120px;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;align-items:center;">
+          <span style="display:flex;align-items:flex-end;gap:3px;height:18px;"><i style="display:block;width:5px;height:18px;background:#FB7185;border-radius:2px;animation:pulseDot 1.8s ease-in-out infinite;"></i></span>
+          <span style="font:700 13px 'Space Grotesk';color:#F2F3F5;">Heavy</span><span style="font:500 10px 'DM Sans';color:#6b6e7a;">impact · heavy</span>
+        </div>
+        <div style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;">
+          <span style="font:600 11px 'DM Sans';color:#C6F24E;background:#1B1E14;border:1px solid #2C3424;padding:5px 10px;border-radius:8px;">PR detected</span>
+          <span style="font:600 11px 'DM Sans';color:#FB7185;background:#241317;border:1px solid #3a2226;padding:5px 10px;border-radius:8px;">delete</span>
+          <span style="font:600 11px 'DM Sans';color:#FB7185;background:#241317;border:1px solid #3a2226;padding:5px 10px;border-radius:8px;">bulk delete</span>
+        </div>
+      </div>
+      <div style="height:1px;background:#1c1e25;"></div>
+      <!-- notifications -->
+      <div style="display:flex;gap:16px;align-items:flex-start;">
+        <div style="width:120px;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;align-items:center;">
+          <span style="display:flex;align-items:flex-end;gap:3px;height:18px;"><i style="display:block;width:5px;height:9px;background:#34D399;border-radius:2px;animation:pulseDot 1.8s ease-in-out infinite;"></i><i style="display:block;width:5px;height:15px;background:#34D399;border-radius:2px;animation:pulseDot 1.8s ease-in-out infinite;animation-delay:0.2s;"></i><i style="display:block;width:5px;height:11px;background:#34D399;border-radius:2px;animation:pulseDot 1.8s ease-in-out infinite;animation-delay:0.4s;"></i></span>
+          <span style="font:700 13px 'Space Grotesk';color:#F2F3F5;">Notify</span><span style="font:500 10px 'DM Sans';color:#6b6e7a;">success/warn/error</span>
+        </div>
+        <div style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;">
+          <span style="font:600 11px 'DM Sans';color:#34D399;background:#13211B;border:1px solid #1f3a2e;padding:5px 10px;border-radius:8px;">set / workout complete</span>
+          <span style="font:600 11px 'DM Sans';color:#34D399;background:#13211B;border:1px solid #1f3a2e;padding:5px 10px;border-radius:8px;">create · import · save</span>
+          <span style="font:600 11px 'DM Sans';color:#FBBF24;background:#1E1A10;border:1px solid #3a3322;padding:5px 10px;border-radius:8px;">skip (warning)</span>
+          <span style="font:600 11px 'DM Sans';color:#FB7185;background:#241317;border:1px solid #3a2226;padding:5px 10px;border-radius:8px;">validation error</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- D · PRINCIPLES -->
+<div style="position:absolute; left:760px; top:610px; width:400px;">
+  <div data-drags-parent="1" style="font:700 16px 'Space Grotesk';color:#14161B;margin-bottom:10px;">Principles &amp; pairing</div>
+  <div style="background:#101216;border:1px solid #1c1e25;border-radius:20px;padding:22px;font-family:'DM Sans',sans-serif;color:#F2F3F5;display:flex;flex-direction:column;gap:14px;">
+    <div style="display:flex;gap:11px;"><span style="width:22px;height:22px;border-radius:6px;background:rgba(198,242,78,0.14);color:#C6F24E;font:700 12px 'Space Grotesk';display:flex;align-items:center;justify-content:center;flex:0 0 auto;">1</span><div><div style="font:600 13px 'DM Sans';color:#F2F3F5;">Motion confirms, never decorates</div><div style="font:400 12px/1.45 'DM Sans';color:#9A9DAB;margin-top:2px;">Every animation marks a state change. No idle movement except the live timer + active glow.</div></div></div>
+    <div style="display:flex;gap:11px;"><span style="width:22px;height:22px;border-radius:6px;background:rgba(198,242,78,0.14);color:#C6F24E;font:700 12px 'Space Grotesk';display:flex;align-items:center;justify-content:center;flex:0 0 auto;">2</span><div><div style="font:600 13px 'DM Sans';color:#F2F3F5;">Haptic = the same event's echo</div><div style="font:400 12px/1.45 'DM Sans';color:#9A9DAB;margin-top:2px;">Pair each haptic with its visual: success pop ↔ notifySuccess, press scale ↔ light.</div></div></div>
+    <div style="display:flex;gap:11px;"><span style="width:22px;height:22px;border-radius:6px;background:rgba(198,242,78,0.14);color:#C6F24E;font:700 12px 'Space Grotesk';display:flex;align-items:center;justify-content:center;flex:0 0 auto;">3</span><div><div style="font:600 13px 'DM Sans';color:#F2F3F5;">Escalate weight with stakes</div><div style="font:400 12px/1.45 'DM Sans';color:#9A9DAB;margin-top:2px;">light → tap · medium → confirm · heavy → PR / delete. Never heavy for routine taps.</div></div></div>
+    <div style="display:flex;gap:11px;"><span style="width:22px;height:22px;border-radius:6px;background:rgba(198,242,78,0.14);color:#C6F24E;font:700 12px 'Space Grotesk';display:flex;align-items:center;justify-content:center;flex:0 0 auto;">4</span><div><div style="font:600 13px 'DM Sans';color:#F2F3F5;">Respect the user</div><div style="font:400 12px/1.45 'DM Sans';color:#9A9DAB;margin-top:2px;">Honor reduce-motion (fades replace transforms) &amp; the haptics setting. Android: graceful no-op.</div></div></div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
