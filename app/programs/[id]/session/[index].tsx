@@ -53,6 +53,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BackHandler,
   ScrollView,
+  type ScrollViewInstance,
   Share,
   StyleSheet,
   Text,
@@ -132,7 +133,7 @@ function WorkoutSessionContent() {
   const { completeSession } = useDataActions()
   const navigation = useNavigation()
   const router = useRouter()
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<ScrollViewInstance>(null)
   const { height: screenHeight } = useWindowDimensions()
   const { handleExerciseLayout, scrollToExercise } = useScrollToExercise(
     scrollRef,

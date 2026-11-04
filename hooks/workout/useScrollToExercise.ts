@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react'
-import type { LayoutChangeEvent, ScrollView } from 'react-native'
+import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native'
 
 type ExerciseLayout = { y: number; height: number }
 
 const ESTIMATED_ROW_HEIGHT = 80
 
 export function useScrollToExercise(
-  scrollRef: React.RefObject<ScrollView | null>,
+  scrollRef: React.RefObject<ScrollViewInstance | null>,
   viewportHeight: number
 ) {
   const layoutsRef = useRef(new Map<number, ExerciseLayout>())

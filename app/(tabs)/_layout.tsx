@@ -5,12 +5,14 @@ import {
 import { ActiveWorkoutBar } from '@/components/workout/ActiveWorkoutBar'
 import { haptics } from '@/lib/haptics'
 import { theme } from '@/theme/theme'
-// SDK 56's expo-router vendors its own React Navigation fork, so the tab bar
-// must come from there — the standalone @react-navigation/bottom-tabs is a
-// different copy and its prop types no longer match. Ticket 06 deletes this
-// custom bar entirely in favour of native tabs.
-import { BottomTabBar } from 'expo-router/build/react-navigation/bottom-tabs'
-import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types'
+// expo-router 58 no longer depends on @react-navigation: it vendors its own tab
+// primitives. The bar must come from the same copy the `Tabs` navigator uses,
+// otherwise the prop shapes differ. Ticket 06 deletes this custom bar entirely
+// in favour of native tabs.
+import {
+  BottomTabBar,
+  type BottomTabBarProps
+} from 'expo-router/build/layouts/Tabs'
 import { Tabs } from 'expo-router'
 import { Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
