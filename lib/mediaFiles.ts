@@ -6,7 +6,7 @@
  *
  * Only file names are stored, never URIs: the iOS app container path changes
  * across installs and some updates, so a name is resolved here at read time.
- * Native only; nothing on web calls these.
+ * Native only, except `listMediaFiles`, which finds no folder on web.
  */
 
 import {
@@ -144,15 +144,30 @@ async function importVideo(
 
 /** Deletes a Media's files (a video's thumbnail too), if still there. Never throws. */
 export function removeMediaFile(media: ExerciseMedia): void {
-  for (const name of mediaFileNames(media)) removeFile(name)
+  mediaFileNames(media).forEach(deleteMediaFileNamed)
 }
 
-function removeFile(name: string) {
+/** Deletes one file from the media folder, if it is still there. Never throws. */
+export function deleteMediaFileNamed(fileName: string): void {
   try {
-    const file = new File(mediaFolder(), name)
+    const file = new File(mediaFolder(), fileName)
     if (file.exists) file.delete()
   } catch {
-    // ponytail: a file that won't delete stays behind until the start-up
-    // sweep of unreferenced media (Exercise Media ticket 04) removes it.
+    // ponytail: a file that won't delete stays behind until the next
+    // start-up sweep (`sweepMediaFiles`) tries again.
+  }
+}
+
+/** The names of the files in the media folder; none if it can't be read. */
+export function listMediaFiles(): string[] {
+  try {
+    const folder = mediaFolder()
+    if (!folder.exists) return []
+    return folder
+      .list()
+      .filter(entry => entry instanceof File)
+      .map(file => file.name)
+  } catch {
+    return []
   }
 }

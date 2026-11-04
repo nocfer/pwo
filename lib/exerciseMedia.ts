@@ -13,7 +13,7 @@ import type {
 } from '@/lib/repositories/exercises'
 import type { Exercise, ExerciseMedia } from '@/types'
 
-/** Deletes a Media's file. Best effort: never throws. */
+/** Deletes every file a Media references. Best effort: never throws. */
 export type RemoveMediaFile = (media: ExerciseMedia) => void
 
 const PHOTO_LONG_EDGE = 1080
@@ -53,8 +53,11 @@ export function videoSeconds(
 export const thumbnailFileName = (media: ExerciseMedia) =>
   media.fileName.replace(/\.[^.]*$/, '') + '.jpg'
 
-/** Every file in the media folder that belongs to this Media. */
-export const mediaFileNames = (media: ExerciseMedia) =>
+/**
+ * Every file in the media folder that belongs to this Media (a video's
+ * thumbnail too). Deletion and the start-up sweep both go through this.
+ */
+export const mediaFileNames = (media: ExerciseMedia): string[] =>
   media.kind === 'video'
     ? [media.fileName, thumbnailFileName(media)]
     : [media.fileName]
@@ -80,4 +83,32 @@ export async function saveExercise(
   const replaced = await exercises.setMedia(saved.id, media)
   if (replaced) removeFile(replaced)
   return { ...saved, media: media ?? undefined }
+}
+
+/** Deletes Exercises, then their Media files once the delete has committed. */
+export async function deleteExercises(
+  exercises: ExercisesRepository,
+  removeFile: RemoveMediaFile,
+  ids: readonly string[]
+): Promise<void> {
+  const removed = await exercises.remove(ids)
+  removed.forEach(removeFile)
+}
+
+/**
+ * Deletes each of `files`, a listing of the media folder, that no Exercise
+ * references. Take the listing before any form can open: a photo picked on a
+ * form is written there before Save references it, so it must not be listed.
+ */
+export async function sweepMediaFiles(
+  exercises: ExercisesRepository,
+  files: readonly string[],
+  deleteFile: (fileName: string) => void
+): Promise<void> {
+  const referenced = new Set(
+    (await exercises.list()).flatMap(e =>
+      e.media ? mediaFileNames(e.media) : []
+    )
+  )
+  files.filter(name => !referenced.has(name)).forEach(deleteFile)
 }

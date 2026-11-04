@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { ExerciseMedia } from '@/types'
 import type { ExerciseState } from '@/types/workout'
 
 import { ExerciseAccordionItem } from '@/components/workout/ExerciseAccordionItem'
@@ -15,6 +16,15 @@ vi.mock('react', async importOriginal => {
     useCallback: (fn: unknown) => fn
   }
 })
+
+// The real thumbnail needs expo-image and the file system; a stand-in node is
+// enough to see where the card places it.
+vi.mock('@/components/media/MediaThumbnail', () => ({
+  MediaThumbnail: (props: Record<string, unknown>) => ({
+    type: 'MediaThumbnail',
+    props
+  })
+}))
 
 vi.mock('react-native', () => ({
   LayoutAnimation: {
@@ -314,6 +324,61 @@ describe('ExerciseAccordionItem', () => {
       const texts = findByType(result, 'Text')
       expect(texts.some(t => t.props.children === 'TIMED HOLD')).toBe(true)
       expect(texts.some(t => t.props.children === 'target hold')).toBe(true)
+    })
+  })
+
+  describe('Media', () => {
+    const media: ExerciseMedia = { kind: 'photo', fileName: 'bench.jpg' }
+    const timedTable: ExerciseState = {
+      exerciseId: 'plank',
+      exerciseName: 'Plank',
+      sets: [{ reps: 0, weight: 0, durationSeconds: 30, status: 'pending' }]
+    }
+    const activeHold: ExerciseState = {
+      exerciseId: 'plank',
+      exerciseName: 'Plank',
+      sets: [{ reps: 0, weight: 0, durationSeconds: 30, status: 'active' }]
+    }
+
+    it.each([
+      ['reps', makeActiveExercise(), undefined, 'Bench Press, expanded'],
+      ['timed table', timedTable, undefined, 'Plank, expanded'],
+      [
+        'timed hold',
+        activeHold,
+        { phase: 'ready' as const, elapsedMs: 0 },
+        'Plank, ready to hold'
+      ]
+    ])(
+      'the expanded %s card shows the thumbnail before the Exercise name',
+      (_layout, exercise, hold, label) => {
+        const result = render({ exercise, hold, isExpanded: true, media })
+        const thumbs = findByType(result, 'MediaThumbnail')
+        expect(thumbs).toHaveLength(1)
+        expect(thumbs[0].props.media).toEqual(media)
+        const header = findByAccessibilityLabel(result, label)!
+        const [first, second] = (header.props.children as unknown[]).filter(
+          Boolean
+        )
+        expect(findByType(first, 'MediaThumbnail')).toHaveLength(1)
+        expect(collectAllNodes(second)[0].type).toBe('Text')
+      }
+    )
+
+    it('shows no thumbnail when the Exercise has no Media', () => {
+      const result = render({ isExpanded: true })
+      expect(findByType(result, 'MediaThumbnail')).toHaveLength(0)
+    })
+
+    it('keeps collapsed cards text-only', () => {
+      for (const exercise of [
+        makeActiveExercise(),
+        makePendingExercise(),
+        makeCompletedExercise()
+      ]) {
+        const result = render({ exercise, isExpanded: false, media })
+        expect(findByType(result, 'MediaThumbnail')).toHaveLength(0)
+      }
     })
   })
 })

@@ -1,7 +1,9 @@
 import {
+  deleteExercises,
   mediaFileNames,
   photoResize,
   saveExercise,
+  sweepMediaFiles,
   thumbnailFileName,
   videoSeconds
 } from '@/lib/exerciseMedia'
@@ -119,6 +121,76 @@ describe('saveExercise', () => {
 
     expect(seen.at(-1)).toBe('notified with 0 removed')
     expect(removed).toEqual(['a.jpg'])
+  })
+})
+
+describe('deleteExercises', () => {
+  it('deletes the Exercises and then their Media files', async () => {
+    const squat = await save({ name: 'Squat', media: photo('a.jpg') })
+    const lunge = await save({ name: 'Lunge' })
+    await save({ name: 'Plank', media: photo('b.jpg') })
+    const seen: string[] = []
+    exercises().subscribe(() => {
+      seen.push(`notified with ${removed.length} removed`)
+    })
+
+    await deleteExercises(exercises(), removeFile, [squat.id, lunge.id])
+
+    expect((await exercises().list()).map(e => e.name)).toEqual(['Plank'])
+    expect(removed).toEqual(['a.jpg'])
+    expect(seen).toEqual(['notified with 0 removed'])
+  })
+
+  it('keeps the files when the delete is refused', async () => {
+    const squat = await save({ name: 'Squat', media: photo('a.jpg') })
+    await local.repositories.programs.create({
+      name: 'Leg Day',
+      blocks: [{ type: 'exercise', exerciseId: squat.id }]
+    })
+
+    await expect(
+      deleteExercises(exercises(), removeFile, [squat.id])
+    ).rejects.toThrow(/used by "Leg Day"/)
+
+    expect(removed).toEqual([])
+  })
+})
+
+describe('sweepMediaFiles', () => {
+  const deleted: string[] = []
+  const deleteFile = (fileName: string) => {
+    deleted.push(fileName)
+  }
+  beforeEach(() => {
+    deleted.length = 0
+  })
+
+  it('deletes the listed files no Exercise references', async () => {
+    await save({ name: 'Squat', media: photo('a.jpg') })
+    await save({ name: 'Lunge' })
+
+    await sweepMediaFiles(
+      exercises(),
+      ['a.jpg', 'orphan.jpg', 'left-by-a-crash.jpg'],
+      deleteFile
+    )
+
+    expect(deleted).toEqual(['orphan.jpg', 'left-by-a-crash.jpg'])
+  })
+
+  it("keeps a video's thumbnail and deletes an orphaned one", async () => {
+    await save({
+      name: 'Squat',
+      media: { kind: 'video', fileName: 'a.mov', durationSeconds: 12 }
+    })
+
+    await sweepMediaFiles(
+      exercises(),
+      ['a.mov', 'a.jpg', 'b.mov', 'b.jpg'],
+      deleteFile
+    )
+
+    expect(deleted).toEqual(['b.mov', 'b.jpg'])
   })
 })
 

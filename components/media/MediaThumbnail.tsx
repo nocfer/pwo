@@ -32,6 +32,7 @@ export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
           source={{ uri: mediaUri(thumbnailFileName(media)) }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
+          cachePolicy="memory-disk"
           transition={theme.motion.duration.fast}
         />
         {media.kind === 'video' && (
