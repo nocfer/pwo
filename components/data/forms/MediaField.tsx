@@ -41,7 +41,7 @@ export function MediaField({ value, onChange }: Props) {
         showToast({
           type: 'info',
           text1: DENIED[source],
-          text2: 'Tap to open Settings and allow it.',
+          text2: 'Open Settings',
           onPress: () => void Linking.openSettings()
         })
       } else if (picked) {
@@ -58,24 +58,28 @@ export function MediaField({ value, onChange }: Props) {
     }
   }
 
+  function openSheet() {
+    haptics.buttonTap()
+    setSheetOpen(true)
+  }
+
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>Media</Text>
-      <Pressable
-        onPress={() => {
-          haptics.buttonTap()
-          setSheetOpen(true)
-        }}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel={value ? 'Replace media' : 'Add media'}
-        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-      >
+      <View style={styles.row}>
         <View style={[styles.tile, !value && styles.tileEmpty]}>
           {value ? (
             <MediaThumbnail media={value} />
           ) : (
-            <Ionicons name="add" size={22} color={theme.colors.muted} />
+            <Pressable
+              onPress={openSheet}
+              disabled={busy}
+              style={styles.tileAdd}
+              accessibilityRole="button"
+              accessibilityLabel="Add media"
+            >
+              <Ionicons name="add" size={22} color={theme.colors.muted} />
+            </Pressable>
           )}
         </View>
         <View style={styles.label}>
@@ -102,10 +106,17 @@ export function MediaField({ value, onChange }: Props) {
             />
           </Pressable>
         )}
-        <View style={styles.chip}>
+        <Pressable
+          onPress={openSheet}
+          disabled={busy}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={value ? 'Replace media' : 'Add media'}
+          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+        >
           <Text style={styles.chipText}>{value ? 'Replace' : 'Add'}</Text>
-        </View>
-      </Pressable>
+        </Pressable>
+      </View>
 
       <Sheet
         visible={sheetOpen}
@@ -156,8 +167,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.lg,
     padding: theme.spacing.md
   },
-  rowPressed: {
-    transform: [{ scale: 0.98 }]
+  pressed: {
+    transform: [{ scale: theme.motion.pressScale }]
   },
   tile: {
     width: 56,
@@ -165,6 +176,11 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     overflow: 'hidden',
     backgroundColor: theme.colors.inset,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  tileAdd: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center'
   },

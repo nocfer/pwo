@@ -6,6 +6,7 @@
 import { MediaViewer } from '@/components/media/MediaViewer'
 import { haptics } from '@/lib/haptics'
 import { mediaUri } from '@/lib/mediaFiles'
+import { theme } from '@/theme/theme'
 import type { ExerciseMedia } from '@/types'
 import { Image } from 'expo-image'
 import { useState } from 'react'
@@ -28,7 +29,7 @@ export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
           source={{ uri: mediaUri(media.fileName) }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          transition={150}
+          transition={theme.motion.duration.fast}
         />
       </Pressable>
       <MediaViewer

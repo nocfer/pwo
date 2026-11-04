@@ -68,24 +68,25 @@ export function ExerciseForm({
   // A file picked on this form and not saved yet: deleted when replaced,
   // removed, or left behind by closing the form without saving.
   const draft = useRef<ExerciseMedia | undefined>(undefined)
-  const discardDraft = useCallback(() => {
-    if (!draft.current) return
-    try {
-      removeMediaFile(draft.current)
-    } catch {
-      // ponytail: left for the unreferenced-file sweep (Exercise Media ticket 04).
+  const closed = useRef(false)
+  const changeMedia = useCallback((next: ExerciseMedia | undefined) => {
+    if (draft.current) removeMediaFile(draft.current)
+    // A photo still importing when the form closed is discarded on arrival.
+    if (closed.current) {
+      if (next) removeMediaFile(next)
+      return
     }
-    draft.current = undefined
+    draft.current = next
+    setMedia(next)
   }, [])
-  const changeMedia = useCallback(
-    (next: ExerciseMedia | undefined) => {
-      discardDraft()
-      draft.current = next
-      setMedia(next)
-    },
-    [discardDraft]
-  )
-  useEffect(() => discardDraft, [discardDraft])
+  useEffect(() => {
+    closed.current = false
+    return () => {
+      closed.current = true
+      if (draft.current) removeMediaFile(draft.current)
+      draft.current = undefined
+    }
+  }, [])
 
   const updateField = useCallback(
     <K extends keyof ExerciseFormData>(

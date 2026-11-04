@@ -13,10 +13,12 @@ import type {
 } from '@/lib/repositories/exercises'
 import type { Exercise, ExerciseMedia } from '@/types'
 
+/** Deletes a Media's file. Best effort: never throws. */
 export type RemoveMediaFile = (media: ExerciseMedia) => void
 
 const PHOTO_LONG_EDGE = 1080
 
+// Used by `mediaFiles.ts`; kept here, free of native modules, so it is tested.
 /** The resize bringing a photo's long edge down to 1080 px, or null if it already fits. */
 export function photoResize(
   width: number,
@@ -47,13 +49,6 @@ export async function saveExercise(
     return saved
   }
   const replaced = await exercises.setMedia(saved.id, media)
-  if (replaced) {
-    try {
-      removeFile(replaced)
-    } catch {
-      // ponytail: a file that won't delete is left behind; ticket 04's
-      // start-up sweep removes files no Exercise references.
-    }
-  }
+  if (replaced) removeFile(replaced)
   return { ...saved, media: media ?? undefined }
 }

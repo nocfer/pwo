@@ -64,6 +64,23 @@ describe('saveExercise', () => {
     expect(removed).toEqual(['a.jpg'])
   })
 
+  it('leaves updatedAt alone when only the Media changed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-01T00:00:00.000Z'))
+    const squat = await save({ name: 'Squat', category: 'strength' })
+    vi.setSystemTime(new Date('2026-11-02T00:00:00.000Z'))
+
+    await save({
+      id: squat.id,
+      name: 'Squat',
+      category: 'strength',
+      media: photo('a.jpg')
+    })
+    vi.useRealTimers()
+
+    expect((await exercises().list())[0].updatedAt).toBe(squat.updatedAt)
+  })
+
   it('leaves Media alone when the form did not change it', async () => {
     const { id } = await save({ name: 'Squat', media: photo('a.jpg') })
 
@@ -111,25 +128,4 @@ describe('photoResize', () => {
       expect(photoResize(width, height)).toEqual(resize)
     }
   )
-})
-
-it('keeps saving when deleting the old file fails', async () => {
-  const local = await createTestLocalStore()
-  const failing = vi.fn(() => {
-    throw new Error('disk on fire')
-  })
-  const squat = await saveExercise(local.repositories.exercises, failing, {
-    name: 'Squat',
-    media: photo('a.jpg')
-  })
-
-  await expect(
-    saveExercise(local.repositories.exercises, failing, {
-      id: squat.id,
-      name: 'Squat',
-      media: null
-    })
-  ).resolves.toMatchObject({ media: undefined })
-  expect(failing).toHaveBeenCalledOnce()
-  await local.close()
 })

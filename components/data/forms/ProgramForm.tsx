@@ -135,7 +135,9 @@ function convertBlocksToDraft(blocks: ProgramBlock[]): BlockDraft[] {
         restBetweenSets: singleRest,
         mode: isTimed ? 'timed' : 'reps',
         reps:
-          typeof block.targetReps === 'number' ? block.targetReps : DEFAULT_REPS,
+          typeof block.targetReps === 'number'
+            ? block.targetReps
+            : DEFAULT_REPS,
         perSetReps,
         perSetRepsValues: resizeValues(perSetRepsValues, sets, DEFAULT_REPS),
         perSetRest,
@@ -223,9 +225,9 @@ export function ProgramForm({
   // Add-exercises picker state
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerQuery, setPickerQuery] = useState('')
-  const [pickerCategory, setPickerCategory] = useState<ExerciseCategory | 'all'>(
-    'all'
-  )
+  const [pickerCategory, setPickerCategory] = useState<
+    ExerciseCategory | 'all'
+  >('all')
   const [pickerSelected, setPickerSelected] = useState<string[]>([])
 
   const exerciseById = useMemo(() => {
@@ -261,7 +263,11 @@ export function ProgramForm({
         return {
           ...b,
           sets,
-          perSetRepsValues: resizeValues(b.perSetRepsValues, sets, DEFAULT_REPS),
+          perSetRepsValues: resizeValues(
+            b.perSetRepsValues,
+            sets,
+            DEFAULT_REPS
+          ),
           perSetRestValues: resizeValues(
             b.perSetRestValues,
             Math.max(0, sets - 1),
@@ -403,7 +409,10 @@ export function ProgramForm({
       const block = blocks[i]
       if (!Number.isInteger(block.sets) || block.sets < 1) {
         haptics.formValidationError()
-        Alert.alert('Validation Error', `Exercise ${i + 1}: Sets must be at least 1`)
+        Alert.alert(
+          'Validation Error',
+          `Exercise ${i + 1}: Sets must be at least 1`
+        )
         return
       }
       if (block.restBetweenSets < 0) {
@@ -530,8 +539,17 @@ export function ProgramForm({
           <View style={styles.optionsCard}>
             <View style={styles.optionRow}>
               <View style={styles.optionLeft}>
-                <View style={[styles.optionIcon, { backgroundColor: theme.colors.accentLight }]}>
-                  <Ionicons name="flame" size={16} color={theme.colors.accent} />
+                <View
+                  style={[
+                    styles.optionIcon,
+                    { backgroundColor: theme.colors.accentLight }
+                  ]}
+                >
+                  <Ionicons
+                    name="flame"
+                    size={16}
+                    color={theme.colors.accent}
+                  />
                 </View>
                 <Text style={styles.optionLabel}>Initial warmup</Text>
               </View>
@@ -557,7 +575,12 @@ export function ProgramForm({
 
             <View style={styles.optionRow}>
               <View style={styles.optionLeft}>
-                <View style={[styles.optionIcon, { backgroundColor: theme.colors.infoLight }]}>
+                <View
+                  style={[
+                    styles.optionIcon,
+                    { backgroundColor: theme.colors.infoLight }
+                  ]}
+                >
                   <Ionicons name="timer" size={16} color={theme.colors.info} />
                 </View>
                 <Text style={styles.optionLabel}>Rest between exercises</Text>
@@ -610,7 +633,8 @@ export function ProgramForm({
             <View style={styles.blockList}>
               {blocks.map((block, index) => {
                 const ex = exerciseById.get(block.exerciseId)
-                const showRepsStepper = block.mode === 'reps' && !block.perSetReps
+                const showRepsStepper =
+                  block.mode === 'reps' && !block.perSetReps
                 const showRestStepper = !block.perSetRest
                 return (
                   <View
@@ -845,7 +869,9 @@ export function ProgramForm({
                     {/* Advanced toggle */}
                     <Pressable
                       onPress={() =>
-                        updateBlock(index, { advancedOpen: !block.advancedOpen })
+                        updateBlock(index, {
+                          advancedOpen: !block.advancedOpen
+                        })
                       }
                       style={styles.advancedToggle}
                     >
@@ -853,7 +879,9 @@ export function ProgramForm({
                         {block.advancedOpen ? 'Hide advanced' : 'Advanced'}
                       </Text>
                       <Ionicons
-                        name={block.advancedOpen ? 'chevron-up' : 'chevron-down'}
+                        name={
+                          block.advancedOpen ? 'chevron-up' : 'chevron-down'
+                        }
                         size={14}
                         color={theme.colors.primaryDark}
                       />
@@ -936,10 +964,7 @@ export function ProgramForm({
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <Pressable
-              onPress={handleCreateExercise}
-              style={styles.createRow}
-            >
+            <Pressable onPress={handleCreateExercise} style={styles.createRow}>
               <View style={styles.createIcon}>
                 <Ionicons name="add" size={16} color={theme.colors.primary} />
               </View>
@@ -958,7 +983,9 @@ export function ProgramForm({
                     selected && styles.pickerRowSelected
                   ]}
                 >
-                  <View style={[styles.pickerRowIcon, { backgroundColor: cat.bg }]}>
+                  <View
+                    style={[styles.pickerRowIcon, { backgroundColor: cat.bg }]}
+                  >
                     <Ionicons
                       name={
                         (ex.icon as keyof typeof Ionicons.glyphMap) ||

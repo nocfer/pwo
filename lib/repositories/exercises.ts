@@ -177,9 +177,22 @@ export function createExercisesRepository(
       return toExercise(row)
     },
 
+    /** An update that changes nothing keeps `updatedAt`, so a Backup's newer edit still wins. */
     async update(id: string, input: ExerciseInput): Promise<Exercise> {
       const row = await driver.transaction(async tx => {
         await assertStorable(tx, input, id)
+        const [current] = await tx.query<ExerciseRow>(
+          'SELECT * FROM exercises WHERE id = ?',
+          [id]
+        )
+        if (
+          current &&
+          current.name === input.name &&
+          current.category === (input.category ?? null) &&
+          current.icon === (input.icon ?? null)
+        ) {
+          return current
+        }
         return updateExercise(tx, id, {
           ...input,
           updatedAt: new Date().toISOString()

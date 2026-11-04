@@ -17,6 +17,17 @@ import { uuid } from 'expo-modules-core'
 
 export type MediaSource = 'camera' | 'library'
 
+const PICKERS = {
+  camera: {
+    request: ImagePicker.requestCameraPermissionsAsync,
+    launch: ImagePicker.launchCameraAsync
+  },
+  library: {
+    request: ImagePicker.requestMediaLibraryPermissionsAsync,
+    launch: ImagePicker.launchImageLibraryAsync
+  }
+} satisfies Record<MediaSource, unknown>
+
 const mediaFolder = () => new Directory(Paths.document, 'media')
 
 /** The URI a stored Media file name resolves to on this install. */
@@ -30,15 +41,8 @@ export const mediaUri = (fileName: string) =>
 export async function pickPhoto(
   source: MediaSource
 ): Promise<string | null | 'denied'> {
-  const permission =
-    source === 'camera'
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync()
-  if (!permission.granted) return 'denied'
-  const launch =
-    source === 'camera'
-      ? ImagePicker.launchCameraAsync
-      : ImagePicker.launchImageLibraryAsync
+  const { request, launch } = PICKERS[source]
+  if (!(await request()).granted) return 'denied'
   const result = await launch({ mediaTypes: ['images'] })
   return result.canceled ? null : result.assets[0].uri
 }
@@ -61,8 +65,13 @@ export async function importPhoto(uri: string): Promise<ExerciseMedia> {
   return { kind: 'photo', fileName: file.name }
 }
 
-/** Deletes a Media's file, if it is still there. */
+/** Deletes a Media's file, if it is still there. Never throws. */
 export function removeMediaFile(media: ExerciseMedia): void {
-  const file = new File(mediaFolder(), media.fileName)
-  if (file.exists) file.delete()
+  try {
+    const file = new File(mediaFolder(), media.fileName)
+    if (file.exists) file.delete()
+  } catch {
+    // ponytail: a file that won't delete stays behind until the start-up
+    // sweep of unreferenced media (Exercise Media ticket 04) removes it.
+  }
 }
