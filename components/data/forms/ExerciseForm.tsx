@@ -5,7 +5,7 @@
 
 import { MediaField } from '@/components/data/forms/MediaField'
 import { haptics } from '@/lib/haptics'
-import { removeMediaFile } from '@/lib/mediaFiles'
+import { removeMediaFiles } from '@/lib/mediaFiles'
 import { formatCategoryLabel } from '@/lib/utils'
 import {
   VALID_EXERCISE_CATEGORIES,
@@ -70,10 +70,10 @@ export function ExerciseForm({
   const draft = useRef<ExerciseMedia | undefined>(undefined)
   const closed = useRef(false)
   const changeMedia = useCallback((next: ExerciseMedia | undefined) => {
-    if (draft.current) removeMediaFile(draft.current)
+    if (draft.current) removeMediaFiles(draft.current)
     // A photo still importing when the form closed is discarded on arrival.
     if (closed.current) {
-      if (next) removeMediaFile(next)
+      if (next) removeMediaFiles(next)
       return
     }
     draft.current = next
@@ -83,7 +83,7 @@ export function ExerciseForm({
     closed.current = false
     return () => {
       closed.current = true
-      if (draft.current) removeMediaFile(draft.current)
+      if (draft.current) removeMediaFiles(draft.current)
       draft.current = undefined
     }
   }, [])
@@ -121,7 +121,7 @@ export function ExerciseForm({
 
     // Saved, the draft is the Exercise's to keep, even if this unmounts
     // before the save resolves.
-    const saving = draft.current
+    const savedDraft = draft.current
     draft.current = undefined
     try {
       await onSave({
@@ -131,7 +131,7 @@ export function ExerciseForm({
       })
       haptics.formSave()
     } catch (error) {
-      draft.current = saving
+      draft.current = savedDraft
       haptics.formValidationError()
       Alert.alert(
         "Couldn't save",

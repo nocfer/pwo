@@ -3,7 +3,7 @@
  * a file the Exercise no longer references is deleted only once that write has
  * committed, so a failed save leaves the old Media and its file in place.
  *
- * File access is passed in (`removeMediaFile` from `mediaFiles.ts` on device)
+ * File access is passed in (`removeMediaFiles` from `mediaFiles.ts` on device)
  * so this runs against the in-memory LocalStore in tests.
  */
 
@@ -14,7 +14,7 @@ import type {
 import type { Exercise, ExerciseMedia } from '@/types'
 
 /** Deletes every file a Media references. Best effort: never throws. */
-export type RemoveMediaFile = (media: ExerciseMedia) => void
+export type RemoveMediaFiles = (media: ExerciseMedia) => void
 
 const PHOTO_LONG_EDGE = 1080
 
@@ -71,7 +71,7 @@ export type ExerciseSave = ExerciseInput & {
 
 export async function saveExercise(
   exercises: ExercisesRepository,
-  removeFile: RemoveMediaFile,
+  removeFile: RemoveMediaFiles,
   { id, media, ...input }: ExerciseSave
 ): Promise<Exercise> {
   // A new Exercise is written with its Media in one transaction, so a failed
@@ -89,7 +89,7 @@ export async function saveExercise(
 /** Deletes Exercises, then their Media files once the delete has committed. */
 export async function deleteExercises(
   exercises: ExercisesRepository,
-  removeFile: RemoveMediaFile,
+  removeFile: RemoveMediaFiles,
   ids: readonly string[]
 ): Promise<void> {
   const removed = await exercises.remove(ids)

@@ -24,7 +24,7 @@ import { uuid } from 'expo-modules-core'
 import { createVideoPlayer, type VideoPlayer } from 'expo-video'
 
 /** Take a photo, record a video, or choose either from the library. */
-export type MediaSource = 'camera' | 'video' | 'library'
+export type MediaSource = 'photo' | 'video' | 'library'
 
 const camera = {
   request: ImagePicker.requestCameraPermissionsAsync,
@@ -32,7 +32,7 @@ const camera = {
 }
 
 const PICKERS = {
-  camera: { ...camera, options: { mediaTypes: ['images'] } },
+  photo: { ...camera, options: { mediaTypes: ['images'] } },
   video: {
     ...camera,
     options: {
@@ -134,7 +134,7 @@ async function importVideo(
     const saved = await still.saveAsync(JPEG)
     new File(saved.uri).move(new File(folder, thumbnailFileName(media)))
   } catch (error) {
-    removeMediaFile(media)
+    removeMediaFiles(media)
     throw error
   } finally {
     player?.release()
@@ -143,7 +143,7 @@ async function importVideo(
 }
 
 /** Deletes a Media's files (a video's thumbnail too), if still there. Never throws. */
-export function removeMediaFile(media: ExerciseMedia): void {
+export function removeMediaFiles(media: ExerciseMedia): void {
   mediaFileNames(media).forEach(deleteMediaFileNamed)
 }
 

@@ -25,7 +25,7 @@ type Props = {
 }
 
 const DENIED: Record<MediaSource, string> = {
-  camera: 'Camera access is off',
+  photo: 'Camera access is off',
   video: 'Camera access is off',
   library: 'Photo access is off'
 }
@@ -153,7 +153,7 @@ export function MediaField({ value, onChange }: Props) {
             meta="Resized to 1080 px"
             trailing="none"
             disabled={busy}
-            onPress={() => void add('camera')}
+            onPress={() => void add('photo')}
           />
           <ListRow
             leadingIcon="videocam-outline"

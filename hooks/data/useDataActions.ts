@@ -8,7 +8,7 @@ import {
   saveExercise,
   type ExerciseSave
 } from '@/lib/exerciseMedia'
-import { removeMediaFile } from '@/lib/mediaFiles'
+import { removeMediaFiles } from '@/lib/mediaFiles'
 import type {
   ProgramInput,
   ShareableProgramData
@@ -30,12 +30,12 @@ export function useDataActions() {
         completeSession(repositories().logs, session),
       /** Saves an Exercise, then its Media when given (null clears it). */
       upsertExercise: async (exercise: ExerciseSave) =>
-        saveExercise(repositories().exercises, removeMediaFile, exercise),
+        saveExercise(repositories().exercises, removeMediaFiles, exercise),
       /** Deletes Exercises, then their Media files. */
       deleteExercise: async (id: string) =>
-        deleteExercises(repositories().exercises, removeMediaFile, [id]),
+        deleteExercises(repositories().exercises, removeMediaFiles, [id]),
       deleteExercises: async (ids: string[]) =>
-        deleteExercises(repositories().exercises, removeMediaFile, ids),
+        deleteExercises(repositories().exercises, removeMediaFiles, ids),
       /** Why deleting these Exercises would be refused, or null. */
       exerciseRemovalRefusal: async (ids: string[]) =>
         repositories().exercises.removalRefusal(ids),
