@@ -5,10 +5,10 @@
  *
  * Only file names are stored, never URIs: the iOS app container path changes
  * across installs and some updates, so a name is resolved here at read time.
- * Native only; nothing on web calls these.
+ * Native only, except `listMediaFiles`, which finds no folder on web.
  */
 
-import { photoResize } from '@/lib/exerciseMedia'
+import { mediaFileNames, photoResize } from '@/lib/exerciseMedia'
 import type { ExerciseMedia } from '@/types'
 import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
@@ -65,13 +65,32 @@ export async function importPhoto(uri: string): Promise<ExerciseMedia> {
   return { kind: 'photo', fileName: file.name }
 }
 
-/** Deletes a Media's file, if it is still there. Never throws. */
+/** Deletes a Media's files, if they are still there. Never throws. */
 export function removeMediaFile(media: ExerciseMedia): void {
+  mediaFileNames(media).forEach(deleteMediaFileNamed)
+}
+
+/** Deletes one file from the media folder, if it is still there. Never throws. */
+export function deleteMediaFileNamed(fileName: string): void {
   try {
-    const file = new File(mediaFolder(), media.fileName)
+    const file = new File(mediaFolder(), fileName)
     if (file.exists) file.delete()
   } catch {
-    // ponytail: a file that won't delete stays behind until the start-up
-    // sweep of unreferenced media (Exercise Media ticket 04) removes it.
+    // ponytail: a file that won't delete stays behind until the next
+    // start-up sweep (`sweepMediaFiles`) tries again.
+  }
+}
+
+/** The names of the files in the media folder; none if it can't be read. */
+export function listMediaFiles(): string[] {
+  try {
+    const folder = mediaFolder()
+    if (!folder.exists) return []
+    return folder
+      .list()
+      .filter(entry => entry instanceof File)
+      .map(file => file.name)
+  } catch {
+    return []
   }
 }
