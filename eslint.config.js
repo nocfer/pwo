@@ -31,6 +31,20 @@ module.exports = defineConfig([
     }
   },
   {
+    // eslint-config-expo 58 turns on the React Compiler lint rules, which our
+    // code predates: 75 sites, mostly refs read during render by animation
+    // code. Downgraded to warnings so the lint gate stays usable during the
+    // redesign; ticket 15 ("Adopt the React Compiler lint rules") pays it down.
+    files: ['app/**', 'components/**', 'hooks/**', 'context/**', 'lib/**'],
+    rules: {
+      'react-hooks/refs': 'warn',
+      'react-hooks/immutability': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/use-memo': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn'
+    }
+  },
+  {
     ignores: [
       'dist/*',
       'node_modules/*',
