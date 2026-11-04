@@ -2,7 +2,7 @@
 
 **What to build:** The tracer bullet. On the Exercise form, the user can add a photo (take
 one or pick one), see it, open it full screen, replace it and remove it. It survives an
-app restart. Video, Library and Session display, and file cleanup come later.
+app restart. Video, Library and Workout display, and file cleanup come later.
 
 Design is variant B from the prototype (`prototype/exercise-media`, `6d137a8`): see
 `ProtoFormMedia` variant `B` and `Viewer` in
