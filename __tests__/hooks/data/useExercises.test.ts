@@ -5,7 +5,7 @@ import { useExerciseMedia } from '@/hooks/data/useExercises'
 import {
   createTestLocalStore,
   type TestLocalStore
-} from '../helpers/localStore'
+} from '../../helpers/localStore'
 
 // No renderer is installed: a minimal stand-in for React's hooks runs the hook
 // (same approach as useLiveQuery.test.ts). setState re-renders; effects run
