@@ -427,37 +427,121 @@ describe('Progress: change signal', () => {
 })
 
 describe('Progress: a heavy user', () => {
-  it('answers every aggregate quickly over ~30,000 Sets', async () => {
-    const exercises = Array.from({ length: 40 }, (_, i) => `exercise-${i}`)
-    for (let s = 0; s < 1000; s++) {
-      const day = 3 - Math.floor(s / 1.5) // ~4 Sessions a week, ~4.5 years
-      const sets = Array.from({ length: 30 }, (_, i) =>
+  const EXERCISES = Array.from({ length: 40 }, (_, i) => `exercise-${i}`)
+  const SESSIONS = 1000
+  const SETS_PER_SESSION = 30
+
+  /**
+   * Everything the Statistics tab, Home and a Session start read, together —
+   * one entry per Repository read, so each must cost a fixed number of
+   * statements no matter how much history sits behind it.
+   */
+  const reads = (now: Date) => [
+    () => progress().overview(now),
+    () => progress().week(now),
+    () => progress().consistency(12, now),
+    () => progress().program('program-1'),
+    () => progress().prs(),
+    () =>
+      progress().prs({
+        exerciseIds: EXERCISES.slice(0, 8),
+        exceptLogId: 'log-1'
+      }),
+    () => progress().progression('exercise-1', 90, now),
+    () => progress().exercisesWithData(),
+    () => progress().prefill(EXERCISES.slice(0, 8))
+  ]
+
+  /** `sessions` Sessions at ~30 Sets each: ~4 a week, ~4.5 years. */
+  async function seedHistory(sessions = SESSIONS): Promise<{ days: number[] }> {
+    const days: number[] = []
+    for (let s = 0; s < sessions; s++) {
+      const day = 3 - Math.floor(s / 1.5)
+      days.push(day)
+      const sets = Array.from({ length: SETS_PER_SESSION }, (_, i) =>
         i % 10 === 9
-          ? hold(exercises[(s + i) % 40], 30 + (s % 30))
-          : lift(exercises[(s + i) % 40], 50 + (s % 100), 5 + (i % 6))
+          ? hold(EXERCISES[(s + i) % 40], 30 + (s % 30))
+          : lift(EXERCISES[(s + i) % 40], 50 + (s % 100), 5 + (i % 6))
       )
       await logSession(day, sets, { programId: `program-${s % 6}` })
     }
+    return { days }
+  }
 
-    const started = performance.now()
-    await Promise.all([
-      progress().overview(NOW),
-      progress().week(NOW),
-      progress().consistency(12, NOW),
-      progress().program('program-1'),
-      progress().prs(),
-      progress().prs({
-        exerciseIds: exercises.slice(0, 8),
-        exceptLogId: 'log-1'
-      }),
-      progress().progression('exercise-1', 90, NOW),
-      progress().exercisesWithData(),
-      progress().prefill(exercises.slice(0, 8))
+  /** The SQL each read asks the Driver for, one inner array per read. */
+  async function statementsPerRead(now: Date): Promise<string[][]> {
+    const query = vi.spyOn(local.store.driver, 'query')
+    try {
+      const statements: string[][] = []
+      for (const read of reads(now)) {
+        const before = query.mock.calls.length
+        await read()
+        statements.push(query.mock.calls.slice(before).map(([sql]) => sql))
+      }
+      return statements
+    } finally {
+      query.mockRestore()
+    }
+  }
+
+  /** How many rows the Driver handed back, statement by statement. */
+  async function rowsReadBy(read: () => Promise<unknown>): Promise<number[]> {
+    const query = vi.spyOn(local.store.driver, 'query')
+    try {
+      await read()
+      const results = await Promise.all(
+        query.mock.results.map(result => result.value as Promise<unknown[]>)
+      )
+      return results.map(rows => rows.length)
+    } finally {
+      query.mockRestore()
+    }
+  }
+
+  // These are structural, not timed: a wall-clock budget here measures the
+  // machine (it failed at 717 ms on an idle tree, and at 516 ms while another
+  // build compiled). Counting statements and rows catches the same regressions
+  // — N+1 reads and materialised cross products — on any machine.
+
+  it('issues one statement per read, the same statement whatever the history', async () => {
+    await seedHistory(4)
+    const small = await statementsPerRead(NOW)
+
+    await seedHistory() // 1,000 Sessions, 30,000 Sets on top
+    const heavy = await statementsPerRead(NOW)
+
+    // Same statements in the same order: nothing fans out per Session or Set.
+    expect(heavy).toEqual(small)
+    // And exactly one statement each, not merely a stable count above one.
+    expect(heavy.map(statements => statements.length)).toEqual(
+      reads(NOW).map(() => 1)
+    )
+  }, 30_000)
+
+  it('folds Sets inside SQL instead of materialising a row per Set', async () => {
+    const { days } = await seedHistory()
+
+    // One row per Session for the aggregates: the 30,000 Sets are summed by
+    // SQLite, never shipped up to be looped over.
+    expect(await rowsReadBy(() => progress().overview(NOW))).toEqual([SESSIONS])
+
+    // `week` reads this week's Sessions, not the 4.5 years behind them.
+    const thisWeek = days.filter(day => day >= 2 && day <= 8).length
+    expect(await rowsReadBy(() => progress().week(NOW))).toEqual([thisWeek])
+
+    // One row per Exercise, not per Set: 40, not 30,000.
+    expect(await rowsReadBy(() => progress().exercisesWithData())).toEqual([
+      EXERCISES.length
     ])
-    const elapsed = performance.now() - started
 
-    // Everything the Statistics tab, Home and a Session start read, together.
-    // ponytail: a desktop-node budget; a mid-range phone is a few times slower.
-    expect(elapsed).toBeLessThan(500)
+    // One row per requested Exercise, not per Set.
+    expect(
+      await rowsReadBy(() => progress().prefill(EXERCISES.slice(0, 8)))
+    ).toEqual([8])
+
+    // PRs do look at every Set — one row each, never a Set × Session product.
+    expect(await rowsReadBy(() => progress().prs())).toEqual([
+      SESSIONS * SETS_PER_SESSION
+    ])
   }, 30_000)
 })
