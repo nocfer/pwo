@@ -1,0 +1,65 @@
+# Native 2026 — map
+
+Status: open
+
+## Destination
+
+PWO rebuilt in place: a native-first 2026 visual language — system type, native
+chrome, Liquid Glass where it earns its place — applied across the app, starting
+with the active-workout screen rebuilt around Hevy-style density. Reached when
+the session screen, the app chrome and the remaining surfaces are built and
+verified on device, on Expo SDK 58.
+
+## Notes
+
+- **Execution is in scope here.** This map overrides wayfinder's plan-only
+  default: tickets may change code, and the effort ends with working screens,
+  not a spec. The app is unpublished, so breaking changes are allowed and no
+  compatibility shims are written for imaginary users.
+- Read `research/expo-native-styling.md` before touching dependencies or chrome;
+  read `research/hevy-live-workout.md` before designing the session screen.
+- **"Heavy" means Hevy.** No app named Heavy exists; the reference was resolved to
+  Hevy v3.2.4 on 2026-11-04. Do not search for "Heavy" again.
+- Tokens: `theme/theme.ts` stays the single source of truth. The readability pass
+  in `.scratch/readability-v2/` is the **floor**, not a rival — adopt it, don't
+  re-derive it.
+- Skills per ticket type: `prototype` for 04, `grilling` for 05, `domain-modeling`
+  before renaming anything in `CONTEXT.md`, `ui-sweep` for 08.
+- Verify every visual change on device (iOS 26 simulator + Android emulator), not
+  from JS-only reasoning. The 2026-11-04 audit in `.scratch/ui-audit/` documents
+  how the app breaks at the bottom edge; do not reintroduce those bugs.
+- Shell of the old world: the mini active-workout bar currently docks above a
+  JS-drawn tab bar. Native tabs are opaque, so that dock is gone; the bar becomes
+  in-content, and the backgrounded case is carried by the Live Activity (iOS) and
+  ongoing notification (Android), which already exist.
+
+## Decisions so far
+
+- [Which custom control should become a native one](issues/03-platform-control-inventory.md): the container goes native, the content stays custom — sheets, menus, alerts and pickers adopt `@expo/ui`; toggles, segmented controls, steppers, fields and rows stay hand-built because Android's seed theming cannot reproduce `#C6F24E` and `Host` is a sealed box.
+
+## Not yet specified
+
+<!-- in-scope fog, not sharp enough to ticket yet; graduates as the frontier moves -->
+
+- **The other surfaces.** Home, Library, Statistics, Profile, Program detail, the
+  program and exercise editors, import preview and the QR scanner each need
+  either a rebuild or a restyle. Which is which, and in what order, graduates
+  once ticket 04 establishes the pattern.
+- **The type ramp at scale.** Ticket 04 fixes the session screen's proportions;
+  the app-wide ramp (and whether Dynamic Type at 1.3× reflows the dense set table
+  or caps) follows from it.
+- **Android depth.** iOS gets glass; Material 3 Expressive has no JS token set.
+  Where the parity line actually falls on Android is unresolved.
+- **Statistics under new tokens.** The heatmap and charts are custom data-viz;
+  what "native" means for them is not obvious.
+- **Permission prompt.** The audit's unclaimed ticket on the notification prompt
+  (`.scratch/ui-audit/issues/08`) may be absorbed by the rebuild or stay its own.
+
+## Out of scope
+
+- **A SwiftUI/UIKit rewrite of iOS screens.** Rejected in favour of native idioms
+  inside RN; expo-router is kept.
+- **Visual parity for glass and blur on web.** Web is a supported surface but
+  degrades to solid tokens.
+- **Replacing the lime-on-black identity or the brand palette.** Readability is
+  improved; the identity is not renegotiated.
