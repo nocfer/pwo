@@ -3,7 +3,8 @@ import {
   useLocalStoreState
 } from '@/context/RepositoryContext'
 import { completeSession } from '@/lib/completeSession'
-import type { ExerciseInput } from '@/lib/repositories/exercises'
+import { saveExercise, type ExerciseSave } from '@/lib/exerciseMedia'
+import { removeMediaFile } from '@/lib/mediaFiles'
 import type {
   ProgramInput,
   ShareableProgramData
@@ -23,13 +24,9 @@ export function useDataActions() {
       /** Writes a finished Session's Log, then clears it from MMKV. */
       completeSession: async (session: WorkoutState) =>
         completeSession(repositories().logs, session),
-      upsertExercise: async ({
-        id,
-        ...input
-      }: ExerciseInput & { id?: string }) =>
-        id
-          ? repositories().exercises.update(id, input)
-          : repositories().exercises.create(input),
+      /** Saves an Exercise, then its Media when given (null clears it). */
+      upsertExercise: async (exercise: ExerciseSave) =>
+        saveExercise(repositories().exercises, removeMediaFile, exercise),
       deleteExercise: async (id: string) =>
         repositories().exercises.remove([id]),
       deleteExercises: async (ids: string[]) =>

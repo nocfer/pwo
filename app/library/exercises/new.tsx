@@ -1,6 +1,6 @@
 import {
   ExerciseForm,
-  type ExerciseFormData
+  type ExerciseFormSave
 } from '@/components/data/forms/ExerciseForm'
 import { useDataActions } from '@/hooks/data'
 import { theme } from '@/theme/theme'
@@ -13,13 +13,14 @@ export default function NewExerciseScreen() {
   const actions = useDataActions()
   const [saving, setSaving] = useState(false)
 
-  async function handleSave(formData: ExerciseFormData) {
+  async function handleSave(formData: ExerciseFormSave) {
     setSaving(true)
     try {
       await actions.upsertExercise({
         name: formData.name,
         category: formData.category,
-        icon: formData.icon
+        icon: formData.icon,
+        media: formData.media
       })
       router.back()
     } finally {

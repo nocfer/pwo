@@ -3,7 +3,7 @@ import { ConfirmationModal } from '@/components/common/ConfirmationModal'
 import { DeleteButton } from '@/components/common/DeleteButton'
 import {
   ExerciseForm,
-  type ExerciseFormData
+  type ExerciseFormSave
 } from '@/components/data/forms/ExerciseForm'
 import { useDataActions, useExercises } from '@/hooks/data'
 import { notifyError, notifySuccess, notifyWarning } from '@/lib/haptics'
@@ -30,14 +30,15 @@ export default function EditExerciseScreen() {
     [data, id]
   )
 
-  async function handleSave(formData: ExerciseFormData) {
+  async function handleSave(formData: ExerciseFormSave) {
     setSaving(true)
     try {
       await actions.upsertExercise({
         id,
         name: formData.name,
         category: formData.category,
-        icon: formData.icon
+        icon: formData.icon,
+        media: formData.media
       })
       router.back()
     } finally {
@@ -83,7 +84,8 @@ export default function EditExerciseScreen() {
         initialData={{
           name: exercise.name,
           category: exercise.category,
-          icon: exercise.icon
+          icon: exercise.icon,
+          media: exercise.media
         }}
         onSave={handleSave}
         onCancel={router.back}

@@ -3,7 +3,9 @@
  * Clean, professional form for creating and editing exercises
  */
 
+import { MediaField } from '@/components/data/forms/MediaField'
 import { haptics } from '@/lib/haptics'
+import { removeMediaFile } from '@/lib/mediaFiles'
 import { formatCategoryLabel } from '@/lib/utils'
 import {
   VALID_EXERCISE_CATEGORIES,
@@ -11,10 +13,10 @@ import {
   validateExercise
 } from '@/lib/validation'
 import { theme } from '@/theme/theme'
-import type { ExerciseCategory } from '@/types'
+import type { ExerciseCategory, ExerciseMedia } from '@/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { TextField } from '@/components/ui'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   KeyboardAvoidingView,
@@ -33,10 +35,15 @@ export type ExerciseFormData = {
   icon: string
 }
 
+/** What Save hands over. `media` is null when removed, absent when unchanged. */
+export type ExerciseFormSave = ExerciseFormData & {
+  media?: ExerciseMedia | null
+}
+
 export type ExerciseFormProps = {
   mode: 'create' | 'edit'
-  initialData?: Partial<ExerciseFormData>
-  onSave: (data: ExerciseFormData) => Promise<void>
+  initialData?: Partial<ExerciseFormData> & { media?: ExerciseMedia }
+  onSave: (data: ExerciseFormSave) => Promise<void>
   onCancel: () => void
   saving?: boolean
 }
@@ -55,6 +62,30 @@ export function ExerciseForm({
   })
 
   const [iconPickerOpen, setIconPickerOpen] = useState(false)
+
+  const [initialMedia] = useState(initialData?.media)
+  const [media, setMedia] = useState(initialMedia)
+  // A file picked on this form and not saved yet: deleted when replaced,
+  // removed, or left behind by closing the form without saving.
+  const draft = useRef<ExerciseMedia | undefined>(undefined)
+  const discardDraft = useCallback(() => {
+    if (!draft.current) return
+    try {
+      removeMediaFile(draft.current)
+    } catch {
+      // ponytail: left for the unreferenced-file sweep (Exercise Media ticket 04).
+    }
+    draft.current = undefined
+  }, [])
+  const changeMedia = useCallback(
+    (next: ExerciseMedia | undefined) => {
+      discardDraft()
+      draft.current = next
+      setMedia(next)
+    },
+    [discardDraft]
+  )
+  useEffect(() => discardDraft, [discardDraft])
 
   const updateField = useCallback(
     <K extends keyof ExerciseFormData>(
@@ -87,20 +118,26 @@ export function ExerciseForm({
       return
     }
 
+    // Saved, the draft is the Exercise's to keep, even if this unmounts
+    // before the save resolves.
+    const saving = draft.current
+    draft.current = undefined
     try {
       await onSave({
         ...formData,
-        name: trimmed
+        name: trimmed,
+        media: media === initialMedia ? undefined : (media ?? null)
       })
       haptics.formSave()
     } catch (error) {
+      draft.current = saving
       haptics.formValidationError()
       Alert.alert(
         "Couldn't save",
         error instanceof Error ? error.message : String(error)
       )
     }
-  }, [formData, onSave])
+  }, [formData, media, initialMedia, onSave])
 
   const handleCancel = useCallback(() => {
     haptics.formCancel()
@@ -224,6 +261,10 @@ export function ExerciseForm({
             </View>
           </Pressable>
         </View>
+
+        {Platform.OS !== 'web' && (
+          <MediaField value={media} onChange={changeMedia} />
+        )}
       </ScrollView>
 
       {/* Icon Picker Modal */}
