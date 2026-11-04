@@ -6,7 +6,8 @@
 
 import { placeholders, type Driver, type DriverHandle } from '@/lib/db/driver'
 import { createChangeSignal } from '@/lib/repositories/changes'
-import { validateExercise } from '@/lib/validation'
+import { validateExercise, validateExerciseMedia } from '@/lib/validation'
+import type { ValidationResult } from '@/types/enhanced'
 import type { Exercise, ExerciseMedia } from '@/types'
 import { uuid } from 'expo-modules-core'
 
@@ -70,6 +71,43 @@ export async function updateExercise(
   return row
 }
 
+async function exerciseById(
+  tx: DriverHandle,
+  id: string
+): Promise<ExerciseRow | undefined> {
+  const [row] = await tx.query<ExerciseRow>(
+    'SELECT * FROM exercises WHERE id = ?',
+    [id]
+  )
+  return row
+}
+
+async function writeMedia(
+  tx: DriverHandle,
+  id: string,
+  media: ExerciseMedia | null
+): Promise<void> {
+  await tx.exec(
+    `UPDATE exercises
+     SET media_kind = ?, media_file = ?, media_duration_seconds = ?
+     WHERE id = ?`,
+    [
+      media?.kind ?? null,
+      media?.fileName ?? null,
+      media?.durationSeconds ?? null,
+      id
+    ]
+  )
+}
+
+function assertValid({ isValid, errors }: ValidationResult): void {
+  if (!isValid) {
+    throw new Error(
+      `Validation failed: ${errors.map(e => e.message).join('; ')}`
+    )
+  }
+}
+
 export async function exerciseExists(
   tx: DriverHandle,
   id: string
@@ -97,33 +135,31 @@ export async function exerciseNamed(
 /** Throws unless `input` may be stored under `id` (absent for a new Exercise). */
 async function assertStorable(
   tx: DriverHandle,
-  input: ExerciseInput,
+  input: ExerciseInput & Pick<Exercise, 'media'>,
   id: string | null
 ): Promise<void> {
-  const { isValid, errors } = validateExercise(input)
-  if (!isValid) {
-    throw new Error(
-      `Validation failed: ${errors.map(e => e.message).join('; ')}`
-    )
-  }
+  assertValid(validateExercise(input))
   if (await exerciseNamed(tx, input.name, id)) {
     throw new Error(`Name "${input.name}" is already in use`)
   }
 }
 
-/** Validates and stores a new Exercise under a fresh id. */
+/** Validates and stores a new Exercise, with its Media if given, under a fresh id. */
 export async function createExercise(
   tx: DriverHandle,
-  input: ExerciseInput
+  { media, ...input }: ExerciseInput & Pick<Exercise, 'media'>
 ): Promise<ExerciseRow> {
-  await assertStorable(tx, input, null)
+  await assertStorable(tx, { ...input, media }, null)
   const now = new Date().toISOString()
-  return insertExercise(tx, {
+  const row = await insertExercise(tx, {
     ...input,
     id: uuid.v4(),
     createdAt: now,
     updatedAt: now
   })
+  if (!media) return row
+  await writeMedia(tx, row.id, media)
+  return (await exerciseById(tx, row.id))!
 }
 
 /**
@@ -171,7 +207,9 @@ export function createExercisesRepository(
       return rows.map(toExercise)
     },
 
-    async create(input: ExerciseInput): Promise<Exercise> {
+    async create(
+      input: ExerciseInput & Pick<Exercise, 'media'>
+    ): Promise<Exercise> {
       const row = await driver.transaction(tx => createExercise(tx, input))
       changes.notify()
       return toExercise(row)
@@ -181,10 +219,7 @@ export function createExercisesRepository(
     async update(id: string, input: ExerciseInput): Promise<Exercise> {
       const row = await driver.transaction(async tx => {
         await assertStorable(tx, input, id)
-        const [current] = await tx.query<ExerciseRow>(
-          'SELECT * FROM exercises WHERE id = ?',
-          [id]
-        )
+        const current = await exerciseById(tx, id)
         if (
           current &&
           current.name === input.name &&
@@ -212,23 +247,11 @@ export function createExercisesRepository(
       id: string,
       media: ExerciseMedia | null
     ): Promise<ExerciseMedia | undefined> {
+      if (media) assertValid(validateExerciseMedia(media))
       const previous = await driver.transaction(async tx => {
-        const [row] = await tx.query<ExerciseRow>(
-          'SELECT * FROM exercises WHERE id = ?',
-          [id]
-        )
+        const row = await exerciseById(tx, id)
         if (!row) throw new Error(`Exercise ${id} not found`)
-        await tx.exec(
-          `UPDATE exercises
-           SET media_kind = ?, media_file = ?, media_duration_seconds = ?
-           WHERE id = ?`,
-          [
-            media?.kind ?? null,
-            media?.fileName ?? null,
-            media?.durationSeconds ?? null,
-            id
-          ]
-        )
+        await writeMedia(tx, id, media)
         return toMedia(row)
       })
       changes.notify()

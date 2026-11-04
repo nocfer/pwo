@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ExerciseMedia } from '@/types'
 
 import {
   createTestLocalStore,
@@ -201,6 +202,28 @@ describe('ExercisesRepository', () => {
         /not found/
       )
       expect(listener).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['a kind other than photo or video', { kind: 'audio', fileName: 'a.m4a' }],
+      ['a path for a file name', { kind: 'photo', fileName: 'media/a.jpg' }],
+      ['a file name leaving the folder', { kind: 'photo', fileName: '..' }],
+      ['an empty file name', { kind: 'photo', fileName: '' }],
+      [
+        'a negative duration',
+        { kind: 'video', fileName: 'a.mp4', durationSeconds: -1 }
+      ],
+      [
+        'a fractional duration',
+        { kind: 'video', fileName: 'a.mp4', durationSeconds: 1.5 }
+      ]
+    ])('refuses Media with %s', async (_, media) => {
+      const squat = await exercises().create({ name: 'Squat' })
+
+      await expect(
+        exercises().setMedia(squat.id, media as ExerciseMedia)
+      ).rejects.toThrow(/Validation failed/)
+      expect(await exercises().list()).toEqual([squat])
     })
 
     it('tells subscribers after the write', async () => {

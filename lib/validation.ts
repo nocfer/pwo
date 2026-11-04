@@ -3,7 +3,7 @@
  * errors in field order and returns a ValidationResult.
  */
 
-import type { Exercise, ExerciseCategory } from '@/types'
+import type { Exercise, ExerciseCategory, ExerciseMedia } from '@/types'
 import type { ValidationError, ValidationResult } from '@/types/enhanced'
 import { ValidationErrorCode } from '@/types/enhanced'
 
@@ -119,6 +119,32 @@ export function validateExercise(
     )
   }
 
+  if (exercise.media) errors.push(...validateExerciseMedia(exercise.media).errors)
+
+  return result(errors)
+}
+
+/** A bare file name in the media folder: no path, never `.` or `..`. */
+const MEDIA_FILE_NAME = /^(?!\.\.?$)[^/\\]+$/
+
+export function validateExerciseMedia(media: ExerciseMedia): ValidationResult {
+  const errors: ValidationError[] = []
+  if (media.kind !== 'photo' && media.kind !== 'video') {
+    errors.push(err('media.kind', 'Media must be a photo or a video'))
+  }
+  if (typeof media.fileName !== 'string' || !MEDIA_FILE_NAME.test(media.fileName)) {
+    errors.push(err('media.fileName', 'Media file name must be a bare file name'))
+  }
+  const seconds = media.durationSeconds
+  if (seconds !== undefined && !(Number.isInteger(seconds) && seconds >= 0)) {
+    errors.push(
+      err(
+        'media.durationSeconds',
+        'Media duration must be a whole number of seconds',
+        ValidationErrorCode.INVALID_RANGE
+      )
+    )
+  }
   return result(errors)
 }
 
