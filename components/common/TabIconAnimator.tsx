@@ -1,5 +1,8 @@
 import React, { useEffect } from 'react'
-import { StyleSheet } from 'react-native'
+import {
+  StyleSheet,
+  type OpaqueColorValue
+} from 'react-native'
 
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Animated, {
@@ -23,7 +26,7 @@ export interface TabIconAnimatorProps {
   /** Base icon name (Ionicons, without the -outline suffix) */
   icon: TabIconName
   /** Icon tint color (provided by the tab bar) */
-  color: string
+  color: string | OpaqueColorValue
   /** Whether this tab is currently selected */
   focused: boolean
   /** Icon size – defaults to ANIMATION_PARAMS.iconSize (24) */

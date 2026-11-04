@@ -18,10 +18,9 @@ vi.mock('@/lib/mmkv', () => {
   }
 })
 
-// expo-modules-core needs the native runtime. Its UUID generator is the only
-// part app code uses; Node's is the same thing.
-vi.mock('expo-modules-core', () => ({
-  uuid: { v4: () => crypto.randomUUID() }
+// Ids come from expo-crypto's UUID v4; Node's is the same thing.
+vi.mock('expo-crypto', () => ({
+  randomUUID: () => crypto.randomUUID()
 }))
 
 // Mock expo-haptics

@@ -1,3 +1,4 @@
+import { absoluteFill } from '@/lib/utils/layout'
 import { haptics } from '@/lib/haptics'
 import { theme } from '@/theme/theme'
 import React, { useEffect, useRef, useState } from 'react'
@@ -133,7 +134,7 @@ export function ConfettiCelebration({
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...absoluteFill,
     zIndex: 1000,
     justifyContent: 'center',
     alignItems: 'center'

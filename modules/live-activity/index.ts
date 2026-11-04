@@ -8,7 +8,7 @@
  * app keeps working without a native rebuild.
  */
 
-import { requireOptionalNativeModule } from 'expo-modules-core'
+import { requireOptionalNativeModule } from 'expo'
 import { Platform } from 'react-native'
 
 type NativeLiveActivityModule = {
