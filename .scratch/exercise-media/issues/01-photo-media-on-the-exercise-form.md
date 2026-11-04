@@ -10,7 +10,7 @@ Design is variant B from the prototype (`prototype/exercise-media`, `6d137a8`): 
 
 **Blocked by:** None
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] A migration adds Media to the `exercises` table (kind, file name, optional
       duration). The `Exercise` type exposes it as an optional `media`.
@@ -75,3 +75,5 @@ with the right EXIF orientation; tapping the thumbnail opens the viewer (not the
 sheet) and a tap closes it; denying camera or photos shows the toast and it
 opens Settings (also check iOS "limited" photo access); the picker opens over
 the sheet on iOS; the photo survives an app restart and an update.
+
+**Resolved 2026-11-04.** Verified by the user on device (Motorola, Android 16) and merged to `main`.

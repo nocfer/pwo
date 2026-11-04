@@ -61,7 +61,7 @@ name against the documents directory at read time.
 
 ## Status (2026-11-04)
 
-All four tickets are implemented on `feature/exercise-media` and passed a two-axis code review
+All four tickets are implemented, verified on device and merged to `main` (2026-11-04). They were built on `feature/exercise-media` and passed a two-axis code review
 plus a fix-up pass. 528 tests pass, and tsc and the web export are clean. Every ticket is
 `ready-for-human` until these are checked on a real device (rebuild first: three native
 modules were added):

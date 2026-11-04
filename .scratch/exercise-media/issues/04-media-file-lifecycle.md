@@ -5,7 +5,7 @@ behind by a crash.
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [x] Deleting an Exercise deletes its Media files (and thumbnail) after the database
       delete commits.
@@ -51,3 +51,5 @@ Device checks still to do (box left unticked): deleting an Exercise with a photo
 removes the file from `Documents/media/`; an orphan dropped into that folder is
 gone after the next launch, and the photo of a saved Exercise is kept; start-up
 is no slower.
+
+**Resolved 2026-11-04.** Verified by the user on device (Motorola, Android 16) and merged to `main`.

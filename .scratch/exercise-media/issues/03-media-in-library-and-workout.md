@@ -8,7 +8,7 @@ Design is variant B from the prototype: `ProtoRowIcon` and `ProtoSessionMedia` s
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [ ] Library exercise rows fill the 40 px icon tile with the thumbnail and fall back to
       the icon when there is no Media.
@@ -61,3 +61,5 @@ photo in the tile and the icon otherwise; tapping a row thumbnail opens the
 viewer; the expanded card thumbnail in all three layouts opens the viewer
 and leaves the Workout (timers, active set) as it was; a long Library list
 scrolls smoothly with many photos.
+
+**Resolved 2026-11-04.** Verified by the user on device (Motorola, Android 16) and merged to `main`.

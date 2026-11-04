@@ -6,7 +6,7 @@ viewer.
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** resolved
 
 - [ ] The add sheet offers "Record video". Recording stops at 15 s
       (`videoMaxDuration`), at medium quality.
@@ -76,3 +76,5 @@ The review accepted these as they are; nothing is built for them:
 - Android records at the device's default quality. `videoQuality` works only
   on iOS.
 - A picked video with an unknown duration is accepted, with no duration stored.
+
+**Resolved 2026-11-04.** Verified by the user on device (Motorola, Android 16) and merged to `main`.
