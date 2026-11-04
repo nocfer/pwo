@@ -69,3 +69,10 @@ the form, in the Library and on the Workout card with its play badge; the viewer
 plays muted and looping straight away, a tap closes it, and the player stops;
 music from another app keeps playing; iOS asks for the microphone with the new
 string on first recording.
+
+### 2026-11-04 — review: two limits kept as known limits
+
+The review accepted these as they are; nothing is built for them:
+- Android records at the device's default quality. `videoQuality` works only
+  on iOS.
+- A picked video with an unknown duration is accepted, with no duration stored.
