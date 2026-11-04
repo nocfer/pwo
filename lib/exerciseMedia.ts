@@ -71,7 +71,7 @@ export type ExerciseSave = ExerciseInput & {
 
 export async function saveExercise(
   exercises: ExercisesRepository,
-  removeFile: RemoveMediaFiles,
+  removeFiles: RemoveMediaFiles,
   { id, media, ...input }: ExerciseSave
 ): Promise<Exercise> {
   // A new Exercise is written with its Media in one transaction, so a failed
@@ -82,18 +82,18 @@ export async function saveExercise(
     return saved
   }
   const replaced = await exercises.setMedia(saved.id, media)
-  if (replaced) removeFile(replaced)
+  if (replaced) removeFiles(replaced)
   return { ...saved, media: media ?? undefined }
 }
 
 /** Deletes Exercises, then their Media files once the delete has committed. */
 export async function deleteExercises(
   exercises: ExercisesRepository,
-  removeFile: RemoveMediaFiles,
+  removeFiles: RemoveMediaFiles,
   ids: readonly string[]
 ): Promise<void> {
   const removed = await exercises.remove(ids)
-  removed.forEach(removeFile)
+  removed.forEach(removeFiles)
 }
 
 /**

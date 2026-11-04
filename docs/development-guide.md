@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
 1. **Create file**: `hooks/data/useNewData.ts` or `hooks/workout/useNewLogic.ts`
 2. **Read data**: `useLiveQuery('exercises', read)` from `context/RepositoryContext.tsx` returns `{ data, loading, error }` and re-reads whenever the Repository signals a change; `read` must be stable
 3. **Export from barrel**: `hooks/data/index.ts` or `hooks/workout/index.ts`
-4. **Add tests**: `__tests__/hooks/useNewData.test.ts`
+4. **Add tests**: `__tests__/hooks/data/useNewData.test.ts` (mirrors the source path)
 
 ### Add a New Screen
 

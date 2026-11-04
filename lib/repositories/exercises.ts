@@ -13,6 +13,9 @@ import { uuid } from 'expo-modules-core'
 
 export type ExerciseInput = Pick<Exercise, 'name' | 'category' | 'icon'>
 
+/** A new Exercise: its fields and, optionally, its Media. */
+export type NewExercise = ExerciseInput & Pick<Exercise, 'media'>
+
 type ExerciseRow = {
   id: string
   name: string
@@ -135,7 +138,7 @@ export async function exerciseNamed(
 /** Throws unless `input` may be stored under `id` (absent for a new Exercise). */
 async function assertStorable(
   tx: DriverHandle,
-  input: ExerciseInput & Pick<Exercise, 'media'>,
+  input: NewExercise,
   id: string | null
 ): Promise<void> {
   assertValid(validateExercise(input))
@@ -147,7 +150,7 @@ async function assertStorable(
 /** Validates and stores a new Exercise, with its Media if given, under a fresh id. */
 export async function createExercise(
   tx: DriverHandle,
-  { media, ...input }: ExerciseInput & Pick<Exercise, 'media'>
+  { media, ...input }: NewExercise
 ): Promise<ExerciseRow> {
   await assertStorable(tx, { ...input, media }, null)
   const now = new Date().toISOString()
@@ -208,7 +211,7 @@ export function createExercisesRepository(
     },
 
     async create(
-      input: ExerciseInput & Pick<Exercise, 'media'>
+      input: NewExercise
     ): Promise<Exercise> {
       const row = await driver.transaction(tx => createExercise(tx, input))
       changes.notify()
