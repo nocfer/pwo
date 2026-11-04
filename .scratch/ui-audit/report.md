@@ -11,8 +11,9 @@ Two navigation modes were exercised:
 | 3-button (as found) | `[0,2148] → [1080,2280]` | 132 px (48 dp) |
 | gesture | `[0,2214] → [1080,2280]` | 66 px (24 dp) |
 
-Screenshots are in `shots/`. The app was seeded with 10 exercises, 3 programs and
-31 logs (`seed.py`) so lists, detail and progress surfaces had real content.
+Screenshots are in `shots/` (gitignored — they stay on the machine that ran the
+sweep). The app was seeded with 10 exercises, 3 programs and 31 logs (`seed.py`)
+so lists, detail and progress surfaces had real content.
 
 ---
 
