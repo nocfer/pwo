@@ -10,9 +10,17 @@ series is flat, which looks like a broken axis.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A timed block on the program detail reads as a hold with its duration, never `0 reps`
-- [ ] A rep block on the program detail is unchanged
-- [ ] Opening Statistics never shows zeroed totals once data exists: the tiles either keep their previous value, show a loading placeholder, or fill without a visible zero frame
-- [ ] A progression series with no variation gets distinct, sensible Y-axis labels rather than the same number three times
+- [x] A timed block on the program detail reads as a hold with its duration, never `0 reps`
+- [x] A rep block on the program detail is unchanged
+- [x] Opening Statistics never shows zeroed totals once data exists: the tiles either keep their previous value, show a loading placeholder, or fill without a visible zero frame
+- [x] A progression series with no variation gets distinct, sensible Y-axis labels rather than the same number three times
+
+## Comments
+
+`formatExerciseDetail` and `yAxisTicks` are covered by
+`__tests__/components/program/ProgramView.test.ts` and
+`__tests__/components/progress/LineChart.test.ts`. The skeleton itself was not
+captured — it lasts one frame — but the tiles render real values on open rather
+than zeroes.

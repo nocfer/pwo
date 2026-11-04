@@ -10,9 +10,9 @@ at the bottom, on both navigation modes, and still look right on iOS.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] In 3-button navigation no tab icon or label overlaps the system bar, and each tab's whole visible area is tappable (tapping the centre of a tab switches to it, it does not leave the app)
-- [ ] In gesture navigation neither label is struck through by the gesture pill
-- [ ] The active-workout mini bar, which docks directly above the tab bar, still sits flush against it with no gap and no clipping
-- [ ] iOS keeps its current 84 pt bar: the fix derives the extra height from the safe-area inset rather than adding a second constant
+- [x] In 3-button navigation no tab icon or label overlaps the system bar, and each tab's whole visible area is tappable (tapping the centre of a tab switches to it, it does not leave the app)
+- [x] In gesture navigation neither label is struck through by the gesture pill
+- [x] The active-workout mini bar, which docks directly above the tab bar, still sits flush against it with no gap and no clipping
+- [x] iOS keeps its current 84 pt bar: the fix derives the extra height from the safe-area inset rather than adding a second constant

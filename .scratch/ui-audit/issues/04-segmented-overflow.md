@@ -11,9 +11,9 @@ content rather than filling the row.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Profile shows the `Units` label and the `lb` / `kg` control entirely inside its card, both rounded corners intact
-- [ ] The Program editor's `Type` row shows the full label and the `Reps` / `Timed` control entirely inside its card
-- [ ] The control still reads as a compact segmented control, not a full-width one, and tapping either side still switches the value
-- [ ] The `Add exercises` picker's footer (same screen family) clears the system navigation bar, so its confirm button is fully visible
+- [x] Profile shows the `Units` label and the `lb` / `kg` control entirely inside its card, both rounded corners intact
+- [x] The Program editor's `Type` row shows the full label and the `Reps` / `Timed` control entirely inside its card
+- [x] The control still reads as a compact segmented control, not a full-width one, and tapping either side still switches the value
+- [x] The `Add exercises` picker's footer (same screen family) clears the system navigation bar, so its confirm button is fully visible

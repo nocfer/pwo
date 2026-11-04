@@ -9,10 +9,10 @@ modes, and should not gain a pointless gap in gesture mode.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The program kebab menu shows `Edit` and `Delete` fully, above the system bar, and both are tappable
-- [ ] The Home `Choose Program` sheet's last program row and its description are fully visible
-- [ ] The import preview's `Cancel` and `Add to library` are fully visible and tappable
-- [ ] The QR scanner's hint line is fully visible
-- [ ] Gesture mode does not introduce a gap where the system reserves less space
+- [x] The program kebab menu shows `Edit` and `Delete` fully, above the system bar, and both are tappable
+- [x] The Home `Choose Program` sheet's last program row and its description are fully visible
+- [x] The import preview's `Cancel` and `Add to library` are fully visible and tappable
+- [x] The QR scanner's hint line is fully visible
+- [x] Gesture mode does not introduce a gap where the system reserves less space

@@ -11,11 +11,11 @@ gesture strip.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Logging a set in 3-button mode: the `Log` button and the `SET n · exercise` / `weight × reps` summary are fully visible and tappable
-- [ ] During rest, `+15s` and `Skip rest` are fully visible and tappable without scrolling
-- [ ] A timed hold's footer action is fully visible and tappable
-- [ ] At the end of the recap's scroll, `Share` and `Done` are fully visible
-- [ ] In gesture mode none of the above gains a visible gap above the gesture pill
-- [ ] The recap's headline reads `1 set` for a single set and `N sets` above one
+- [x] Logging a set in 3-button mode: the `Log` button and the `SET n · exercise` / `weight × reps` summary are fully visible and tappable
+- [x] During rest, `+15s` and `Skip rest` are fully visible and tappable without scrolling
+- [x] A timed hold's footer action is fully visible and tappable
+- [x] At the end of the recap's scroll, `Share` and `Done` are fully visible
+- [x] In gesture mode none of the above gains a visible gap above the gesture pill
+- [x] The recap's headline reads `1 set` for a single set and `N sets` above one

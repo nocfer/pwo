@@ -8,8 +8,14 @@ appears, because the splash only has a dark variant.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] An unknown route renders in the app's own visual language, with the app's type and colours, and a clear way back to Home
+- [x] An unknown route renders in the app's own visual language, with the app's type and colours, and a clear way back to Home
 - [ ] A cold start with the system theme set to light shows a dark splash that matches the app background, with no white frame
-- [ ] The dark-mode splash is unchanged
+- [x] The dark-mode splash is unchanged
+
+## Comments
+
+The 404 screen was verified on the emulator. The splash colour is only baked into
+native resources, so it stays unverified until the next `expo prebuild` / native
+build — both `android/` and `ios/` are untracked and regenerated.
