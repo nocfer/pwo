@@ -7,6 +7,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "ios:device": "expo run:ios --device",
+    "apk:build": "scripts/build-apk.sh",
     "apk:serve": "scripts/serve-apk.sh",
     "web:serve": "scripts/serve-web.sh",
     "ios:sim": "PWO_APP_GROUP=1 expo run:ios",
