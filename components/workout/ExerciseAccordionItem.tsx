@@ -89,12 +89,19 @@ function TimedBadge() {
   )
 }
 
-/** 40 px rounded thumbnail; tapping it opens the viewer, never the card. */
+/**
+ * 40 px rounded thumbnail; tapping it (a 48 px target) opens the viewer, never
+ * the card.
+ */
 function LeadMedia({ media }: { media?: ExerciseMedia }) {
   if (!media) return null
   return (
     <View style={styles.leadMedia}>
-      <MediaThumbnail media={media} />
+      <MediaThumbnail
+        media={media}
+        radius={theme.radius.chip}
+        hitSlop={theme.spacing.xs}
+      />
     </View>
   )
 }
@@ -546,7 +553,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: theme.radius.chip,
-    overflow: 'hidden',
     backgroundColor: theme.colors.session.elevated
   },
   subLine: {

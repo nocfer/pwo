@@ -186,7 +186,11 @@ export function SearchableList({
           pointerEvents={selectionMode ? 'none' : 'auto'}
         >
           {item.media ? (
-            <MediaThumbnail media={item.media} />
+            <MediaThumbnail
+              media={item.media}
+              radius={theme.radius.md}
+              hitSlop={theme.spacing.xs}
+            />
           ) : (
             <Ionicons
               name={
@@ -350,8 +354,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: theme.spacing.md,
-    overflow: 'hidden'
+    marginRight: theme.spacing.md
   },
   itemContent: {
     flex: 1,

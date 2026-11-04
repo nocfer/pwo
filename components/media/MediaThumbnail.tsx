@@ -1,7 +1,8 @@
 /**
- * A still of an Exercise's Media that fills its parent (give the parent a size,
- * a radius and `overflow: 'hidden'`). A video shows its thumbnail and a small
- * play badge. Tapping it opens the full-screen viewer.
+ * A still of an Exercise's Media that fills its parent (give the parent a size),
+ * clipped to `radius`. A video shows its thumbnail and a small play badge.
+ * Tapping it opens the full-screen viewer. A tile under 44 px passes `hitSlop`;
+ * its parent must then not clip (`overflow: 'hidden'`), or the slop is cut off.
  */
 
 import { MediaViewer } from '@/components/media/MediaViewer'
@@ -14,13 +15,25 @@ import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 
-export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
+type Props = {
+  media: ExerciseMedia
+  radius?: number
+  hitSlop?: number
+}
+
+export function MediaThumbnail({ media, radius, hitSlop }: Props) {
   const [open, setOpen] = useState(false)
+  const reducedMotion = useReducedMotion()
   return (
     <>
       <Pressable
-        style={StyleSheet.absoluteFill}
+        style={[
+          StyleSheet.absoluteFill,
+          { borderRadius: radius, overflow: 'hidden' }
+        ]}
+        hitSlop={hitSlop}
         onPress={() => {
           haptics.buttonTap()
           setOpen(true)
@@ -33,7 +46,7 @@ export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           cachePolicy="memory-disk"
-          transition={theme.motion.duration.fast}
+          transition={reducedMotion ? 0 : theme.motion.duration.fast}
         />
         {media.kind === 'video' && (
           <View style={styles.playBadge} pointerEvents="none">

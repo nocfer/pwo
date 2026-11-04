@@ -365,6 +365,12 @@ describe('ExerciseAccordionItem', () => {
       }
     )
 
+    it('gives the 40 px thumbnail a tap target of at least 44 px', () => {
+      const result = render({ isExpanded: true, media })
+      const [thumb] = findByType(result, 'MediaThumbnail')
+      expect(40 + 2 * (thumb.props.hitSlop as number)).toBeGreaterThanOrEqual(44)
+    })
+
     it('shows no thumbnail when the Exercise has no Media', () => {
       const result = render({ isExpanded: true })
       expect(findByType(result, 'MediaThumbnail')).toHaveLength(0)

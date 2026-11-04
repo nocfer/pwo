@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type Props = {
@@ -20,10 +21,11 @@ type Props = {
 
 export function MediaViewer({ media, visible, onClose }: Props) {
   const insets = useSafeAreaInsets()
+  const reducedMotion = useReducedMotion()
   return (
     <Modal
       visible={visible}
-      animationType="fade"
+      animationType={reducedMotion ? 'none' : 'fade'}
       transparent
       statusBarTranslucent
       onRequestClose={onClose}

@@ -2,6 +2,8 @@ import path from 'path'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  // Same JSX runtime as the app (babel-preset-expo), so components need no React import.
+  esbuild: { jsx: 'automatic' },
   test: {
     globals: true,
     environment: 'node',
