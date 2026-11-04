@@ -1,17 +1,20 @@
 const colors = {
-  // Core surfaces — dark-first "electric" palette (aligned to redesign spec)
-  background: '#0A0B0E',
-  surface: '#14161B',
-  surfaceElevated: '#1C1D24', // ≈ #1c1e25
-  inset: '#0E0F13', // recessed input / segmented-control bg
-  text: '#F2F3F5',
-  textInverse: '#0A0B0E',
-  subtext: '#9A9DAB',
-  muted: '#6B6E7A',
-  faint: '#5B5E6B', // faintest text — section labels
-  border: '#23262F',
-  borderLight: '#2A2B36',
-  borderActive: '#2C3424', // active/selected card border (lime-tinted)
+  // Core surfaces — dark-first "electric" palette (readability v2 scale).
+  // Three surfaces, each separated by its own border at ~1.6:1:
+  // background → surface (1.19:1) → raised (1.21:1).
+  background: '#0B0C10',
+  surface: '#1C1F27',
+  surfaceElevated: '#2A2E39',
+  inset: '#0B0C10', // recessed input / segmented-control bg
+  text: '#F2F3F5', // 14.8:1 on surface
+  textInverse: '#0B0C10',
+  subtext: '#A3A6B4', // 6.8:1 on surface
+  muted: '#8A8D9A', // 5.0:1 on surface — never on raised (4.1:1)
+  // @deprecated same value as `muted`; kept as an alias to avoid call-site churn.
+  faint: '#8A8D9A',
+  border: '#3A3F4C', // ~1.6:1 on surface
+  borderLight: '#454B59', // ~1.9:1 on surface
+  borderActive: '#4A5626', // active/selected card border (lime-tinted)
 
   // Brand — electric lime, bright on dark backgrounds
   primary: '#C6F24E',
@@ -22,8 +25,11 @@ const colors = {
   // alpha is ~6:1 (see lib/utils/selection.ts).
   primarySelection: 'rgba(198, 242, 78, 0.35)',
   primaryGlow: 'rgba(198, 242, 78, 0.6)', // lime glow for shadows/scan line
-  primaryTint: '#1B1E14', // solid lime tint — badges / selected rows
-  primaryTextOn: '#0A0B0E', // ⚠ dark: lime is a light color, content on a primary fill must be dark
+  primaryTint: '#222814', // solid lime tint — badges / selected rows (1.08:1 on surface)
+  primaryTextOn: '#0B0C10', // ⚠ dark: lime is a light color, content on a primary fill must be dark
+  // Selection affordance: lime border on the selected/current row. Always paired
+  // with the left bar + tint fill — never colour alone (readability v2 rule 4).
+  borderSelected: '#C6F24E',
 
   // Accent — amber-400 (supporting role: streak/flame)
   accent: '#FBBF24',
@@ -55,52 +61,57 @@ const colors = {
     skillBg: 'rgba(52, 211, 153, 0.12)'
   },
 
-  // Phase palette — solid hex pre-computed against surface #14151A
+  // Phase palette — solid hex mixed as 10% hue over surface #1C1F27 so each chip
+  // reads as a light tint of its phase colour, never as a hole in the surface
+  // (1.19–1.28:1 vs surface; muted text does not pass AA on these, use subtext
+  // or the phase colour on top).
   phases: {
     warmup: '#FB923C',
-    warmupBg: '#1D1813',
+    warmupBg: '#322B29',
     working: '#C6F24E',
-    workingBg: '#1B1E14',
+    workingBg: '#2D342B',
     break: '#56E0F0',
-    breakBg: '#151D20',
+    breakBg: '#22323B',
     done: '#34D399',
-    doneBg: '#161E1B'
+    doneBg: '#1E3132'
   },
 
   // Consistency-heatmap intensity ramp — none → peak (lime). Shared design token.
-  heatmap: ['#16181E', '#1F3A2A', '#246B45', '#34D399', '#C6F24E'],
+  heatmap: ['#2A2E39', '#1F3A2A', '#246B45', '#34D399', '#C6F24E'],
 
-  overlayGlass: 'rgba(20, 21, 26, 0.95)',
+  overlayGlass: 'rgba(28, 31, 39, 0.95)', // = surface at 95%
   overlay: 'rgba(0, 0, 0, 0.6)',
-  skeleton: '#1C1D24',
-  skeletonHighlight: '#2A2B36',
+  skeleton: '#2A2E39',
+  skeletonHighlight: '#3A3F4C',
 
   // Elevated overlay surface — sheets, toasts, elevated cards (spec "elevated").
-  // Distinct from surfaceElevated (#1C1D24); matches session.elevated.
-  surfaceOverlay: '#1A1D24',
-  // Disabled fill for buttons / chips (spec #1c1e25). Dark, recessed, inert.
-  disabledBg: '#1C1E25',
+  // Matches surfaceElevated and session.elevated.
+  surfaceOverlay: '#2A2E39',
+  // Disabled fill for buttons / chips — sits on the raised surface; the inert
+  // state itself is carried by opacity at the component.
+  disabledBg: '#2A2E39',
 
   // Workout Session ("Flow") redesign palette — scoped to the session screen.
   // Centralized here so session components stay free of literal hex.
   session: {
     // surfaces
-    appBg: '#0A0B0E',
+    appBg: '#0B0C10',
     backdrop: '#060708',
-    panel: '#14161B',
-    elevated: '#1A1D24',
-    hairline: '#23262F',
-    activeBorder: '#2C3424',
+    panel: '#1C1F27',
+    elevated: '#2A2E39',
+    hairline: '#3A3F4C',
+    activeBorder: '#4A5626',
     // text
     textPrimary: '#F2F3F5',
-    subtext: '#9A9DAB',
-    muted: '#6B6E7A',
-    faint: '#5B5E6B',
+    subtext: '#A3A6B4',
+    muted: '#8A8D9A',
+    // @deprecated same value as `muted`; alias kept for call-site compatibility.
+    faint: '#8A8D9A',
     // lime (primary/active)
     lime: '#C6F24E',
-    onLime: '#0A0B0E',
-    limeTintBg: '#1B1E14',
-    limeMutedText: '#9AA86A',
+    onLime: '#0B0C10',
+    limeTintBg: '#222814',
+    limeMutedText: '#C3CC8E',
     limeGlow: 'rgba(198, 242, 78, 0.2)', // radial glow behind the live hold ring
     // cyan (rest/info)
     cyan: '#56E0F0',
@@ -120,27 +131,27 @@ const colors = {
     dangerEditorBg: '#1F1417',
     dangerBorder: '#3A2226',
     // skipped
-    skippedText: '#5B5E6B',
-    skippedNum: '#4D505C',
+    skippedText: '#8A8D9A',
+    skippedNum: '#8A8D9A',
     // component-specific
-    badgeUpNextBg: '#181A20',
+    badgeUpNextBg: '#2A2E39',
     collapsedDoneBorder: '#18241D',
-    collapsedPendingBg: '#101116',
-    collapsedPendingBorder: '#1C1E25',
-    chevronBg: '#181A20',
-    chevronIcon: '#8A8D99',
-    pendingCheckBorder: '#2A2D36',
+    collapsedPendingBg: '#0B0C10',
+    collapsedPendingBorder: '#3A3F4C',
+    chevronBg: '#2A2E39',
+    chevronIcon: '#A3A6B4',
+    pendingCheckBorder: '#454B59',
     addSetBorder: '#2F3A26',
-    trackBg: '#16181E',
+    trackBg: '#2A2E39',
     completedValue: '#7C8A82',
-    completedNum: '#6B6E7A',
-    controlBg: '#23262F',
+    completedNum: '#8A8D9A',
+    controlBg: '#2A2E39',
     // inline editor
-    editorBorder: '#2C303B',
+    editorBorder: '#454B59',
     editorScrim: 'rgba(5, 6, 8, 0.62)',
     doneBtnBg: '#2A2E38',
     // rest sheet
-    ringTrack: '#1A1E24'
+    ringTrack: '#2A2E39'
   }
 } as const
 
@@ -161,6 +172,15 @@ const spacing = {
   lg: 16,
   xl: 24,
   xxl: 40
+} as const
+
+// Selection affordances — the shared geometry of the "current item" mark
+// (readability v2 rule 4: lime 1.5 px border + 4 px lime left bar + lime tint
+// fill; never tint alone). Colours live in `colors` (borderSelected/primaryTint);
+// this is the one shared measurement. Not a radius and not a spacing step: the
+// bar is a fixed 4 px regardless of layout scale. Applied by the row rebuild.
+const selection = {
+  selectedBar: 4
 } as const
 
 const radius = {
@@ -506,6 +526,7 @@ export const theme = {
   colors,
   fonts,
   spacing,
+  selection,
   radius,
   shadows,
   motion,
