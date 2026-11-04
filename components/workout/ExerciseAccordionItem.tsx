@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
   leadMedia: {
     width: 40,
     height: 40,
-    borderRadius: 10,
+    borderRadius: theme.radius.chip,
     overflow: 'hidden',
     backgroundColor: theme.colors.session.elevated
   },

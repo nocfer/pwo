@@ -1,6 +1,6 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LocalStoreState } from '@/context/RepositoryContext'
 import { useExerciseMedia } from '@/hooks/data/useExercises'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   createTestLocalStore,
