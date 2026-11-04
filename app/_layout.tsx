@@ -1,4 +1,5 @@
 import { LoadingScreen } from '@/components/common/LoadingScreen'
+import { MediaSweep } from '@/components/media/MediaSweep'
 import { RepositoryProvider } from '@/context/RepositoryContext'
 import { theme } from '@/theme/theme'
 import {
@@ -72,6 +73,7 @@ export default function RootLayout() {
         loading state until it is (useLiveQuery, useLocalStoreState()).
       */}
       <RepositoryProvider>
+        <MediaSweep />
         <RootLayoutNav />
         <StatusBar style="light" />
         <Toast />

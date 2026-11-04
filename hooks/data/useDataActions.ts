@@ -3,7 +3,11 @@ import {
   useLocalStoreState
 } from '@/context/RepositoryContext'
 import { completeSession } from '@/lib/completeSession'
-import { saveExercise, type ExerciseSave } from '@/lib/exerciseMedia'
+import {
+  deleteExercises,
+  saveExercise,
+  type ExerciseSave
+} from '@/lib/exerciseMedia'
 import { removeMediaFile } from '@/lib/mediaFiles'
 import type {
   ProgramInput,
@@ -27,10 +31,11 @@ export function useDataActions() {
       /** Saves an Exercise, then its Media when given (null clears it). */
       upsertExercise: async (exercise: ExerciseSave) =>
         saveExercise(repositories().exercises, removeMediaFile, exercise),
+      /** Deletes Exercises, then their Media files. */
       deleteExercise: async (id: string) =>
-        repositories().exercises.remove([id]),
+        deleteExercises(repositories().exercises, removeMediaFile, [id]),
       deleteExercises: async (ids: string[]) =>
-        repositories().exercises.remove(ids),
+        deleteExercises(repositories().exercises, removeMediaFile, ids),
       /** Why deleting these Exercises would be refused, or null. */
       exerciseRemovalRefusal: async (ids: string[]) =>
         repositories().exercises.removalRefusal(ids),

@@ -237,18 +237,23 @@ export function createExercisesRepository(
 
     removalRefusal: (ids: readonly string[]) => removalRefusal(driver, ids),
 
-    /** Refuses, naming the Programs, while any Program uses one of `ids`. */
-    async remove(ids: readonly string[]): Promise<void> {
-      if (!ids.length) return
-      await driver.transaction(async tx => {
+    /**
+     * Refuses, naming the Programs, while any Program uses one of `ids`.
+     * Answers with the removed Exercises' Media, so the caller can delete
+     * those files once this has committed.
+     */
+    async remove(ids: readonly string[]): Promise<ExerciseMedia[]> {
+      if (!ids.length) return []
+      const removed = await driver.transaction(async tx => {
         const refusal = await removalRefusal(tx, ids)
         if (refusal) throw new Error(refusal)
-        await tx.exec(
-          `DELETE FROM exercises WHERE id IN (${placeholders(ids)})`,
+        return tx.query<ExerciseRow>(
+          `DELETE FROM exercises WHERE id IN (${placeholders(ids)}) RETURNING *`,
           ids
         )
       })
       changes.notify()
+      return removed.flatMap(row => toMedia(row) ?? [])
     }
   }
 }
