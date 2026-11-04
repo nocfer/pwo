@@ -4,7 +4,11 @@
 
 export { useDataActions } from './useDataActions'
 export { useDisplayName } from './useDisplayName'
-export { useExerciseNames, useExercises } from './useExercises'
+export {
+  useExerciseMedia,
+  useExerciseNames,
+  useExercises
+} from './useExercises'
 export { usePrograms } from './usePrograms'
 export {
   isPRRecent,

@@ -5,7 +5,7 @@
 import { formatCategoryLabel, getCategoryColors } from '@/lib/utils'
 import { layoutShift } from '@/lib/motion'
 import { theme } from '@/theme/theme'
-import type { Program } from '@/types'
+import type { ExerciseMedia, Program } from '@/types'
 import type { DataType } from '@/types/enhanced'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useMemo, useState } from 'react'
@@ -13,6 +13,7 @@ import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { EmptyState, LoadingScreen, SwipeableListItem } from '../common'
 import { Checkbox } from '@/components/ui'
+import { MediaThumbnail } from '@/components/media/MediaThumbnail'
 import { SearchInput } from '../common/SearchInput'
 import { ProgramListItem } from './ProgramListItem'
 
@@ -24,6 +25,7 @@ type ListItem = {
   updatedAt?: string
   category?: string
   icon?: string
+  media?: ExerciseMedia
   [key: string]: unknown
 }
 
@@ -178,14 +180,23 @@ export function SearchableList({
         onPress={() => handleItemPress(item)}
         onLongPress={() => handleItemLongPress(item)}
       >
-        <View style={[styles.itemIcon, { backgroundColor: catColors.bg }]}>
-          <Ionicons
-            name={
-              (item.icon as keyof typeof Ionicons.glyphMap) || 'fitness-outline'
-            }
-            size={20}
-            color={catColors.color}
-          />
+        {/* In selection mode a tap on the thumbnail selects the row instead. */}
+        <View
+          style={[styles.itemIcon, { backgroundColor: catColors.bg }]}
+          pointerEvents={selectionMode ? 'none' : 'auto'}
+        >
+          {item.media ? (
+            <MediaThumbnail media={item.media} />
+          ) : (
+            <Ionicons
+              name={
+                (item.icon as keyof typeof Ionicons.glyphMap) ||
+                'fitness-outline'
+              }
+              size={20}
+              color={catColors.color}
+            />
+          )}
         </View>
 
         <View style={styles.itemContent}>
@@ -339,7 +350,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: theme.spacing.md
+    marginRight: theme.spacing.md,
+    overflow: 'hidden'
   },
   itemContent: {
     flex: 1,

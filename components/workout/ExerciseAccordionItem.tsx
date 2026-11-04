@@ -1,5 +1,7 @@
+import { MediaThumbnail } from '@/components/media/MediaThumbnail'
 import { formatClock, formatHold } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
+import type { ExerciseMedia } from '@/types'
 import type { ExerciseState } from '@/types/workout'
 import {
   isTimedExercise,
@@ -44,6 +46,11 @@ export type ExerciseAccordionItemProps = {
   hold?: HoldFocusState | null
   /** Tap the target duration to adjust it (timed focus, ready phase). */
   onAdjustTarget?: () => void
+  /**
+   * The Exercise's Media, read from the LocalStore by the caller (never part
+   * of the Workout snapshot). Shown before the name on the expanded card.
+   */
+  media?: ExerciseMedia
 }
 
 type ExerciseStatus = 'now' | 'done' | 'next'
@@ -78,6 +85,16 @@ function TimedBadge() {
   return (
     <View style={styles.timedBadge}>
       <Text style={styles.timedBadgeText}>TIMED</Text>
+    </View>
+  )
+}
+
+/** 40 px rounded thumbnail; tapping it opens the viewer, never the card. */
+function LeadMedia({ media }: { media?: ExerciseMedia }) {
+  if (!media) return null
+  return (
+    <View style={styles.leadMedia}>
+      <MediaThumbnail media={media} />
     </View>
   )
 }
@@ -152,7 +169,8 @@ export function ExerciseAccordionItem({
   canMoveDown = true,
   focusedField,
   hold,
-  onAdjustTarget
+  onAdjustTarget,
+  media
 }: ExerciseAccordionItemProps) {
   const status = getStatus(exercise)
   const total = exercise.sets.length
@@ -186,6 +204,7 @@ export function ExerciseAccordionItem({
           accessibilityRole="header"
           accessibilityLabel={`${exercise.exerciseName}, ${ready ? 'ready to hold' : 'holding'}`}
         >
+          <LeadMedia media={media} />
           <Text style={styles.expandedName} numberOfLines={1}>
             {exercise.exerciseName}
           </Text>
@@ -260,6 +279,7 @@ export function ExerciseAccordionItem({
           accessibilityRole="header"
           accessibilityLabel={`${exercise.exerciseName}, expanded`}
         >
+          <LeadMedia media={media} />
           <Text style={styles.expandedName} numberOfLines={1}>
             {exercise.exerciseName}
           </Text>
@@ -319,6 +339,7 @@ export function ExerciseAccordionItem({
           accessibilityRole="header"
           accessibilityLabel={`${exercise.exerciseName}, expanded`}
         >
+          <LeadMedia media={media} />
           <Text style={styles.expandedName} numberOfLines={1}>
             {exercise.exerciseName}
           </Text>
@@ -520,6 +541,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: theme.fonts.semiBold,
     color: theme.colors.session.textPrimary
+  },
+  leadMedia: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: theme.colors.session.elevated
   },
   subLine: {
     fontSize: 12,

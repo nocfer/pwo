@@ -18,6 +18,7 @@ import {
 } from '@/context/WorkoutExecutionContext'
 import {
   useDataActions,
+  useExerciseMedia,
   useExerciseNames,
   useExercises,
   usePrograms,
@@ -89,6 +90,7 @@ function WorkoutSessionContent() {
   } = useWorkoutExecution()
   useWorkoutPersistence()
   useLiveActivitySync()
+  const mediaByExerciseId = useExerciseMedia()
   const {
     remainingMs: restRemainingMs,
     isActive: restTimerActive,
@@ -592,6 +594,7 @@ function WorkoutSessionContent() {
                             )
                         : undefined
                     }
+                    media={mediaByExerciseId.get(ex.exerciseId)}
                   />
                 </View>
               ))}

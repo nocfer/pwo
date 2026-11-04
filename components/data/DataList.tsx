@@ -82,6 +82,7 @@ export function DataList({
         // Exercise
         baseItem.category = item.category
         baseItem.icon = item.icon
+        baseItem.media = item.media
       } else {
         // Program
         if ('description' in item) {
