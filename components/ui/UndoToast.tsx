@@ -54,7 +54,9 @@ export default function UndoToast({
 
   // Keep latest callbacks without restarting the countdown each render.
   const onCompleteRef = useRef(onComplete)
-  onCompleteRef.current = onComplete
+  useEffect(() => {
+    onCompleteRef.current = onComplete
+  }, [onComplete])
 
   const fireComplete = () => onCompleteRef.current()
 

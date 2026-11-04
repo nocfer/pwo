@@ -67,12 +67,12 @@ export function SwipeableListItem({
     haptics.swipeAction()
     // Trigger the bounce when the panel opens; under reduce-motion the trash
     // icon simply appears (no scale/rotate spring).
-    appeared.value = 0
-    appeared.value = reduced ? 1 : withDelay(50, withSpring(1, BOUNCE_SPRING))
+    appeared.set(0)
+    appeared.set(reduced ? 1 : withDelay(50, withSpring(1, BOUNCE_SPRING)))
   }, [appeared, reduced])
 
   const handleClose = useCallback(() => {
-    appeared.value = 0
+    appeared.set(0)
   }, [appeared])
 
   const renderRightActions = useCallback(

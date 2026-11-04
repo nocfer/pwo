@@ -391,13 +391,16 @@ function WorkoutSessionContent() {
 
   // Locate the single active/editing set (drives the footer Log bar).
   const activeLoc = useMemo(() => {
-    for (let i = 0; i < state.exercises.length; i++) {
-      const j = state.exercises[i].sets.findIndex(
-        s => s.status === 'active' || s.status === 'editing'
+    const exerciseIndex = state.exercises.findIndex(exercise =>
+      exercise.sets.some(
+        set => set.status === 'active' || set.status === 'editing'
       )
-      if (j !== -1) return { exerciseIndex: i, setIndex: j }
-    }
-    return null
+    )
+    if (exerciseIndex === -1) return null
+    const setIndex = state.exercises[exerciseIndex].sets.findIndex(
+      set => set.status === 'active' || set.status === 'editing'
+    )
+    return { exerciseIndex, setIndex }
   }, [state.exercises])
 
   // ---- Timed (hold) active set ----
@@ -783,7 +786,7 @@ export default function ProgramSession() {
   const id = params.id as string
   const index = Number(params.index)
 
-  const persisted = useMemo(readPersistedWorkout, [])
+  const persisted = useMemo(() => readPersistedWorkout(), [])
   const persistedState =
     persisted &&
     !persisted.isCompleted &&

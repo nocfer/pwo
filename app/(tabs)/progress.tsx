@@ -20,7 +20,7 @@ import { haptics } from '@/lib/haptics'
 import { theme } from '@/theme/theme'
 import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Animated,
   RefreshControl,
@@ -68,9 +68,11 @@ export default function StatisticsScreen() {
     staggerDelay: 80
   })
 
-  const sectionAnims = useRef(
+  // One fade/slide value per section, created once and driven by the effects
+  // below.
+  const [sectionAnims] = useState(() =>
     Array.from({ length: SECTION_COUNT }, () => new Animated.Value(0))
-  ).current
+  )
 
   const animateSections = useCallback(() => {
     Animated.stagger(

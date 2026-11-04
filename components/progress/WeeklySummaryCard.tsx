@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/common/Skeleton'
 import { useConsistencyData, useWeeklyStats } from '@/hooks/data'
 import { theme } from '@/theme/theme'
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 import ProgressCardError from './ProgressCardError'
 import ProgressEmptyState from './ProgressEmptyState'
@@ -24,7 +24,7 @@ export default function WeeklySummaryCard({ onStartWorkout }: Props) {
   // timezone skew of a client-computed previous-week date).
   const { data: consistency } = useConsistencyData(MINI_BARS)
 
-  const fadeAnim = useRef(new Animated.Value(0)).current
+  const [fadeAnim] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     if (!loading) {

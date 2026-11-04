@@ -18,7 +18,7 @@ import { workoutReducer } from '@/context/workoutReducer'
 import { consumePendingRestAction } from '@/modules/live-activity'
 import type { WorkoutAction, WorkoutState } from '@/types/workout'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AppState } from 'react-native'
 
 export type ActiveWorkoutSurface = {
@@ -136,18 +136,19 @@ export function useActiveWorkoutSurface(): UseActiveWorkoutSurfaceReturn {
     return () => sub.remove()
   }, [extendRest, skipRest])
 
-  const surfaceRef = useRef<ActiveWorkoutSurface | null>(null)
-  surfaceRef.current =
-    state && !state.isCompleted ? buildSurface(state, now) : null
+  // Derived each render: `now` ticks every second while a workout is live, so
+  // this is recomputed anyway. It is a render value, not a ref.
+  const surface = state && !state.isCompleted ? buildSurface(state, now) : null
 
   const openSession = useCallback(() => {
-    const s = surfaceRef.current
-    if (!s) return
-    router.push(`/programs/${s.programSlug}/session/${s.sessionIndex}`)
-  }, [router])
+    if (!surface) return
+    router.push(
+      `/programs/${surface.programSlug}/session/${surface.sessionIndex}`
+    )
+  }, [router, surface])
 
   return {
-    surface: surfaceRef.current,
+    surface,
     extendRest,
     skipRest,
     openSession

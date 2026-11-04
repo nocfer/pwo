@@ -1,6 +1,6 @@
 import { theme } from '@/theme/theme'
 import { LinearGradient } from 'expo-linear-gradient'
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Animated, StyleSheet, View, ViewStyle } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
@@ -20,7 +20,7 @@ export function Skeleton({
   delay = 0,
   style
 }: SkeletonProps) {
-  const shimmerAnim = useRef(new Animated.Value(0)).current
+  const [shimmerAnim] = useState(() => new Animated.Value(0))
   const reducedMotion = useReducedMotion()
 
   useEffect(() => {

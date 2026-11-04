@@ -7,7 +7,7 @@ import { isPRRecent, useExercises, usePRs } from '@/hooks/data'
 import { theme } from '@/theme/theme'
 import { Exercise } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native'
 import PRItem from './PRItem'
 import ProgressCardError from './ProgressCardError'
@@ -21,7 +21,7 @@ type Props = {
 export default function PersonalRecordsCard({ limit = 3, onViewAll }: Props) {
   const { data: prsData, loading, error } = usePRs(limit)
   const { data: exercises } = useExercises()
-  const fadeAnim = useRef(new Animated.Value(0)).current
+  const [fadeAnim] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     if (!loading) {

@@ -1,6 +1,6 @@
 import { getTodayIndex } from '@/lib/utils/date'
 import { theme } from '@/theme/theme'
-import React, { useEffect, useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 
 type WeeklyChartProps = {
@@ -43,9 +43,11 @@ export function WeeklyChart({
   const todayIndex = getTodayIndex()
   const { shiftedData, shiftedDays } = useShiftedWeeklyData(data, todayIndex)
 
-  const animatedValues = useRef(
-    shiftedData.map(() => new Animated.Value(0))
-  ).current
+  // One animated value per bar. Bars are a fixed 7 (the hook pads), so the
+  // array is created once and only ever driven by the effect below.
+  const [animatedValues] = useState(() =>
+    Array.from({ length: 7 }, () => new Animated.Value(0))
+  )
   const max = maxValue || Math.max(...shiftedData, 1)
 
   useEffect(() => {
