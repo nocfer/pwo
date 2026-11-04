@@ -47,3 +47,6 @@ _bmad/*
 _bmad_output/*
 
 .claude/*
+
+# Gradle output of local Expo modules
+modules/*/android/build/
