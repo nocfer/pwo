@@ -18,3 +18,4 @@ export {
   type ProgramWithPriority,
   type RecentActivityEntry
 } from './programPrioritization'
+export { selectionColor } from './selection'

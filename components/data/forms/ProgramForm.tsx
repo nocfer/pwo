@@ -13,7 +13,8 @@ import {
   formatCount,
   formatTime,
   getCategoryColors,
-  mmssToSeconds
+  mmssToSeconds,
+  selectionColor
 } from '@/lib/utils'
 import { VALID_EXERCISE_CATEGORIES, validateProgram } from '@/lib/validation'
 import { theme } from '@/theme/theme'
@@ -518,7 +519,7 @@ export function ProgramForm({
             placeholder="e.g. Upper Body Strength"
             placeholderTextColor={theme.colors.muted}
             style={[styles.nameInput, nameFocused && styles.nameInputFocused]}
-            selectionColor={theme.colors.primary}
+            selectionColor={selectionColor}
             cursorColor={theme.colors.primary}
             onFocus={() => setNameFocused(true)}
             onBlur={() => setNameFocused(false)}
@@ -773,7 +774,7 @@ export function ProgramForm({
                                       }
                                       keyboardType="number-pad"
                                       style={styles.perSetInput}
-                                      selectionColor={theme.colors.primary}
+                                      selectionColor={selectionColor}
                                     />
                                   </View>
                                 ))}
@@ -821,7 +822,7 @@ export function ProgramForm({
                                       }
                                       keyboardType="number-pad"
                                       style={styles.perSetInput}
-                                      selectionColor={theme.colors.primary}
+                                      selectionColor={selectionColor}
                                     />
                                   </View>
                                 ))}
@@ -838,7 +839,7 @@ export function ProgramForm({
                             placeholder="e.g. Pause 1s at the bottom"
                             placeholderTextColor={theme.colors.muted}
                             style={styles.noteInput}
-                            selectionColor={theme.colors.primary}
+                            selectionColor={selectionColor}
                           />
                         </View>
                       </View>

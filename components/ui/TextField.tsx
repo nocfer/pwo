@@ -7,6 +7,7 @@
  */
 
 import { theme } from '@/theme/theme'
+import { selectionColor } from '@/lib/utils/selection'
 import { useState } from 'react'
 import {
   KeyboardTypeOptions,
@@ -103,8 +104,9 @@ export default function TextField({
         textContentType={textContentType}
         returnKeyType={returnKeyType}
         onSubmitEditing={onSubmitEditing}
-        // Lime caret on both platforms.
-        selectionColor={theme.colors.primary}
+        // Lime caret; the selection wash is toned down on Android, where the
+        // colour is painted opaque (see lib/utils/selection.ts).
+        selectionColor={selectionColor}
         cursorColor={theme.colors.primary}
         onFocus={() => {
           setFocused(true)
