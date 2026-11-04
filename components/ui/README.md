@@ -174,7 +174,7 @@ value yourself for an animated sweep (see `UndoToast`).
 
 ### Sheet
 Bottom sheet: grab handle + optional title + content over a tappable scrim.
-Top corners `radius.sheet` (26), slides up.
+Top corners `radius.sheet` (26), fades in with the scrim. Don't add a Reanimated `entering`/`exiting` layout animation inside it: within a `Modal` on Android it desyncs the panel from its layout and real (moving) taps get cancelled.
 
 | Prop | Type |
 |---|---|

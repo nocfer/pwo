@@ -1,17 +1,18 @@
 /**
  * Sheet — bottom sheet: grab handle + optional title + content over a tappable
- * backdrop scrim. Top corners use radius 26; slides up (snaps under reduced-
- * motion). Tapping the scrim or the hardware back closes it via onClose.
+ * backdrop scrim. Top corners use radius 26; fades in with the scrim (snaps
+ * under reduced-motion). Tapping the scrim or the hardware back closes it via
+ * onClose.
+ *
+ * No Reanimated layout animation on the panel: inside a Modal on Android it
+ * leaves the native view ~60dp off its layout, so Pressability cancels any
+ * press whose finger moves at all (every real tap) — only still taps worked.
  */
 
 import { theme } from '@/theme/theme'
 import { ReactNode } from 'react'
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
-import Animated, {
-  SlideInDown,
-  SlideOutDown,
-  useReducedMotion
-} from 'react-native-reanimated'
+import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 type Props = {
@@ -38,15 +39,7 @@ export default function Sheet({ visible, onClose, title, children }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Close"
       >
-        <Animated.View
-          entering={
-            reducedMotion
-              ? undefined
-              : SlideInDown.duration(theme.motion.duration.slow)
-          }
-          exiting={
-            reducedMotion ? undefined : SlideOutDown.duration(theme.motion.duration.base)
-          }
+        <View
           style={[styles.sheet, { paddingBottom: insets.bottom + theme.spacing.lg }]}
         >
           {/* Stop taps inside the sheet from closing it. */}
@@ -55,7 +48,7 @@ export default function Sheet({ visible, onClose, title, children }: Props) {
             {title && <Text style={styles.title}>{title}</Text>}
             {children}
           </Pressable>
-        </Animated.View>
+        </View>
       </Pressable>
     </Modal>
   )
