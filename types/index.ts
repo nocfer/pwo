@@ -6,7 +6,7 @@
 export type { Log, LogSet } from './log'
 
 // Exercise types
-export type { Exercise, ExerciseCategory } from './exercise'
+export type { Exercise, ExerciseCategory, ExerciseMedia } from './exercise'
 
 // Program types
 export type {

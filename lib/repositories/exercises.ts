@@ -7,7 +7,7 @@
 import { placeholders, type Driver, type DriverHandle } from '@/lib/db/driver'
 import { createChangeSignal } from '@/lib/repositories/changes'
 import { validateExercise } from '@/lib/validation'
-import type { Exercise } from '@/types'
+import type { Exercise, ExerciseMedia } from '@/types'
 import { uuid } from 'expo-modules-core'
 
 export type ExerciseInput = Pick<Exercise, 'name' | 'category' | 'icon'>
@@ -17,8 +17,20 @@ type ExerciseRow = {
   name: string
   category: string | null
   icon: string | null
+  media_kind: ExerciseMedia['kind'] | null
+  media_file: string | null
+  media_duration_seconds: number | null
   created_at: string
   updated_at: string
+}
+
+function toMedia(row: ExerciseRow): ExerciseMedia | undefined {
+  if (!row.media_kind || !row.media_file) return undefined
+  return {
+    kind: row.media_kind,
+    fileName: row.media_file,
+    durationSeconds: row.media_duration_seconds ?? undefined
+  }
 }
 
 function toExercise(row: ExerciseRow): Exercise {
@@ -27,6 +39,7 @@ function toExercise(row: ExerciseRow): Exercise {
     name: row.name,
     category: (row.category ?? undefined) as Exercise['category'],
     icon: row.icon ?? undefined,
+    media: toMedia(row),
     createdAt: row.created_at,
     updatedAt: row.updated_at
   }
@@ -175,6 +188,38 @@ export function createExercisesRepository(
       if (!row) throw new Error(`Exercise ${id} not found`)
       changes.notify()
       return toExercise(row)
+    },
+
+    /**
+     * Sets or (with null) clears an Exercise's Media, answering with the Media
+     * it replaced so the caller can delete that file once this has committed.
+     * Leaves `updatedAt` alone: it arbitrates only what a Backup carries.
+     */
+    async setMedia(
+      id: string,
+      media: ExerciseMedia | null
+    ): Promise<ExerciseMedia | undefined> {
+      const previous = await driver.transaction(async tx => {
+        const [row] = await tx.query<ExerciseRow>(
+          'SELECT * FROM exercises WHERE id = ?',
+          [id]
+        )
+        if (!row) throw new Error(`Exercise ${id} not found`)
+        await tx.exec(
+          `UPDATE exercises
+           SET media_kind = ?, media_file = ?, media_duration_seconds = ?
+           WHERE id = ?`,
+          [
+            media?.kind ?? null,
+            media?.fileName ?? null,
+            media?.durationSeconds ?? null,
+            id
+          ]
+        )
+        return toMedia(row)
+      })
+      changes.notify()
+      return previous
     },
 
     removalRefusal: (ids: readonly string[]) => removalRefusal(driver, ids),

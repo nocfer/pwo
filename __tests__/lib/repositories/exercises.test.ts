@@ -123,6 +123,98 @@ describe('ExercisesRepository', () => {
     expect(await exercises().list()).toEqual([b])
   })
 
+  describe('Media', () => {
+    const photo = { kind: 'photo' as const, fileName: 'squat.jpg' }
+
+    it('attaches Media to an Exercise, which lists with it', async () => {
+      const squat = await exercises().create({ name: 'Squat' })
+
+      await exercises().setMedia(squat.id, photo)
+
+      expect(await exercises().list()).toEqual([{ ...squat, media: photo }])
+    })
+
+    it('keeps a video duration', async () => {
+      const squat = await exercises().create({ name: 'Squat' })
+      const video = {
+        kind: 'video' as const,
+        fileName: 'squat.mp4',
+        durationSeconds: 12
+      }
+
+      await exercises().setMedia(squat.id, video)
+
+      expect((await exercises().list())[0].media).toEqual(video)
+    })
+
+    it('clears Media', async () => {
+      const squat = await exercises().create({ name: 'Squat' })
+      await exercises().setMedia(squat.id, photo)
+
+      await exercises().setMedia(squat.id, null)
+
+      expect(await exercises().list()).toEqual([squat])
+    })
+
+    it('answers with the Media it replaced', async () => {
+      const squat = await exercises().create({ name: 'Squat' })
+
+      expect(await exercises().setMedia(squat.id, photo)).toBeUndefined()
+      expect(
+        await exercises().setMedia(squat.id, {
+          kind: 'photo',
+          fileName: 'b.jpg'
+        })
+      ).toEqual(photo)
+      expect(await exercises().setMedia(squat.id, null)).toEqual({
+        kind: 'photo',
+        fileName: 'b.jpg'
+      })
+    })
+
+    it('leaves updatedAt alone', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-11-01T00:00:00.000Z'))
+      const squat = await exercises().create({ name: 'Squat' })
+      vi.setSystemTime(new Date('2026-11-02T00:00:00.000Z'))
+
+      await exercises().setMedia(squat.id, photo)
+      vi.useRealTimers()
+
+      expect((await exercises().list())[0].updatedAt).toBe(squat.updatedAt)
+    })
+
+    it('survives an edit of the other fields', async () => {
+      const squat = await exercises().create({ name: 'Squat' })
+      await exercises().setMedia(squat.id, photo)
+
+      const renamed = await exercises().update(squat.id, { name: 'Back Squat' })
+
+      expect(renamed.media).toEqual(photo)
+    })
+
+    it('refuses an Exercise that does not exist, and stays quiet', async () => {
+      const listener = vi.fn()
+      exercises().subscribe(listener)
+
+      await expect(exercises().setMedia('absent', photo)).rejects.toThrow(
+        /not found/
+      )
+      expect(listener).not.toHaveBeenCalled()
+    })
+
+    it('tells subscribers after the write', async () => {
+      const squat = await exercises().create({ name: 'Squat' })
+      const listener = vi.fn()
+      exercises().subscribe(listener)
+
+      await exercises().setMedia(squat.id, photo)
+      await exercises().setMedia(squat.id, null)
+
+      expect(listener).toHaveBeenCalledTimes(2)
+    })
+  })
+
   describe('change signal', () => {
     it('tells subscribers after each write', async () => {
       const listener = vi.fn()

@@ -255,4 +255,32 @@ describe('MIGRATIONS', () => {
       { key: 'k', value: 'v' }
     ])
   })
+
+  it('gives Exercises stored before Media none, and refuses an unknown kind', async () => {
+    const store = driver()
+    const media = MIGRATIONS.findIndex(m => m.name === 'exercise-media')
+    await migrate(store, MIGRATIONS.slice(0, media))
+    await store.exec(
+      `INSERT INTO exercises (id, name, created_at, updated_at)
+       VALUES ('squat', 'Squat', '2026-11-01', '2026-11-01')`
+    )
+
+    await migrate(store)
+
+    expect(
+      await store.query(
+        'SELECT name, media_kind, media_file, media_duration_seconds FROM exercises'
+      )
+    ).toEqual([
+      {
+        name: 'Squat',
+        media_kind: null,
+        media_file: null,
+        media_duration_seconds: null
+      }
+    ])
+    await expect(
+      store.exec("UPDATE exercises SET media_kind = 'audio'")
+    ).rejects.toThrow()
+  })
 })

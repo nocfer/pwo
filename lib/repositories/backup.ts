@@ -7,6 +7,7 @@
  * - Records match by id. A Log already present is kept as is.
  * - An Exercise or Program on both sides keeps whichever was updated last.
  *   An Exercise whose newer name another local Exercise holds stays as it is.
+ * - Media neither goes into a Backup nor changes on restore (ADR-0006).
  * - A backup Exercise with an unknown id but a local Exercise's name (in any
  *   case) merges into the local one, and restored Blocks and Sets point at it.
  *
@@ -180,7 +181,8 @@ export function createBackupRepository(
         format: FORMAT,
         version: BACKUP_VERSION,
         createdAt: new Date().toISOString(),
-        exercises,
+        // Media stays on the device (ADR-0006); restore ignores it too.
+        exercises: exercises.map(({ media: _, ...e }) => e),
         programs,
         logs
       }

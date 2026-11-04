@@ -195,6 +195,98 @@ describe('Backup', () => {
     expect(merged.programs[0].blocks[0].exerciseId).toBe(newSquat.id)
   })
 
+  describe('Media stays on the device', () => {
+    const photo = { kind: 'photo' as const, fileName: 'mine.jpg' }
+
+    it('leaves Media out of a Backup', async () => {
+      const { squat } = await seed(source)
+      await source.repositories.exercises.setMedia(squat.id, photo)
+
+      const file = JSON.parse(await source.repositories.backup.create())
+
+      expect(file.exercises.map((e: object) => 'media' in e)).toEqual([
+        false,
+        false
+      ])
+    })
+
+    it('keeps the local Media when a newer backup Exercise replaces the rest', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-11-01T00:00:00.000Z'))
+      const { squat } = await seed(source)
+      await target.repositories.backup.restore(
+        await source.repositories.backup.create()
+      )
+      await target.repositories.exercises.setMedia(squat.id, photo)
+      vi.setSystemTime(new Date('2026-11-02T00:00:00.000Z'))
+      await source.repositories.exercises.update(squat.id, {
+        name: 'Back Squat'
+      })
+
+      await target.repositories.backup.restore(
+        await source.repositories.backup.create()
+      )
+
+      const [restored] = (await contents(target)).exercises
+      expect(restored).toMatchObject({ name: 'Back Squat', media: photo })
+    })
+
+    it('keeps the local Media when a backup Exercise folds into it by name', async () => {
+      await seed(source)
+      const mine = await target.repositories.exercises.create({ name: 'SQUAT' })
+      await target.repositories.exercises.setMedia(mine.id, photo)
+
+      await target.repositories.backup.restore(
+        await source.repositories.backup.create()
+      )
+
+      expect(
+        (await contents(target)).exercises.map(e => [e.name, e.media])
+      ).toEqual([
+        ['Plank', undefined],
+        ['SQUAT', photo]
+      ])
+    })
+
+    it('ignores Media a backup file carries anyway', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-11-01T00:00:00.000Z'))
+      const { squat } = await seed(source)
+      await target.repositories.backup.restore(
+        await source.repositories.backup.create()
+      )
+      vi.setSystemTime(new Date('2026-11-02T00:00:00.000Z'))
+      await source.repositories.exercises.update(squat.id, {
+        name: 'Back Squat'
+      })
+      const file = JSON.parse(await source.repositories.backup.create())
+      const foreign = { kind: 'photo', fileName: 'theirs.jpg' }
+
+      await target.repositories.backup.restore(
+        JSON.stringify({
+          ...file,
+          exercises: [
+            ...file.exercises.map((e: object) => ({ ...e, media: foreign })),
+            {
+              ...file.exercises[0],
+              id: 'new-one',
+              name: 'Lunge',
+              media: foreign
+            }
+          ]
+        })
+      )
+
+      expect(
+        (await contents(target)).exercises.map(e => [e.name, e.media])
+      ).toEqual([
+        ['Back Squat', undefined],
+        ['Lunge', undefined],
+        ['Plank', undefined]
+      ])
+    })
+  })
+
   it('signals readers of every Repository it wrote to', async () => {
     await seed(source)
     const heard = { exercises: 0, programs: 0, logs: 0 }

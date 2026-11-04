@@ -138,6 +138,17 @@ export const MIGRATIONS: Migration[] = [
          );
          CREATE INDEX log_sets_exercise ON log_sets (exercise_id, completed_at);`
       )
+  },
+  {
+    version: 5,
+    name: 'exercise-media',
+    up: tx =>
+      tx.script(
+        `ALTER TABLE exercises ADD COLUMN media_kind TEXT
+           CHECK (media_kind IN ('photo', 'video'));
+         ALTER TABLE exercises ADD COLUMN media_file TEXT;
+         ALTER TABLE exercises ADD COLUMN media_duration_seconds INTEGER;`
+      )
   }
 ]
 
