@@ -1,16 +1,19 @@
 /**
  * A still of an Exercise's Media that fills its parent (give the parent a size,
- * a radius and `overflow: 'hidden'`). Tapping it opens the full-screen viewer.
+ * a radius and `overflow: 'hidden'`). A video shows its thumbnail and a small
+ * play badge. Tapping it opens the full-screen viewer.
  */
 
 import { MediaViewer } from '@/components/media/MediaViewer'
+import { thumbnailFileName } from '@/lib/exerciseMedia'
 import { haptics } from '@/lib/haptics'
 import { mediaUri } from '@/lib/mediaFiles'
 import { theme } from '@/theme/theme'
 import type { ExerciseMedia } from '@/types'
+import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { useState } from 'react'
-import { Pressable, StyleSheet } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
   const [open, setOpen] = useState(false)
@@ -26,11 +29,16 @@ export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
         accessibilityLabel={`Open ${media.kind}`}
       >
         <Image
-          source={{ uri: mediaUri(media.fileName) }}
+          source={{ uri: mediaUri(thumbnailFileName(media)) }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={theme.motion.duration.fast}
         />
+        {media.kind === 'video' && (
+          <View style={styles.playBadge} pointerEvents="none">
+            <Ionicons name="play" size={8} color={theme.colors.text} />
+          </View>
+        )}
       </Pressable>
       <MediaViewer
         media={media}
@@ -40,3 +48,14 @@ export function MediaThumbnail({ media }: { media: ExerciseMedia }) {
     </>
   )
 }
+
+const styles = StyleSheet.create({
+  playBadge: {
+    position: 'absolute',
+    top: 3,
+    left: 3,
+    padding: 3,
+    borderRadius: theme.radius.full,
+    backgroundColor: theme.colors.overlay
+  }
+})

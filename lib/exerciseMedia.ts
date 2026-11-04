@@ -30,7 +30,36 @@ export function photoResize(
     : { width: PHOTO_LONG_EDGE }
 }
 
-export type ExerciseSave = ExerciseInput & {
+/** The longest video a Media may be, recorded or picked. */
+export const VIDEO_MAX_SECONDS = 15
+
+/**
+ * A picked video's length in whole seconds, 'too-long' past 15 s, or undefined
+ * when the picker didn't report it. Rounds, so a 15 s recording that runs a
+ * frame over still fits.
+ */
+export function videoSeconds(
+  durationMs: number | null | undefined
+): number | 'too-long' | undefined {
+  if (durationMs == null) return undefined
+  const seconds = Math.round(durationMs / 1000)
+  return seconds > VIDEO_MAX_SECONDS ? 'too-long' : seconds
+}
+
+/**
+ * The still shown for a Media in lists: a photo is its own; a video's is a
+ * JPEG of the same name next to it (`<uuid>.mov` → `<uuid>.jpg`).
+ */
+export const thumbnailFileName = (media: ExerciseMedia) =>
+  media.fileName.replace(/\.[^.]*$/, '') + '.jpg'
+
+/** Every file in the media folder that belongs to this Media. */
+export const mediaFileNames = (media: ExerciseMedia) =>
+  media.kind === 'video'
+    ? [media.fileName, thumbnailFileName(media)]
+    : [media.fileName]
+
+export type ExerciseSave =ExerciseInput & {
   /** Absent for a new Exercise. */
   id?: string
   /** The Media to attach; null clears it, absent leaves it as it is. */

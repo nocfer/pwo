@@ -1,18 +1,27 @@
 /**
  * The Exercise form's Media row: a 56 px thumbnail (a dashed "+" when empty),
  * a label, a trash button and an Add/Replace chip that opens a sheet offering
- * the camera or the photo library. Picking imports the photo into the media
- * folder and hands it to `onChange`; the form decides when it is saved.
+ * a photo, a video of up to 15 s, or the library. Picking imports the file
+ * into the media folder and hands it to `onChange`; the form decides when it
+ * is saved.
  */
 
 import { MediaThumbnail } from '@/components/media/MediaThumbnail'
 import { ListRow, Sheet } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
-import { importPhoto, pickPhoto, type MediaSource } from '@/lib/mediaFiles'
+import { VIDEO_MAX_SECONDS, videoSeconds } from '@/lib/exerciseMedia'
+import {
+  importPhoto,
+  importVideo,
+  pickMedia,
+  type MediaSource
+} from '@/lib/mediaFiles'
 import { showError, showToast } from '@/lib/toast'
+import { formatTime } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
 import type { ExerciseMedia } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
+import type { ImagePickerAsset } from 'expo-image-picker'
 import { useState } from 'react'
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 
@@ -23,7 +32,31 @@ type Props = {
 
 const DENIED: Record<MediaSource, string> = {
   camera: 'Camera access is off',
+  video: 'Camera access is off',
   library: 'Photo access is off'
+}
+
+function label(media: ExerciseMedia | undefined) {
+  if (!media) return 'No media'
+  if (media.kind === 'photo') return 'Photo'
+  return media.durationSeconds === undefined
+    ? 'Video'
+    : `Video · ${formatTime(media.durationSeconds)}`
+}
+
+/** Writes a picked asset into the media folder, or says why it can't. */
+async function importAsset(asset: ImagePickerAsset) {
+  if (asset.type !== 'video') return importPhoto(asset.uri)
+  const seconds = videoSeconds(asset.duration)
+  if (seconds === 'too-long') {
+    showToast({
+      type: 'info',
+      text1: `That video is over ${VIDEO_MAX_SECONDS} s`,
+      text2: 'Pick a shorter one, or record one here'
+    })
+    return undefined
+  }
+  return importVideo(asset.uri, seconds)
 }
 
 export function MediaField({ value, onChange }: Props) {
@@ -35,7 +68,7 @@ export function MediaField({ value, onChange }: Props) {
     haptics.buttonTap()
     setBusy(true)
     try {
-      const picked = await pickPhoto(source)
+      const picked = await pickMedia(source)
       setSheetOpen(false)
       if (picked === 'denied') {
         showToast({
@@ -45,12 +78,13 @@ export function MediaField({ value, onChange }: Props) {
           onPress: () => void Linking.openSettings()
         })
       } else if (picked) {
-        onChange(await importPhoto(picked))
+        const media = await importAsset(picked)
+        if (media) onChange(media)
       }
     } catch (error) {
       setSheetOpen(false)
       showError(
-        "Couldn't add the photo",
+        "Couldn't add the media",
         error instanceof Error ? error.message : String(error)
       )
     } finally {
@@ -83,9 +117,11 @@ export function MediaField({ value, onChange }: Props) {
           )}
         </View>
         <View style={styles.label}>
-          <Text style={styles.title}>{value ? 'Photo' : 'No media'}</Text>
+          <Text style={styles.title}>{label(value)}</Text>
           <Text style={styles.meta}>
-            {value ? 'Tap the thumbnail to view' : 'A photo of your setup'}
+            {value
+              ? 'Tap the thumbnail to view'
+              : `Photo or video up to ${VIDEO_MAX_SECONDS} s`}
           </Text>
         </View>
         {value && (
@@ -133,9 +169,17 @@ export function MediaField({ value, onChange }: Props) {
             onPress={() => void add('camera')}
           />
           <ListRow
+            leadingIcon="videocam-outline"
+            title="Record video"
+            meta={`Up to ${VIDEO_MAX_SECONDS} s, plays muted`}
+            trailing="none"
+            disabled={busy}
+            onPress={() => void add('video')}
+          />
+          <ListRow
             leadingIcon="images-outline"
             title="Choose from library"
-            meta="Resized to 1080 px"
+            meta={`Photo or video up to ${VIDEO_MAX_SECONDS} s`}
             trailing="none"
             disabled={busy}
             onPress={() => void add('library')}

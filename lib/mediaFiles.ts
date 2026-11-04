@@ -1,32 +1,57 @@
 /**
- * Media files on the device: picking a photo, writing it into the media folder
- * under the documents directory, resolving a stored file name to a URI, and
- * deleting a file. The database side is in `exerciseMedia.ts`.
+ * Media files on the device: picking a photo or video, writing it into the
+ * media folder under the documents directory (a video with a JPEG thumbnail
+ * next to it), resolving a stored file name to a URI, and deleting a Media's
+ * files. The database side is in `exerciseMedia.ts`.
  *
  * Only file names are stored, never URIs: the iOS app container path changes
  * across installs and some updates, so a name is resolved here at read time.
  * Native only; nothing on web calls these.
  */
 
-import { photoResize } from '@/lib/exerciseMedia'
+import {
+  mediaFileNames,
+  photoResize,
+  thumbnailFileName,
+  VIDEO_MAX_SECONDS
+} from '@/lib/exerciseMedia'
 import type { ExerciseMedia } from '@/types'
 import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import { uuid } from 'expo-modules-core'
+import { createVideoPlayer } from 'expo-video'
 
-export type MediaSource = 'camera' | 'library'
+/** Take a photo, record a video, or choose either from the library. */
+export type MediaSource = 'camera' | 'video' | 'library'
+
+const camera = {
+  request: ImagePicker.requestCameraPermissionsAsync,
+  launch: ImagePicker.launchCameraAsync
+}
 
 const PICKERS = {
-  camera: {
-    request: ImagePicker.requestCameraPermissionsAsync,
-    launch: ImagePicker.launchCameraAsync
+  camera: { ...camera, options: { mediaTypes: ['images'] } },
+  video: {
+    ...camera,
+    options: {
+      mediaTypes: ['videos'],
+      videoMaxDuration: VIDEO_MAX_SECONDS,
+      videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium
+    }
   },
   library: {
     request: ImagePicker.requestMediaLibraryPermissionsAsync,
-    launch: ImagePicker.launchImageLibraryAsync
+    launch: ImagePicker.launchImageLibraryAsync,
+    options: { mediaTypes: ['images', 'videos'] }
   }
-} satisfies Record<MediaSource, unknown>
+} satisfies Record<
+  MediaSource,
+  { options: ImagePicker.ImagePickerOptions } & Record<string, unknown>
+>
+
+/** Long edge of a video's thumbnail; lists show it at 40-56 px. */
+const THUMBNAIL_EDGE = 320
 
 const mediaFolder = () => new Directory(Paths.document, 'media')
 
@@ -36,15 +61,15 @@ export const mediaUri = (fileName: string) =>
 
 /**
  * Asks for access, then opens the camera or the photo library. Resolves the
- * picked photo's URI, null when the user backs out, or 'denied'.
+ * picked asset, null when the user backs out, or 'denied'.
  */
-export async function pickPhoto(
+export async function pickMedia(
   source: MediaSource
-): Promise<string | null | 'denied'> {
-  const { request, launch } = PICKERS[source]
+): Promise<ImagePicker.ImagePickerAsset | null | 'denied'> {
+  const { request, launch, options } = PICKERS[source]
   if (!(await request()).granted) return 'denied'
-  const result = await launch({ mediaTypes: ['images'] })
-  return result.canceled ? null : result.assets[0].uri
+  const result = await launch(options)
+  return result.canceled ? null : result.assets[0]
 }
 
 /** Writes the photo at `uri` into the media folder, resized to 1080 px on the long edge, as JPEG. */
@@ -65,10 +90,53 @@ export async function importPhoto(uri: string): Promise<ExerciseMedia> {
   return { kind: 'photo', fileName: file.name }
 }
 
-/** Deletes a Media's file, if it is still there. Never throws. */
-export function removeMediaFile(media: ExerciseMedia): void {
+/**
+ * Copies the video at `uri` into the media folder as it is (audio included;
+ * nothing plays it) and writes its thumbnail, a JPEG of the first frame.
+ */
+export async function importVideo(
+  uri: string,
+  durationSeconds: number | undefined
+): Promise<ExerciseMedia> {
+  const folder = mediaFolder()
+  folder.create({ idempotent: true })
+  const picked = new File(uri)
+  const file = new File(folder, `${uuid.v4()}${picked.extension || '.mp4'}`)
+  picked.copy(file)
+  const media: ExerciseMedia = {
+    kind: 'video',
+    fileName: file.name,
+    durationSeconds
+  }
+  const player = createVideoPlayer(file.uri)
   try {
-    const file = new File(mediaFolder(), media.fileName)
+    const [frame] = await player.generateThumbnailsAsync(0, {
+      maxWidth: THUMBNAIL_EDGE,
+      maxHeight: THUMBNAIL_EDGE
+    })
+    const still = await ImageManipulator.manipulate(frame).renderAsync()
+    const saved = await still.saveAsync({
+      compress: 0.7,
+      format: SaveFormat.JPEG
+    })
+    new File(saved.uri).move(new File(folder, thumbnailFileName(media)))
+  } catch (error) {
+    removeMediaFile(media)
+    throw error
+  } finally {
+    player.release()
+  }
+  return media
+}
+
+/** Deletes a Media's files (a video's thumbnail too), if still there. Never throws. */
+export function removeMediaFile(media: ExerciseMedia): void {
+  for (const name of mediaFileNames(media)) removeFile(name)
+}
+
+function removeFile(name: string) {
+  try {
+    const file = new File(mediaFolder(), name)
     if (file.exists) file.delete()
   } catch {
     // ponytail: a file that won't delete stays behind until the start-up

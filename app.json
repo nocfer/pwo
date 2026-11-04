@@ -57,9 +57,11 @@
         "expo-image-picker",
         {
           "photosPermission": "PWO uses your photos so you can attach one to an exercise.",
-          "cameraPermission": "PWO uses the camera so you can photograph an exercise and remember how it's done."
+          "cameraPermission": "PWO uses the camera so you can photograph an exercise and remember how it's done.",
+          "microphonePermission": "The camera records sound with a video of an exercise. PWO always plays these videos muted."
         }
       ],
+      "expo-video",
       "@bacons/apple-targets"
     ],
     "experiments": {

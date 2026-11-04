@@ -1,4 +1,10 @@
-import { photoResize, saveExercise } from '@/lib/exerciseMedia'
+import {
+  mediaFileNames,
+  photoResize,
+  saveExercise,
+  thumbnailFileName,
+  videoSeconds
+} from '@/lib/exerciseMedia'
 import type { ExerciseMedia } from '@/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -128,4 +134,34 @@ describe('photoResize', () => {
       expect(photoResize(width, height)).toEqual(resize)
     }
   )
+})
+
+describe('videoSeconds', () => {
+  it.each([
+    ['a 12 s clip', 12_000, 12],
+    ['a full 15 s recording that runs a frame over', 15_030, 15],
+    ['a 16 s clip', 15_600, 'too-long'],
+    ['a minute-long clip', 60_000, 'too-long'],
+    ['a clip whose length the picker did not report', null, undefined]
+  ])('measures %s', (_, durationMs, seconds) => {
+    expect(videoSeconds(durationMs)).toBe(seconds)
+  })
+})
+
+describe('the files a Media owns', () => {
+  const video: ExerciseMedia = {
+    kind: 'video',
+    fileName: 'a.mov',
+    durationSeconds: 12
+  }
+
+  it('shows a photo as its own thumbnail', () => {
+    expect(thumbnailFileName(photo('a.jpg'))).toBe('a.jpg')
+    expect(mediaFileNames(photo('a.jpg'))).toEqual(['a.jpg'])
+  })
+
+  it("keeps a video's thumbnail next to it, as a JPEG of the same name", () => {
+    expect(thumbnailFileName(video)).toBe('a.jpg')
+    expect(mediaFileNames(video)).toEqual(['a.mov', 'a.jpg'])
+  })
 })
