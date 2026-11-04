@@ -47,6 +47,18 @@ describe('saveExercise', () => {
     expect(removed).toEqual([])
   })
 
+  it('creates nothing and keeps the picked file when the create fails', async () => {
+    await expect(
+      save({ name: 'Squat', media: photo('../a.jpg') })
+    ).rejects.toThrow(/Validation failed/)
+
+    expect(await exercises().list()).toEqual([])
+    expect(removed).toEqual([])
+    // So Save can be tried again under the same name.
+    await expect(save({ name: 'Squat', media: photo('a.jpg') })).resolves
+      .toMatchObject({ media: photo('a.jpg') })
+  })
+
   it('creates an Exercise without Media', async () => {
     const squat = await save({ name: 'Squat' })
 

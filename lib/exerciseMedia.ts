@@ -74,9 +74,10 @@ export async function saveExercise(
   removeFile: RemoveMediaFile,
   { id, media, ...input }: ExerciseSave
 ): Promise<Exercise> {
-  const saved = id
-    ? await exercises.update(id, input)
-    : await exercises.create(input)
+  // A new Exercise is written with its Media in one transaction, so a failed
+  // save leaves nothing behind to block a retry under the same name.
+  if (!id) return exercises.create({ ...input, media: media ?? undefined })
+  const saved = await exercises.update(id, input)
   if (media === undefined || media?.fileName === saved.media?.fileName) {
     return saved
   }
