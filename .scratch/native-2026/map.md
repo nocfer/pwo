@@ -37,6 +37,8 @@ verified on device, on Expo SDK 58.
 
 - [Which custom control should become a native one](issues/03-platform-control-inventory.md): the container goes native, the content stays custom — sheets, menus, alerts and pickers adopt `@expo/ui`; toggles, segmented controls, steppers, fields and rows stay hand-built because Android's seed theming cannot reproduce `#C6F24E` and `Host` is a sealed box.
 - [Apply the readability token floor](issues/02-readability-token-floor.md): readability v2 is now the palette — `#0B0C10` / `#1C1F27` / `#2A2E39` surfaces, `#3A3F4C` / `#454B59` borders, three text levels, `borderSelected` + `selection.selectedBar`; `phases.*Bg` re-mixed as 10% tints over the new surface.
+- [Adopt the React Compiler lint rules](issues/15-react-compiler-lint.md): 92 ref-during-render sites rewritten rather than silenced — Animated.Value instances moved to `useState`, latest-callback refs synced in effects, clocks derived, shared values mutated with `.set()`. Zero disables; `npm run lint` is clean again.
+- [The progress test has a wall-clock budget](issues/16-flaky-progress-test.md): the 500 ms budget is gone. The progress reads are now asserted structurally — one statement per read, identical SQL and query count from 4 to 1,000 Sessions — so a busy machine cannot fail the suite.
 
 ## Not yet specified
 

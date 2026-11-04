@@ -22,6 +22,10 @@ The matrix:
 - Motion: Reduce Motion on — animations snap; Reduce Transparency on — glass
   falls back cleanly. **Native chrome and `@expo/ui` sheets ignore
   `useReducedMotion()`**, so this audit is not only about our own animations.
+- **Animations touched by ticket 15**, which rewrote every ref-during-render
+  site: the `SetRow` log pop, `SwipeableListItem` bounce, `usePressScale`,
+  the screen icon animation, the confetti celebration and the chart bars. They
+  pass tests and lint; nobody has watched them run.
 - Theming: every `Host` renders dark and carries the lime seed; nothing returns
   to the iOS default light scheme.
 - Web: `npm run predeploy` builds, and glass/blur surfaces degrade to solid

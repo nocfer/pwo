@@ -1,7 +1,7 @@
 # 04: Prototype the session screen at Hevy density
 
 Type: prototype
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question
