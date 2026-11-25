@@ -1,7 +1,7 @@
 # 10: Stand up `@expo/ui` without committing to it
 
 Type: task
-Status: open
+Status: resolved
 Blocked by: 01
 
 ## Question
@@ -25,5 +25,38 @@ back to the map.
 
 ## Answer
 
-<!-- versions installed, the host preset's final shape, per-platform evidence,
-     and whether the plan still stands -->
+`@expo/ui` **58.0.29** installed (npm needed `--legacy-peer-deps`; expo-router 58
+declares it as an optional peer, which npm will not resolve on its own).
+
+**The preset** — `components/ui/host.tsx`, exported as `NativeHost` from the kit:
+
+```tsx
+<Host colorScheme="dark" seedColor={theme.colors.primary} …>
+```
+
+Every native surface goes through it, so the scheme and the brand seed are set
+once. The two limits the research predicted are documented in the file itself:
+Android's tonal lime, and `Host` being a sealed box with mount-only
+`matchContents`.
+
+**The probe** — `app/__prototype/ui-host.tsx`, a throwaway route with one
+`<NativeHost><Switch/></NativeHost>`. It renders, and the file says what to look
+at on each platform.
+
+**Verified**
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx vitest run` | 548 passed |
+| `npx expo lint` | 0 errors, 0 warnings |
+| `npx expo export -p web` | 19 routes, probe included |
+| Probe over HTTP | 200 — the universal Switch degrades to react-native-web, no crash |
+
+**Not verified:** the actual on-device switch dimensions. The research expects
+51×31 on iOS and 52×32 on Android, and `Switch` exposes **no colour prop at all**
+— lime can only reach it through the Host seed on Android, and not at all on
+iOS's switch. Measuring them is ticket 09's job, not a blocker here.
+
+**The plan stands:** sheets, menus and alerts in ticket 11 are unblocked. Toggles
+and segmented controls stay custom, as decided.

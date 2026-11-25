@@ -11,17 +11,22 @@ import { SafeAreaView } from 'react-native-safe-area-context'
  * when ticket 04 closes.
  *
  * Direction embodied here (decided, not up for grabs):
- * - minimal top row, stats strip underneath (label above value, not a hero).
+ * - the header the app already had: name, elapsed, End — it was not the problem.
  * - one expanded exercise: dense SET · PREVIOUS · KG · REPS · ✓ table.
  * - per-row ✓ is the only logging action — there is no bottom Log bar.
  * - collapsed rows: name + "0/4 · 129.6 kg" + chevron, no reorder chevrons.
  * - current set = lime 1.5 px border + 4 px lime left bar + lime tint.
  * - no NOW / UP NEXT / DONE badges.
  *
- * Space Grotesk survives in exactly one place: the three stats-strip values
- * (17 px, tabular). It is the only glance-only metric row on the screen; set
- * numerals, KG/REPS values and PREVIOUS are system type, because they are read
- * and edited in place, not glanced at.
+ * Measured against the platform figures (2026-11-04):
+ * - rows 52 px — Material's documented data-table row, and it clears the 48 dp
+ *   target the row now contains.
+ * - type steps 12 / 13 / 17 / 20 — set numerals are iOS body (17), the exercise
+ *   name is title3 (20), labels are at the HIG 11–12 floor. No step below 1.08.
+ * - every control is a real target: ✓ is 26 px inside a 44 px cell, the value
+ *   fields are 44 px tall.
+ * - Space Grotesk survives on the exercise name and nowhere else: M3 reserves
+ *   the brand face for large styles, and 17 px metrics are not large.
  */
 
 type SetState = 'done' | 'skipped' | 'current' | 'pending'
@@ -34,8 +39,7 @@ type MockSet = {
   state: SetState
 }
 
-const STATS = [
-  { label: 'Elapsed', value: '09:41' },
+const META = [
   { label: 'Volume', value: '648 kg' },
   { label: 'Sets', value: '1 / 20' }
 ] as const
@@ -102,15 +106,41 @@ function Chevron({
   )
 }
 
-function StatStrip() {
+function Header() {
   return (
-    <View style={styles.stats}>
-      {STATS.map((stat, index) => (
-        <View key={stat.label} style={styles.statCellWrap}>
-          {index > 0 ? <View style={styles.statDivider} /> : null}
-          <View style={styles.statCell}>
-            <Text style={styles.statLabel}>{stat.label}</Text>
-            <Text style={styles.statValue}>{stat.value}</Text>
+    <View style={styles.header}>
+      <View style={styles.backButton}>
+        <Chevron direction="down" color={theme.colors.session.subtext} />
+      </View>
+
+      <View style={styles.headerInfo}>
+        <Text style={styles.programName} numberOfLines={1}>
+          Upper A
+        </Text>
+        <Text style={styles.headerSubtitle} numberOfLines={1}>
+          Session 1 · Exercise 1 of 6
+        </Text>
+      </View>
+
+      <View style={styles.elapsedPill}>
+        <Text style={styles.elapsedText}>09:41</Text>
+      </View>
+      <View style={styles.endPill}>
+        <Text style={styles.endText}>End</Text>
+      </View>
+    </View>
+  )
+}
+
+function MetaStrip() {
+  return (
+    <View style={styles.meta}>
+      {META.map((item, index) => (
+        <View key={item.label} style={styles.metaCellWrap}>
+          {index > 0 ? <View style={styles.metaDivider} /> : null}
+          <View style={styles.metaCell}>
+            <Text style={styles.metaLabel}>{item.label}</Text>
+            <Text style={styles.metaValue}>{item.value}</Text>
           </View>
         </View>
       ))}
@@ -178,36 +208,38 @@ function SetTableRow({ row }: { row: MockSet }) {
           {row.reps}
         </Text>
       </View>
-      <View
-        style={[
-          styles.check,
-          isCurrent && styles.checkCurrent,
-          isDone && styles.checkDone,
-          isSkipped && styles.checkSkipped,
-          row.state === 'pending' && styles.checkPending
-        ]}
-        accessibilityLabel={
-          isCurrent
-            ? `Log set ${row.set}`
-            : isDone
-              ? `Set ${row.set} logged`
-              : isSkipped
-                ? `Set ${row.set} skipped`
-                : `Set ${row.set} pending`
-        }
-      >
-        {isCurrent || isDone || isSkipped ? (
-          <Text
-            style={[
-              styles.checkGlyph,
-              isCurrent && styles.checkGlyphCurrent,
-              isDone && styles.checkGlyphDone,
-              isSkipped && styles.checkGlyphSkipped
-            ]}
-          >
-            {isSkipped ? '–' : '✓'}
-          </Text>
-        ) : null}
+      <View style={styles.checkHit}>
+        <View
+          style={[
+            styles.check,
+            isCurrent && styles.checkCurrent,
+            isDone && styles.checkDone,
+            isSkipped && styles.checkSkipped,
+            row.state === 'pending' && styles.checkPending
+          ]}
+          accessibilityLabel={
+            isCurrent
+              ? `Log set ${row.set}`
+              : isDone
+                ? `Set ${row.set} logged`
+                : isSkipped
+                  ? `Set ${row.set} skipped`
+                  : `Set ${row.set} pending`
+          }
+        >
+          {isCurrent || isDone || isSkipped ? (
+            <Text
+              style={[
+                styles.checkGlyph,
+                isCurrent && styles.checkGlyphCurrent,
+                isDone && styles.checkGlyphDone,
+                isSkipped && styles.checkGlyphSkipped
+              ]}
+            >
+              {isSkipped ? '–' : '✓'}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </View>
   )
@@ -242,18 +274,6 @@ function ExpandedCard() {
   )
 }
 
-function RestPlaceholder() {
-  return (
-    <View style={styles.restPlaceholder}>
-      <Text style={styles.restLabel}>REST</Text>
-      <Text style={styles.restText}>
-        The rest surface lives here — ticket 05 decides whether it docks or
-        opens as a sheet.
-      </Text>
-    </View>
-  )
-}
-
 function CollapsedRow({ name, summary }: { name: string; summary: string }) {
   return (
     <View style={styles.collapsedRow}>
@@ -268,6 +288,33 @@ function CollapsedRow({ name, summary }: { name: string; summary: string }) {
   )
 }
 
+/**
+ * Docked, not inline: the research says frequent actions belong in the thumb
+ * zone, and rest is the most frequent thing on this screen. Ticket 05 still owns
+ * whether it docks or opens as a sheet — this is the docked candidate.
+ */
+function RestDock() {
+  return (
+    <View style={styles.restDock}>
+      <View style={styles.restRow}>
+        <Text style={styles.restCountdown}>01:12</Text>
+        <View style={styles.restInfo}>
+          <Text style={styles.restLabel}>REST</Text>
+          <Text style={styles.restNext} numberOfLines={1}>
+            Set 4 · 133.4 kg × 5
+          </Text>
+        </View>
+        <View style={styles.restAction}>
+          <Text style={styles.restActionText}>+15s</Text>
+        </View>
+        <View style={styles.restAction}>
+          <Text style={styles.restActionText}>Skip</Text>
+        </View>
+      </View>
+    </View>
+  )
+}
+
 export default function SessionPrototype() {
   return (
     <View style={styles.root}>
@@ -278,26 +325,9 @@ export default function SessionPrototype() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.page}>
-            <View style={styles.topRow}>
-              <View style={styles.backButton}>
-                <Chevron
-                  direction="down"
-                  color={theme.colors.session.subtext}
-                />
-              </View>
-              <Text style={styles.topTitle} numberOfLines={1}>
-                Upper A
-              </Text>
-              <View style={styles.finishButton}>
-                <Text style={styles.finishText}>Finish</Text>
-              </View>
-            </View>
-
-            <StatStrip />
-
+            <Header />
+            <MetaStrip />
             <ExpandedCard />
-
-            <RestPlaceholder />
 
             <View style={styles.collapsedList}>
               {COLLAPSED.map(exercise => (
@@ -309,15 +339,13 @@ export default function SessionPrototype() {
               ))}
             </View>
 
-            <View style={styles.addExercise}>
-              <Text style={styles.addExerciseText}>+ Add exercise</Text>
-            </View>
-
             <Text style={styles.prototypeNote}>
               Prototype · ticket 04 · throwaway
             </Text>
           </View>
         </ScrollView>
+
+        <RestDock />
       </SafeAreaView>
     </View>
   )
@@ -326,8 +354,11 @@ export default function SessionPrototype() {
 const ROW_BORDER = 1.5
 const ROW_BAR = theme.selection.selectedBar
 const ROW_GAP = 6
-const FIELD_HEIGHT = 34
-const CHECK_SIZE = 30
+/** 44: the iOS target floor. The row is 52 so it clears it with room. */
+const FIELD_HEIGHT = 44
+/** 44 px cell, 26 px visual — hit areas grow, glyphs don't. */
+const CHECK_HIT = 44
+const CHECK_VISUAL = 26
 
 const styles = StyleSheet.create({
   root: {
@@ -342,7 +373,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl
+    // Clears the docked rest bar, which sits outside the scroll view.
+    paddingBottom: 96
   },
   page: {
     width: '100%',
@@ -350,43 +382,65 @@ const styles = StyleSheet.create({
     alignSelf: 'center'
   },
 
-  // ---- top row ----
-  topRow: {
+  // ---- header (the one the app already had) ----
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.md,
-    paddingVertical: theme.spacing.md
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.xs,
+    paddingBottom: theme.spacing.md
   },
   backButton: {
-    width: 34,
-    height: 34,
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: theme.colors.session.hairline,
+    width: CHECK_HIT,
+    height: CHECK_HIT,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  headerInfo: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: -theme.spacing.sm
+  },
+  programName: {
+    fontSize: 22,
+    lineHeight: 26,
+    fontFamily: theme.fonts.display,
+    letterSpacing: -0.4,
+    color: theme.colors.session.textPrimary
+  },
+  headerSubtitle: {
+    marginTop: 1,
+    fontSize: 13,
+    lineHeight: 17,
+    color: theme.colors.session.muted
+  },
+  elapsedPill: {
+    minHeight: 44,
+    minWidth: 60,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radius.md,
     backgroundColor: theme.colors.session.panel,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  topTitle: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: -0.2,
-    color: theme.colors.session.textPrimary
+  elapsedText: {
+    fontSize: 13,
+    fontFamily: theme.fonts.semiBold,
+    fontVariant: ['tabular-nums'],
+    color: theme.colors.session.subtext
   },
-  finishButton: {
-    height: 34,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.radius.chip,
-    borderWidth: 1,
-    borderColor: theme.colors.session.hairline,
+  endPill: {
+    minHeight: 44,
+    paddingHorizontal: theme.spacing.lg,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.session.dangerTintBg,
     alignItems: 'center',
     justifyContent: 'center'
   },
-  finishText: {
+  endText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.session.subtext
+    fontFamily: theme.fonts.semiBold,
+    color: theme.colors.session.danger
   },
 
   // ---- chevron ----
@@ -405,31 +459,31 @@ const styles = StyleSheet.create({
     marginRight: -3
   },
 
-  // ---- stats strip ----
-  stats: {
+  // ---- meta strip (volume + sets; elapsed lives in the header) ----
+  meta: {
     flexDirection: 'row',
     backgroundColor: theme.colors.session.panel,
     borderWidth: 1,
     borderColor: theme.colors.session.hairline,
     borderRadius: theme.radius.md,
-    paddingVertical: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
     marginBottom: theme.spacing.md
   },
-  statCellWrap: {
+  metaCellWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'stretch'
   },
-  statDivider: {
+  metaDivider: {
     width: 1,
     backgroundColor: theme.colors.session.hairline,
-    marginVertical: 1
+    marginVertical: 2
   },
-  statCell: {
+  metaCell: {
     flex: 1,
     paddingHorizontal: theme.spacing.md
   },
-  statLabel: {
+  metaLabel: {
     fontSize: 12,
     lineHeight: 15,
     fontWeight: '500',
@@ -437,14 +491,13 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: theme.colors.session.muted
   },
-  // The one Space Grotesk survivor: glance-only, tabular metrics.
-  statValue: {
+  metaValue: {
     marginTop: 1,
     fontSize: 17,
     lineHeight: 21,
-    fontFamily: theme.fonts.displayMed,
-    color: theme.colors.session.textPrimary,
-    fontVariant: ['tabular-nums']
+    fontFamily: theme.fonts.semiBold,
+    fontVariant: ['tabular-nums'],
+    color: theme.colors.session.textPrimary
   },
 
   // ---- expanded card ----
@@ -462,21 +515,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    marginBottom: theme.spacing.sm
+    marginBottom: theme.spacing.xs
   },
   exerciseName: {
     flex: 1,
-    fontSize: 19,
-    lineHeight: 24,
-    fontWeight: '600',
+    minWidth: 0,
+    fontSize: 20,
+    lineHeight: 25,
+    fontFamily: theme.fonts.displayMed,
     letterSpacing: -0.3,
     color: theme.colors.session.textPrimary
   },
   overflow: {
     fontSize: 16,
-    lineHeight: 18,
+    lineHeight: 20,
     color: theme.colors.session.muted,
-    paddingHorizontal: theme.spacing.xs
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm
   },
 
   // ---- set table ----
@@ -485,15 +540,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: ROW_GAP,
     paddingLeft: ROW_BAR + ROW_GAP,
-    paddingRight: theme.spacing.xs,
+    paddingRight: 0,
     marginHorizontal: ROW_BORDER,
     marginBottom: 2
   },
   columnLabel: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: '500',
-    letterSpacing: 0.5,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
+    letterSpacing: 0.6,
     color: theme.colors.session.muted
   },
   colSet: {
@@ -504,15 +559,15 @@ const styles = StyleSheet.create({
     flex: 1
   },
   colKg: {
-    width: 62,
+    width: 64,
     textAlign: 'center'
   },
   colReps: {
-    width: 46,
+    width: 48,
     textAlign: 'center'
   },
   colCheck: {
-    width: CHECK_SIZE,
+    width: CHECK_HIT,
     textAlign: 'center'
   },
 
@@ -520,12 +575,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: ROW_GAP,
-    minHeight: 50,
-    paddingRight: theme.spacing.xs,
+    minHeight: 52,
+    paddingRight: 0,
     borderRadius: theme.radius.chip,
     borderWidth: ROW_BORDER,
     borderColor: 'transparent',
-    marginBottom: theme.spacing.xs
+    marginBottom: 2
   },
   setRowCurrent: {
     backgroundColor: theme.colors.primaryTint,
@@ -557,14 +612,14 @@ const styles = StyleSheet.create({
   },
   previous: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13,
     lineHeight: 17,
-    fontWeight: '400',
     fontVariant: ['tabular-nums'],
     color: theme.colors.session.muted
   },
   field: {
-    width: 62,
+    width: 64,
     height: FIELD_HEIGHT,
     borderRadius: theme.radius.sm,
     borderWidth: 1,
@@ -577,18 +632,18 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.session.editorBorder
   },
   fieldReps: {
-    width: 46
+    width: 48
   },
   fieldText: {
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '500',
+    fontSize: 17,
+    lineHeight: 21,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
     color: theme.colors.session.textPrimary
   },
   fieldTextCurrent: {
     color: theme.colors.session.textPrimary,
-    fontWeight: '600'
+    fontWeight: '700'
   },
   fieldTextResolved: {
     color: theme.colors.session.subtext
@@ -597,9 +652,15 @@ const styles = StyleSheet.create({
     color: theme.colors.session.skippedText,
     textDecorationLine: 'line-through'
   },
+  checkHit: {
+    width: CHECK_HIT,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   check: {
-    width: CHECK_SIZE,
-    height: CHECK_SIZE,
+    width: CHECK_VISUAL,
+    height: CHECK_VISUAL,
     borderRadius: theme.radius.sm,
     alignItems: 'center',
     justifyContent: 'center'
@@ -608,8 +669,10 @@ const styles = StyleSheet.create({
     borderWidth: ROW_BORDER,
     borderColor: theme.colors.session.pendingCheckBorder
   },
+  // Current = an invitation, so it is an outline. Fill means done (below).
   checkCurrent: {
-    backgroundColor: theme.colors.session.lime
+    borderWidth: ROW_BORDER,
+    borderColor: theme.colors.borderSelected
   },
   checkDone: {
     backgroundColor: theme.colors.session.greenCheckBg
@@ -618,12 +681,12 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.session.trackBg
   },
   checkGlyph: {
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 18,
-    fontWeight: '600'
+    fontWeight: '700'
   },
   checkGlyphCurrent: {
-    color: theme.colors.session.onLime
+    color: theme.colors.session.lime
   },
   checkGlyphDone: {
     color: theme.colors.session.green
@@ -633,44 +696,19 @@ const styles = StyleSheet.create({
   },
 
   addSet: {
-    height: 36,
+    height: 44,
     borderRadius: theme.radius.chip,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: theme.colors.session.addSetBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: theme.spacing.xs
+    marginTop: theme.spacing.sm
   },
   addSetText: {
     fontSize: 13,
     fontWeight: '500',
     color: theme.colors.session.limeMutedText
-  },
-
-  // ---- rest placeholder (ticket 05) ----
-  restPlaceholder: {
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: theme.colors.session.hairline,
-    borderRadius: theme.radius.md,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.md
-  },
-  restLabel: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: '600',
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: theme.colors.session.muted,
-    marginBottom: 2
-  },
-  restText: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: theme.colors.session.subtext
   },
 
   // ---- collapsed rows ----
@@ -681,17 +719,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.spacing.sm,
-    minHeight: 46,
+    minHeight: 56,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: theme.colors.session.hairline
   },
   collapsedName: {
     flex: 1,
-    fontSize: 15,
-    lineHeight: 19,
+    minWidth: 0,
+    fontSize: 16,
+    lineHeight: 20,
     fontWeight: '500',
     color: theme.colors.session.textPrimary
   },
@@ -702,21 +741,57 @@ const styles = StyleSheet.create({
     color: theme.colors.session.muted
   },
 
-  addExercise: {
-    height: 44,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: theme.colors.session.hairline,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: theme.spacing.lg
+  // ---- docked rest (candidate for ticket 05) ----
+  restDock: {
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.session.hairline,
+    backgroundColor: theme.colors.session.elevated,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm
   },
-  addExerciseText: {
+  restRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md
+  },
+  restCountdown: {
+    fontSize: 24,
+    lineHeight: 28,
+    fontFamily: theme.fonts.displayMed,
+    fontVariant: ['tabular-nums'],
+    color: theme.colors.session.cyan
+  },
+  restInfo: {
+    flex: 1
+  },
+  restLabel: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    color: theme.colors.session.muted
+  },
+  restNext: {
     fontSize: 13,
-    fontWeight: '500',
+    lineHeight: 17,
     color: theme.colors.session.subtext
   },
+  restAction: {
+    minWidth: 56,
+    minHeight: 44,
+    borderRadius: theme.radius.chip,
+    borderWidth: 1,
+    borderColor: theme.colors.session.cyanControlBorder,
+    backgroundColor: theme.colors.session.cyanControlBg,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  restActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: theme.colors.session.cyan
+  },
+
   prototypeNote: {
     marginTop: theme.spacing.lg,
     fontSize: 12,
