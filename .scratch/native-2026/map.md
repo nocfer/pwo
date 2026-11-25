@@ -35,6 +35,7 @@ verified on device, on Expo SDK 58.
 
 ## Decisions so far
 
+- [Take Expo from SDK 55 to 58](issues/01-sdk-55-to-58.md): on 58 / RN 0.88. Three hop-specific surprises — expo-modules-core's `uuid` gone, expo-router dropping React Navigation, and `@bacons/apple-targets` 4 silently dropping the widget target. Android also needed build-tools 37 and react-native-mmkv 4.3.2 (duplicate `com.tencent.mmkv` namespace under AGP 9).
 - [Which custom control should become a native one](issues/03-platform-control-inventory.md): the container goes native, the content stays custom — sheets, menus, alerts and pickers adopt `@expo/ui`; toggles, segmented controls, steppers, fields and rows stay hand-built because Android's seed theming cannot reproduce `#C6F24E` and `Host` is a sealed box.
 - [Apply the readability token floor](issues/02-readability-token-floor.md): readability v2 is now the palette — `#0B0C10` / `#1C1F27` / `#2A2E39` surfaces, `#3A3F4C` / `#454B59` borders, three text levels, `borderSelected` + `selection.selectedBar`; `phases.*Bg` re-mixed as 10% tints over the new surface.
 - [Adopt the React Compiler lint rules](issues/15-react-compiler-lint.md): 92 ref-during-render sites rewritten rather than silenced — Animated.Value instances moved to `useState`, latest-callback refs synced in effects, clocks derived, shared values mutated with `.set()`. Zero disables; `npm run lint` is clean again.
