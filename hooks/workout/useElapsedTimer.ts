@@ -13,8 +13,10 @@ export function useElapsedTimer({
   completedAt = null,
   now
 }: UseElapsedTimerOptions): { elapsedMs: number } {
-  const nowRef = useRef(now ?? Date.now)
-  nowRef.current = now ?? Date.now
+  // The clock is an input to the rAF loop, so it belongs in its deps rather
+  // than behind a ref: `Date.now` (the production value) is stable, and a test
+  // that injects a different function wants the loop to follow it.
+  const getNow = now ?? Date.now
 
   const frozenMs =
     isCompleted && completedAt != null
@@ -22,19 +24,17 @@ export function useElapsedTimer({
       : null
 
   const [elapsedMs, setElapsedMs] = useState<number>(
-    frozenMs ?? Math.max(0, nowRef.current() - startedAt)
+    frozenMs ?? Math.max(0, getNow() - startedAt)
   )
   const lastSecondRef = useRef(-1)
 
   useEffect(() => {
-    if (frozenMs != null) {
-      setElapsedMs(frozenMs)
-      return
-    }
+    // Completed workouts show the frozen span — nothing to tick.
+    if (frozenMs != null) return
 
     let rafId: number
     const tick = () => {
-      const ms = Math.max(0, nowRef.current() - startedAt)
+      const ms = Math.max(0, getNow() - startedAt)
       const second = Math.floor(ms / 1000)
       if (second !== lastSecondRef.current) {
         setElapsedMs(ms)
@@ -44,7 +44,7 @@ export function useElapsedTimer({
     }
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [startedAt, frozenMs])
+  }, [startedAt, frozenMs, getNow])
 
-  return { elapsedMs }
+  return { elapsedMs: frozenMs ?? elapsedMs }
 }

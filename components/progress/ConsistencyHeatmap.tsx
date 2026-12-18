@@ -5,7 +5,7 @@
 import { Skeleton } from '@/components/common/Skeleton'
 import { useConsistencyData, type ConsistencyLevel } from '@/hooks/data'
 import { theme } from '@/theme/theme'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native'
 import ProgressCardError from './ProgressCardError'
 import { CompactEmptyState } from './ProgressEmptyState'
@@ -31,7 +31,7 @@ const levelColors: Record<ConsistencyLevel, string> = {
 
 export default function ConsistencyHeatmap({ weeks = 8 }: Props) {
   const { data, loading, error } = useConsistencyData(weeks)
-  const fadeAnim = useRef(new Animated.Value(0)).current
+  const [fadeAnim] = useState(() => new Animated.Value(0))
 
   useEffect(() => {
     if (!loading && data) {

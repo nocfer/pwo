@@ -103,7 +103,7 @@ export function useScreenIconAnimation(
   const hasTriggeredAfterLoad = useRef(false)
 
   const replay = useCallback(() => {
-    trigger.value = trigger.value + 1
+    trigger.set(current => current + 1)
   }, [trigger])
 
   // Replay on tab focus (only when not loading)

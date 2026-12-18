@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Animated, ViewStyle } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
@@ -17,8 +17,10 @@ export function AnimatedCard({
   delay = 0,
   style
 }: AnimatedCardProps) {
-  const fadeAnim = useRef(new Animated.Value(1)).current
-  const slideAnim = useRef(new Animated.Value(0)).current
+  // Animated.Value instances are stable render values, so they are held in
+  // state (created once) rather than behind a ref the render body has to read.
+  const [fadeAnim] = useState(() => new Animated.Value(1))
+  const [slideAnim] = useState(() => new Animated.Value(0))
   const reduced = useReducedMotion()
 
   useEffect(() => {

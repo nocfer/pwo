@@ -42,10 +42,11 @@ export default function Segmented<T extends string>({
   // no active label), rather than falsely highlighting the first segment.
   const activeIndex = options.findIndex(o => o.value === value)
   const [rects, setRects] = useState<Rect[]>([])
-  // True once the pill has a real measured position. Until then the active
-  // segment keeps a static fill so its (dark) label never sits on the bare
-  // dark track; after, the sliding pill takes over.
-  const [placed, setPlaced] = useState(false)
+  // True once every segment has been measured — i.e. once there is a real rect
+  // for the pill to sit on. Until then the active segment keeps a static fill
+  // so its (dark) label never sits on the bare dark track; after, the sliding
+  // pill takes over. Derived from the measurement, not mirrored into state.
+  const placed = rects.length > 0
 
   // The sliding pill — driven to the measured rect of the active segment so it
   // lands pixel-accurate regardless of padding/border.
@@ -54,16 +55,20 @@ export default function Segmented<T extends string>({
   const w = useSharedValue(0)
   const h = useSharedValue(0)
 
+  // False until the pill has been positioned once: the first placement snaps
+  // (no slide from the origin), later ones animate.
+  const hasPositioned = useRef(false)
+
   useEffect(() => {
     const rect = activeIndex >= 0 ? rects[activeIndex] : undefined
     if (!rect) return
-    const animate = placed && !reduced
+    const animate = hasPositioned.current && !reduced
     x.value = animate ? withTiming(rect.x, timing.fast) : rect.x
     y.value = animate ? withTiming(rect.y, timing.fast) : rect.y
     w.value = animate ? withTiming(rect.width, timing.fast) : rect.width
     h.value = animate ? withTiming(rect.height, timing.fast) : rect.height
-    if (!placed) setPlaced(true)
-  }, [activeIndex, rects, reduced, placed, x, y, w, h])
+    hasPositioned.current = true
+  }, [activeIndex, rects, reduced, x, y, w, h])
 
   const pillStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value }, { translateY: y.value }],
@@ -77,7 +82,20 @@ export default function Segmented<T extends string>({
     const { x: lx, y: ly, width, height } = e.nativeEvent.layout
     measured.current[index] = { x: lx, y: ly, width, height }
     if (measured.current.filter(Boolean).length === options.length) {
-      setRects(measured.current.slice())
+      const next = measured.current.slice()
+      // Snap the pill onto the active segment here, in the same commit that
+      // first renders it: `placed` below becomes true with these values, so the
+      // pill can never paint at the origin (and the active label never spends a
+      // frame dark-on-dark).
+      const rect = activeIndex >= 0 ? next[activeIndex] : undefined
+      if (rect && !hasPositioned.current) {
+        x.value = rect.x
+        y.value = rect.y
+        w.value = rect.width
+        h.value = rect.height
+        hasPositioned.current = true
+      }
+      setRects(next)
     }
   }
 

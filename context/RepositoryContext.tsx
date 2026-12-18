@@ -18,6 +18,7 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode
 } from 'react'
@@ -119,17 +120,18 @@ export function RepositoryProvider({
   children,
   store
 }: RepositoryProviderProps) {
-  const [state, setState] = useState<LocalStoreState>(() =>
-    store ? readyState(store) : OPENING_STATE
-  )
+  // A store handed in (tests) is synchronous, so its state is derived rather
+  // than mirrored into state from an effect. Only the asynchronously opened
+  // store lives in state.
+  const provided = useMemo(() => (store ? readyState(store) : null), [store])
+  const [opened, setOpened] = useState<LocalStoreState>(OPENING_STATE)
 
   useEffect(() => {
-    if (store) {
-      setState(readyState(store))
-      return
-    }
-    return startLocalStore(setState)
+    if (store) return
+    return startLocalStore(setOpened)
   }, [store])
+
+  const state = provided ?? opened
 
   return (
     <RepositoryContext.Provider value={state}>

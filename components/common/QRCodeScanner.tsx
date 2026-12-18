@@ -3,6 +3,7 @@
  * an animated scan line.
  */
 
+import { absoluteFill } from '@/lib/utils/layout'
 import { theme } from '@/theme/theme'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Camera, CameraView } from 'expo-camera'
@@ -131,7 +132,7 @@ export default function QRCodeScanner({ onScan, onClose, onImportFile }: Props) 
       <CameraView
         onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        style={StyleSheet.absoluteFillObject}
+        style={absoluteFill}
       />
       <View style={styles.overlay}>
         <View style={styles.topBar}>
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     height: FRAME_SIZE
   },
   frameTint: {
-    ...StyleSheet.absoluteFillObject,
+    ...absoluteFill,
     backgroundColor: theme.colors.primaryLight,
     borderRadius: theme.radius.xl,
     opacity: 0.35

@@ -65,13 +65,16 @@ type UseHoldTimerReturn = {
 export function useHoldTimer(options: UseHoldTimerOptions): UseHoldTimerReturn {
   const { targetSeconds, onComplete } = options
 
-  const nowRef = useRef(options.now ?? Date.now)
-  nowRef.current = options.now ?? Date.now
+  // The clock is an input to the elapsed math, so it lives in `computeElapsed`'s
+  // deps instead of a ref. `Date.now` (the production value) is stable.
+  const getNow = options.now ?? Date.now
 
   // Latest onComplete without re-arming the tick loop when the callback
-  // identity changes between renders.
+  // identity changes between renders. Synced after commit, never during render.
   const onCompleteRef = useRef(onComplete)
-  onCompleteRef.current = onComplete
+  useEffect(() => {
+    onCompleteRef.current = onComplete
+  }, [onComplete])
 
   // Time banked across previous (paused) segments, plus the timestamp the
   // current running segment began. elapsed = banked + (running ? now - start : 0).
@@ -90,10 +93,10 @@ export function useHoldTimer(options: UseHoldTimerOptions): UseHoldTimerReturn {
     return holdElapsedMs(
       bankedMsRef.current,
       segmentStartRef.current,
-      nowRef.current(),
+      getNow(),
       isRunning
     )
-  }, [isRunning])
+  }, [isRunning, getNow])
 
   const setKeepAwake = useCallback((on: boolean) => {
     if (on) {
@@ -121,31 +124,31 @@ export function useHoldTimer(options: UseHoldTimerOptions): UseHoldTimerReturn {
   const start = useCallback(() => {
     completedRef.current = false
     bankedMsRef.current = 0
-    segmentStartRef.current = nowRef.current()
+    segmentStartRef.current = getNow()
     lastSecondRef.current = -1
     setElapsedMs(0)
     setIsPaused(false)
     setIsRunning(true)
     setKeepAwake(true)
-  }, [setKeepAwake])
+  }, [setKeepAwake, getNow])
 
   const pause = useCallback(() => {
     if (!isRunning) return
-    bankedMsRef.current += nowRef.current() - segmentStartRef.current
+    bankedMsRef.current += getNow() - segmentStartRef.current
     setIsRunning(false)
     setIsPaused(true)
     setElapsedMs(bankedMsRef.current)
     setKeepAwake(false)
-  }, [isRunning, setKeepAwake])
+  }, [isRunning, setKeepAwake, getNow])
 
   const resume = useCallback(() => {
     if (isRunning || completedRef.current) return
-    segmentStartRef.current = nowRef.current()
+    segmentStartRef.current = getNow()
     lastSecondRef.current = -1
     setIsPaused(false)
     setIsRunning(true)
     setKeepAwake(true)
-  }, [isRunning, setKeepAwake])
+  }, [isRunning, setKeepAwake, getNow])
 
   const done = useCallback(() => {
     finish(computeElapsed(), 'manual')

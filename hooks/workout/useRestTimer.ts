@@ -17,29 +17,39 @@ type UseRestTimerReturn = {
   dismiss: () => void
 }
 
+/** Pure rest-countdown math — shared by the initial state, the effect and the
+ *  rAF tick so there is one definition of "how much rest is left". */
+function remainingMsAt(
+  timer: { isActive: boolean; startedAt: number; durationMs: number },
+  at: number
+): number {
+  if (!timer.isActive) return 0
+  return Math.max(0, timer.startedAt + timer.durationMs - at)
+}
+
 export function useRestTimer(
   options?: UseRestTimerOptions
 ): UseRestTimerReturn {
   const { state, dismissRestTimer } = useWorkoutExecution()
   const { restTimer } = state
 
-  const nowRef = useRef(options?.now ?? Date.now)
-  nowRef.current = options?.now ?? Date.now
+  const getNow = options?.now ?? Date.now
 
   const notificationIdRef = useRef<string | null>(null)
   const notificationPendingRef = useRef(false)
   const permissionRequestedRef = useRef(false)
   const didFireFinishRef = useRef(false)
 
-  const computeRemaining = useCallback(() => {
-    if (!restTimer.isActive) return 0
-    return Math.max(
-      0,
-      restTimer.startedAt + restTimer.durationMs - nowRef.current()
-    )
-  }, [restTimer.isActive, restTimer.startedAt, restTimer.durationMs])
+  const computeRemaining = useCallback(
+    () => remainingMsAt(restTimer, getNow()),
+    [restTimer, getNow]
+  )
 
-  const [remainingMs, setRemainingMs] = useState(computeRemaining)
+  // Seed from the injected clock directly (not through a ref) so the first
+  // paint already shows the right value.
+  const [remainingMs, setRemainingMs] = useState(() =>
+    remainingMsAt(restTimer, getNow())
+  )
   const lastSecondRef = useRef(-1)
 
   // Request notification permission once
@@ -60,8 +70,7 @@ export function useRestTimer(
         cancelRestTimerNotification(notificationIdRef.current)
         notificationIdRef.current = null
       }
-      const remaining =
-        restTimer.startedAt + restTimer.durationMs - nowRef.current()
+      const remaining = restTimer.startedAt + restTimer.durationMs - getNow()
       if (remaining > 0) {
         notificationPendingRef.current = true
         scheduleRestTimerNotification(remaining).then(id => {
@@ -79,12 +88,11 @@ export function useRestTimer(
         notificationIdRef.current = null
       }
     }
-  }, [restTimer.isActive, restTimer.startedAt, restTimer.durationMs])
+  }, [restTimer.isActive, restTimer.startedAt, restTimer.durationMs, getNow])
 
   // Countdown loop
   useEffect(() => {
     if (!restTimer.isActive) {
-      setRemainingMs(0)
       lastSecondRef.current = -1
       return
     }
@@ -151,7 +159,9 @@ export function useRestTimer(
   }, [dismissRestTimer])
 
   return {
-    remainingMs,
+    // Derived: with no timer running there is no rest left, whatever the loop
+    // last wrote into state.
+    remainingMs: restTimer.isActive ? remainingMs : 0,
     isActive: restTimer.isActive,
     dismiss
   }

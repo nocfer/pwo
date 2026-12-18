@@ -12,6 +12,7 @@ import { haptics } from '@/lib/haptics'
 import { VIDEO_MAX_SECONDS } from '@/lib/exerciseMedia'
 import { importMedia, pickMedia, type MediaSource } from '@/lib/mediaFiles'
 import { showError, showToast } from '@/lib/toast'
+import { absoluteFill } from '@/lib/utils/layout'
 import { formatTime } from '@/lib/utils/format'
 import { theme } from '@/theme/theme'
 import type { ExerciseMedia } from '@/types'
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   tileAdd: {
-    ...StyleSheet.absoluteFillObject,
+    ...absoluteFill,
     alignItems: 'center',
     justifyContent: 'center'
   },

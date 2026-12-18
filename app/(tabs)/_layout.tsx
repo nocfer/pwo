@@ -5,10 +5,14 @@ import {
 import { ActiveWorkoutBar } from '@/components/workout/ActiveWorkoutBar'
 import { haptics } from '@/lib/haptics'
 import { theme } from '@/theme/theme'
+// expo-router 58 no longer depends on @react-navigation: it vendors its own tab
+// primitives. The bar must come from the same copy the `Tabs` navigator uses,
+// otherwise the prop shapes differ. Ticket 06 deletes this custom bar entirely
+// in favour of native tabs.
 import {
   BottomTabBar,
   type BottomTabBarProps
-} from '@react-navigation/bottom-tabs'
+} from 'expo-router/build/layouts/Tabs'
 import { Tabs } from 'expo-router'
 import { Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'

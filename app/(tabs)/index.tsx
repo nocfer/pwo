@@ -20,7 +20,7 @@ import {
 import { theme } from '@/theme/theme'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Modal,
   Pressable,
@@ -56,22 +56,19 @@ export default function Index() {
   const { data: programs, error: programsError } = usePrograms()
   const [programSelectorOpen, setProgramSelectorOpen] = useState(false)
   const insets = useSafeAreaInsets()
-  const [prioritizedPrograms, setPrioritizedPrograms] = useState<
-    ProgramWithPriority[]
-  >([])
 
   const { data: aggregated } = useAllProgress()
   const { stats: weeklyStats } = useWeeklyStats()
 
-  useEffect(() => {
-    if (programs) {
-      setPrioritizedPrograms(
-        prioritizePrograms(programs, aggregated?.recentActivity ?? [])
-      )
-    } else {
-      setPrioritizedPrograms([])
-    }
-  }, [programs, aggregated])
+  // Derived from the program list + recent activity — the ordering has no
+  // state of its own, so it is computed rather than mirrored into state.
+  const prioritizedPrograms = useMemo<ProgramWithPriority[]>(
+    () =>
+      programs
+        ? prioritizePrograms(programs, aggregated?.recentActivity ?? [])
+        : [],
+    [programs, aggregated]
+  )
 
   const { data: thisWeek } = useConsistencyData(1)
   const weeklyData =

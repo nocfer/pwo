@@ -158,7 +158,7 @@ export function SetRow({
   }))
   const onCheckPress = () => {
     if (isActive) {
-      checkScale.value = popScale(reduced)
+      checkScale.set(popScale(reduced))
       onConfirm()
     } else {
       onPress()

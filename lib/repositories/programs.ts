@@ -19,7 +19,7 @@ import {
 } from '@/lib/repositories/exercises'
 import { validateProgram } from '@/lib/validation'
 import type { Program, ProgramBlock } from '@/types'
-import { uuid } from 'expo-modules-core'
+import { newId } from '@/lib/utils/uuid'
 
 export type ProgramInput = Pick<
   Program,
@@ -195,7 +195,7 @@ export function createProgramsRepository(
         assertValid(input)
         return insertProgram(tx, {
           ...input,
-          id: uuid.v4(),
+          id: newId(),
           createdAt: now,
           updatedAt: now
         })
@@ -233,7 +233,7 @@ export function createProgramsRepository(
         return insertProgram(tx, {
           ...shared,
           blocks,
-          id: uuid.v4(),
+          id: newId(),
           createdAt: now,
           updatedAt: now
         })

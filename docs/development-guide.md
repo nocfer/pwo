@@ -10,8 +10,15 @@
 - **Git**: For version control
 - **IDE**: VS Code recommended with Expo extension
 - **Mobile Development** (optional):
-  - **iOS**: XCode 14+ (macOS only)
-  - **Android**: Android Studio + Android SDK 30+
+  - **iOS**: Xcode 26+ (macOS only) — Expo SDK 58 targets iOS 16.4+
+  - **Android**: Android SDK 36 (`compileSdk` 36), build-tools 36
+  
+  Android builds need the SDK's location. Expo finds it via `ANDROID_HOME`, or a
+  `sdk.dir` line in `android/local.properties` — but `expo prebuild --clean`
+  deletes that file and does not recreate it when `ANDROID_HOME` is unset, so
+  `gradlew` then fails with "SDK location not found". Export the variable (this
+  machine: `export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`)
+  before building.
 
 ### Installation
 

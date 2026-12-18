@@ -62,7 +62,11 @@ export function UnifiedDataManager({
   }
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const pendingDeleteRef = useRef<PendingDelete | null>(null)
-  pendingDeleteRef.current = pendingDelete
+  // Latest pending delete, kept in a ref so the unmount commit and the toast
+  // handler see it without re-subscribing. Synced after commit.
+  useEffect(() => {
+    pendingDeleteRef.current = pendingDelete
+  }, [pendingDelete])
 
   const currentData: (Exercise | Program)[] = current.data
 
@@ -95,7 +99,9 @@ export function UnifiedDataManager({
     [actions]
   )
   const commitDeleteRef = useRef(commitDelete)
-  commitDeleteRef.current = commitDelete
+  useEffect(() => {
+    commitDeleteRef.current = commitDelete
+  }, [commitDelete])
 
   // Start an undoable delete. One toast at a time — commit any in-flight one
   // first, since it can free an Exercise. A delete the store would refuse is

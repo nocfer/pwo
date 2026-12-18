@@ -7,7 +7,7 @@ import { theme } from '@/theme/theme'
 import { formatHold } from '@/lib/utils/format'
 import type { PersonalRecord } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
@@ -50,9 +50,9 @@ export default function PRItem({
   index = 0
 }: Props) {
   const isNew = isPRRecent(pr, 7)
-  const scaleAnim = useRef(new Animated.Value(0.95)).current
-  const opacityAnim = useRef(new Animated.Value(0)).current
-  const pulseAnim = useRef(new Animated.Value(1)).current
+  const [scaleAnim] = useState(() => new Animated.Value(0.95))
+  const [opacityAnim] = useState(() => new Animated.Value(0))
+  const [pulseAnim] = useState(() => new Animated.Value(1))
   const reduced = useReducedMotion()
 
   useEffect(() => {

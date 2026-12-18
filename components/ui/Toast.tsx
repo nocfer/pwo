@@ -37,7 +37,11 @@ export default function Toast({
   const reducedMotion = useReducedMotion()
 
   const onDismissRef = useRef(onDismiss)
-  onDismissRef.current = onDismiss
+  // Keep the latest `onDismiss` reachable from the timer effect without making
+  // it a dependency: sync it after commit, never during render.
+  useEffect(() => {
+    onDismissRef.current = onDismiss
+  }, [onDismiss])
 
   useEffect(() => {
     if (!visible || !onDismissRef.current) return

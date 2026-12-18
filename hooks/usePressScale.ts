@@ -60,18 +60,18 @@ export function usePressScale({
     if (!enabled) return
     if (reduced) {
       // No transform under reduce-motion; a deeper fade carries the press.
-      opacity.value = withTiming(Math.min(pressedOpacity, 0.7), timing.instant)
+      opacity.set(withTiming(Math.min(pressedOpacity, 0.7), timing.instant))
     } else {
-      scale.value = pressScaleTo(true, false)
-      opacity.value = withTiming(pressedOpacity, timing.fast)
+      scale.set(pressScaleTo(true, false))
+      opacity.set(withTiming(pressedOpacity, timing.fast))
     }
     if (haptic) haptics.buttonTap()
   }, [enabled, reduced, haptic, pressedOpacity, scale, opacity])
 
   const onPressOut = useCallback(() => {
     if (!enabled) return
-    if (!reduced) scale.value = pressScaleTo(false, false)
-    opacity.value = withTiming(1, reduced ? timing.instant : timing.fast)
+    if (!reduced) scale.set(pressScaleTo(false, false))
+    opacity.set(withTiming(1, reduced ? timing.instant : timing.fast))
   }, [enabled, reduced, scale, opacity])
 
   return { animatedStyle, onPressIn, onPressOut }

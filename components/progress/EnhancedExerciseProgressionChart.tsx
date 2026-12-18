@@ -19,7 +19,7 @@ import { formatLocalDate } from '@/lib/utils/date'
 import { theme } from '@/theme/theme'
 import { Exercise, PersonalRecord } from '@/types'
 import { Ionicons } from '@expo/vector-icons'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Animated,
   Modal,
@@ -64,14 +64,19 @@ export function EnhancedExerciseProgressionChart({
   const [showExerciseSelector, setShowExerciseSelector] = useState(false)
   const [selectedMetric, setSelectedMetric] = useState<MetricType>('reps')
   const [timeRange, setTimeRange] = useState<TimeRange>('30d')
-  const fadeAnim = useRef(new Animated.Value(0)).current
-
-  // Use external ID if provided, otherwise use internal state
-  const selectedExerciseId = externalSelectedId ?? internalSelectedId
+  const [fadeAnim] = useState(() => new Animated.Value(0))
 
   const { exercises: loggedExercises, loading: loadingExerciseIds } =
     useExercisesWithProgression()
   const { data: exercises, loading: loadingExercises } = useExercises()
+
+  // The external id wins; otherwise the id the user picked; otherwise the first
+  // exercise that has progression data. Derived rather than mirrored into state
+  // by an effect, so the chart never renders a "no exercise selected" frame
+  // while the list resolves.
+  const selectedExerciseId =
+    externalSelectedId ?? internalSelectedId ?? loggedExercises[0]?.id ?? null
+
   const days = TIME_RANGES.find(r => r.key === timeRange)?.days ?? 30
   const { data: progressionData, loading } = useExerciseProgression(
     selectedExerciseId,
@@ -98,17 +103,6 @@ export function EnhancedExerciseProgressionChart({
   const selectedExerciseName = progressionExercises.find(
     exercise => exercise.id === selectedExerciseId
   )?.name
-
-  // Auto-select first exercise when available and no selection
-  useEffect(() => {
-    if (
-      !externalSelectedId &&
-      !internalSelectedId &&
-      loggedExercises.length > 0
-    ) {
-      setInternalSelectedId(loggedExercises[0].id)
-    }
-  }, [externalSelectedId, internalSelectedId, loggedExercises])
 
   useEffect(() => {
     if (!loading && !loadingExerciseIds && !loadingExercises) {

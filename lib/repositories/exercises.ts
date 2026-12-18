@@ -9,7 +9,7 @@ import { createChangeSignal } from '@/lib/repositories/changes'
 import { validateExercise, validateExerciseMedia } from '@/lib/validation'
 import type { ValidationResult } from '@/types/enhanced'
 import type { Exercise, ExerciseMedia } from '@/types'
-import { uuid } from 'expo-modules-core'
+import { newId } from '@/lib/utils/uuid'
 
 export type ExerciseInput = Pick<Exercise, 'name' | 'category' | 'icon'>
 
@@ -156,7 +156,7 @@ export async function createExercise(
   const now = new Date().toISOString()
   const row = await insertExercise(tx, {
     ...input,
-    id: uuid.v4(),
+    id: newId(),
     createdAt: now,
     updatedAt: now
   })

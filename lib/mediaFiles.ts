@@ -20,7 +20,7 @@ import type { ExerciseMedia } from '@/types'
 import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
-import { uuid } from 'expo-modules-core'
+import { newId } from '@/lib/utils/uuid'
 import { createVideoPlayer, type VideoPlayer } from 'expo-video'
 
 /** Take a photo, record a video, or choose either from the library. */
@@ -85,7 +85,7 @@ async function importPhoto(uri: string): Promise<ExerciseMedia> {
   const saved = await image.saveAsync(JPEG)
   const folder = mediaFolder()
   folder.create({ idempotent: true })
-  const file = new File(folder, `${uuid.v4()}.jpg`)
+  const file = new File(folder, `${newId()}.jpg`)
   new File(saved.uri).move(file)
   return { kind: 'photo', fileName: file.name }
 }
@@ -116,7 +116,7 @@ async function importVideo(
   const folder = mediaFolder()
   folder.create({ idempotent: true })
   const picked = new File(uri)
-  const file = new File(folder, `${uuid.v4()}${picked.extension || '.mp4'}`)
+  const file = new File(folder, `${newId()}${picked.extension || '.mp4'}`)
   picked.move(file)
   const media: ExerciseMedia = {
     kind: 'video',

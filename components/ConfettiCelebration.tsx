@@ -1,6 +1,7 @@
+import { absoluteFill } from '@/lib/utils/layout'
 import { haptics } from '@/lib/haptics'
 import { theme } from '@/theme/theme'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Animated, Dimensions, StyleSheet, Text, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import ConfettiCannon from 'react-native-confetti-cannon'
@@ -30,60 +31,68 @@ export function ConfettiCelebration({
   subMessage = 'You crushed it!'
 }: ConfettiCelebrationProps) {
   const [isVisible, setIsVisible] = useState(false)
-  const fadeAnim = useRef(new Animated.Value(0)).current
-  const scaleAnim = useRef(new Animated.Value(0.8)).current
+  const [wasShown, setWasShown] = useState(show)
+  const [fadeAnim] = useState(() => new Animated.Value(0))
+  const [scaleAnim] = useState(() => new Animated.Value(0.8))
   const reduced = useReducedMotion()
 
+  // `show` drives visibility; the auto-hide timer below clears it again. The
+  // prop is mirrored through state during render (React's documented
+  // "information from previous renders" pattern) instead of in an effect, so
+  // the celebration can never paint the wrong frame.
+  if (show !== wasShown) {
+    setWasShown(show)
+    setIsVisible(show)
+  }
+
   useEffect(() => {
-    if (show) {
-      setIsVisible(true)
+    if (!show) return
 
-      // Trigger haptics (fires regardless of reduce-motion)
-      haptics.celebration()
+    // Trigger haptics (fires regardless of reduce-motion)
+    haptics.celebration()
 
-      // Animate message in. Under reduce-motion: fade only, no scale spring
-      // (and the confetti cannons below are skipped entirely).
-      if (reduced) {
-        scaleAnim.setValue(1)
+    // Reset to the entrance pose — the previous celebration (if any) left the
+    // values at their faded-out/full-scale end state.
+    fadeAnim.setValue(0)
+    scaleAnim.setValue(reduced ? 1 : 0.8)
+
+    // Animate message in. Under reduce-motion: fade only, no scale spring
+    // (and the confetti cannons below are skipped entirely).
+    if (reduced) {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true
+      }).start()
+    } else {
+      Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
           duration: 300,
           useNativeDriver: true
-        }).start()
-      } else {
-        Animated.parallel([
-          Animated.timing(fadeAnim, {
-            toValue: 1,
-            duration: 300,
-            useNativeDriver: true
-          }),
-          Animated.spring(scaleAnim, {
-            toValue: 1,
-            friction: 4,
-            tension: 100,
-            useNativeDriver: true
-          })
-        ]).start()
-      }
-
-      // Auto-hide after delay
-      const timer = setTimeout(() => {
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 300,
+        }),
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          friction: 4,
+          tension: 100,
           useNativeDriver: true
-        }).start(() => {
-          setIsVisible(false)
-          onComplete?.()
         })
-      }, 3000)
-
-      return () => clearTimeout(timer)
-    } else {
-      fadeAnim.setValue(0)
-      scaleAnim.setValue(0.8)
-      setIsVisible(false)
+      ]).start()
     }
+
+    // Auto-hide after delay
+    const timer = setTimeout(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true
+      }).start(() => {
+        setIsVisible(false)
+        onComplete?.()
+      })
+    }, 3000)
+
+    return () => clearTimeout(timer)
   }, [show, fadeAnim, scaleAnim, onComplete, reduced])
 
   if (!isVisible) return null
@@ -133,7 +142,7 @@ export function ConfettiCelebration({
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...absoluteFill,
     zIndex: 1000,
     justifyContent: 'center',
     alignItems: 'center'
