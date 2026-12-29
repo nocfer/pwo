@@ -57,6 +57,7 @@ class Nav(private val stack: MutableList<NavKey>, private val message: (String) 
     fun tab(key: NavKey) { stack.clear(); stack.add(Home); if (key != Home) stack.add(key) }
     fun replace(key: NavKey) { stack[stack.lastIndex] = key }
     fun say(text: String) = message(text)
+    fun say(text: Message) = message(text.text(app.resources))
 
     /** Starts [program], unless a Workout is already going: then opens that, so it can't be lost. */
     fun start(program: Program, data: Data) {
@@ -72,7 +73,8 @@ class Nav(private val stack: MutableList<NavKey>, private val message: (String) 
         app.scope.launch {
             try { write(); done() }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { say(e.message ?: "Something went wrong") }
+            catch (e: UserError) { say(e.text) }
+            catch (e: Exception) { say(e.message ?: app.getString(dev.nocfer.pwo.R.string.something_went_wrong)) }
             finally { onEnd() }
         }
     }

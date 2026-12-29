@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words more than one screen uses. Each area has its own strings_*.xml beside this. -->
+<resources>
+    <string name="cancel">Annulla</string>
+    <string name="save">Salva</string>
+    <string name="delete">Elimina</string>
+    <string name="discard">Scarta</string>
+    <string name="edit">Modifica</string>
+    <string name="close">Chiudi</string>
+    <string name="back">Indietro</string>
+    <string name="share">Condividi</string>
+    <string name="done">Fatto</string>
+    <string name="more">Altro</string>
+    <string name="category_strength">Forza</string>
+    <string name="category_cardio">Cardio</string>
+    <string name="category_flexibility">Mobilità</string>
+    <string name="category_skill">Tecnica</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="hours_short">%1$d h</string>
+    <string name="hours_minutes_short">%1$d h %2$d min</string>
+    <string name="hold_length">tenuta %1$s</string>
+    <string name="reps_count">%1$s ripetizioni</string>
+    <string name="self_guided">libero</string>
+    <string name="rest_length">recupero %1$s</string>
+    <string name="rest_varies">recupero variabile</string>
+    <string name="exercises_and_minutes">%1$s · circa %2$d min</string>
+    <string name="something_went_wrong">Qualcosa è andato storto</string>
+    <plurals name="exercises">
+        <item quantity="one">%1$d esercizio</item>
+        <item quantity="many">%1$d esercizi</item>
+        <item quantity="other">%1$d esercizi</item>
+    </plurals>
+    <plurals name="programs">
+        <item quantity="one">%1$d programma</item>
+        <item quantity="many">%1$d programmi</item>
+        <item quantity="other">%1$d programmi</item>
+    </plurals>
+    <plurals name="workouts">
+        <item quantity="one">%1$d allenamento</item>
+        <item quantity="many">%1$d allenamenti</item>
+        <item quantity="other">%1$d allenamenti</item>
+    </plurals>
+    <plurals name="sets">
+        <item quantity="one">%1$d serie</item>
+        <item quantity="many">%1$d serie</item>
+        <item quantity="other">%1$d serie</item>
+    </plurals>
+    <plurals name="active_days">
+        <item quantity="one">%1$d giorno attivo</item>
+        <item quantity="many">%1$d giorni attivi</item>
+        <item quantity="other">%1$d giorni attivi</item>
+    </plurals>
+</resources>

@@ -41,6 +41,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // Lists the languages in Android's own settings for the app.
+    androidResources { generateLocaleConfig = true }
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }

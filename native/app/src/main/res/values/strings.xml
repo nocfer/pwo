@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words more than one screen uses. Each area has its own strings_*.xml beside this. -->
+<resources>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="discard">Discard</string>
+    <string name="edit">Edit</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="share">Share</string>
+    <string name="done">Done</string>
+    <string name="more">More</string>
+    <string name="category_strength">Strength</string>
+    <string name="category_cardio">Cardio</string>
+    <string name="category_flexibility">Flexibility</string>
+    <string name="category_skill">Skill</string>
+    <string name="minutes_short">%1$d min</string>
+    <string name="hours_short">%1$dh</string>
+    <string name="hours_minutes_short">%1$dh %2$dm</string>
+    <string name="hold_length">%1$s hold</string>
+    <string name="reps_count">%1$s reps</string>
+    <string name="self_guided">self-guided</string>
+    <string name="rest_length">%1$s rest</string>
+    <string name="rest_varies">rest varies</string>
+    <string name="exercises_and_minutes">%1$s · about %2$d min</string>
+    <string name="something_went_wrong">Something went wrong</string>
+    <plurals name="exercises">
+        <item quantity="one">%1$d exercise</item>
+        <item quantity="other">%1$d exercises</item>
+    </plurals>
+    <plurals name="programs">
+        <item quantity="one">%1$d program</item>
+        <item quantity="other">%1$d programs</item>
+    </plurals>
+    <plurals name="workouts">
+        <item quantity="one">%1$d workout</item>
+        <item quantity="other">%1$d workouts</item>
+    </plurals>
+    <plurals name="sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="active_days">
+        <item quantity="one">%1$d active day</item>
+        <item quantity="other">%1$d active days</item>
+    </plurals>
+</resources>
