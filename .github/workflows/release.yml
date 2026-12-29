@@ -1,0 +1,21 @@
+name: Release
+# Push a tag such as v2.1 or v2.1.1 to build the signed app, publish it as a GitHub release and add it to F-Droid.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    uses: nocfer/fdroid/.github/workflows/release-app.yml@main
+    with:
+      name: PWO
+      file: pwo
+      app-id: dev.nocfer.pwo
+      key-alias: pwo
+      certificate: 795124cba86190658631d519f4c237f5c40b0d68cca54a30b0af00d6324f3bf3
+      directory: native
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      FDROID_DEPLOY_KEY: ${{ secrets.FDROID_DEPLOY_KEY }}

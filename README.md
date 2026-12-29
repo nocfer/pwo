@@ -1,50 +1,32 @@
-# Welcome to your Expo app 👋
+# PWO
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A workout tracker for Android: build your programs, log your sets, and get told when the rest is over. No account and no server.
 
-## Get started
+**Install:** add this repository in F-Droid (Settings > Repositories > +), then search for PWO. It needs Android 13 or later.
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+https://nocfer.github.io/fdroid/repo?fingerprint=83AAF0152D2424A4209AF6FA27CC2A93131422F952D66231911E8C99EF651312
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Code
 
-## Learn more
+| Folder | Content |
+|---|---|
+| `native/` | The app: Kotlin, Jetpack Compose, Room. See [ADR-0007](docs/adr/0007-android-native-only-in-kotlin.md) |
+| `CONTEXT.md`, `docs/adr/` | The words we use, and the decisions |
+| Everything else | The older React Native app. It stays until the move to the new one is finished |
 
-To learn more about developing your project with Expo, look at the following resources:
+```sh
+cd native
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+It needs Java 17 and the Android SDK. A local build is signed with the computer's debug key.
 
-## Join the community
+## Release
 
-Join our community of developers creating universal apps.
+Write what is new in [nocfer/fdroid](https://github.com/nocfer/fdroid), then push a tag such as `v2.1`. GitHub builds and signs the app, and publishes it here and on F-Droid. The signing key is in the repository's secrets and in its owner's password manager.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Fonts
+
+DM Sans and Space Grotesk, under the SIL Open Font License: see `native/licenses/`.

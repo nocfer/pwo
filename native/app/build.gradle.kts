@@ -5,6 +5,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Set only when releasing (nocfer/fdroid, .github/workflows/release-app.yml).
+val version = providers.environmentVariable("APP_VERSION").orNull ?: "0.1"
+val keystore = providers.environmentVariable("APP_KEYSTORE").orNull
+
 android {
     namespace = "dev.nocfer.pwo"
     compileSdk {
@@ -14,16 +18,22 @@ android {
         applicationId = "dev.nocfer.pwo"
         minSdk = 33
         targetSdk = 36
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = version.split(".").map { it.toInt() }.let { it[0] * 10000 + it[1] * 100 + (it.getOrNull(2) ?: 0) }
+        versionName = version
+    }
+    if (keystore != null) signingConfigs.create("release") {
+        storeFile = file(keystore)
+        keyAlias = providers.environmentVariable("APP_KEY_ALIAS").get()
+        storePassword = providers.environmentVariable("APP_KEY_PASSWORD").get()
+        keyPassword = storePassword
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // ponytail: debug-signed, enough to sideload. Use a real key before publishing.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the real key, a local build uses this computer's debug key: do not give it to anyone.
+            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
     }
     compileOptions {
