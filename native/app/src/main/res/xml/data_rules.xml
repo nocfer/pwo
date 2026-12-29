@@ -1,0 +1,5 @@
+<!-- Android's own backup is capped at 25 MB, and videos would push the training history out of it. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="file" path="media/" /></cloud-backup>
+    <device-transfer />
+</data-extraction-rules>

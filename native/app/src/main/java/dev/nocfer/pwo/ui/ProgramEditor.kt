@@ -1,0 +1,188 @@
+package dev.nocfer.pwo.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import dev.nocfer.pwo.data.Data
+import dev.nocfer.pwo.domain.*
+
+private val programSaver = Saver<MutableState<Program>, String>({ json.encodeToString(Program.serializer(), it.value) }, { mutableStateOf(json.decodeFromString(Program.serializer(), it)) })
+
+@Composable
+fun ProgramEditor(id: String?, nav: Nav) {
+    val data = rememberData() ?: return
+    val original = remember(id) { data.programs.find { it.id == id } ?: Program(name = "", blocks = emptyList()) }
+    ProgramEditor(original, data, nav)
+}
+
+@Composable
+private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
+    val app = rememberApp()
+    var draft by rememberSaveable(saver = programSaver) { mutableStateOf(original) }
+    var open by rememberSaveable { mutableIntStateOf(-1) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var discarding by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    val dirty = draft != original
+    val leave = { if (dirty) discarding = true else nav.back() }
+    BackHandler(dirty) { discarding = true }
+    fun change(i: Int, block: Block) { draft = draft.copy(blocks = draft.blocks.toMutableList().also { it[i] = block }) }
+    fun move(from: Int, to: Int) { draft = draft.copy(blocks = draft.blocks.toMutableList().also { it.add(to, it.removeAt(from)) }); open = to }
+
+    Screen(
+        if (original.id.isEmpty()) "New program" else "Edit program", onBack = leave,
+        actions = {
+            Button({
+                val now = System.currentTimeMillis()
+                val ready = draft.copy(name = draft.name.trim(), id = original.id.ifEmpty { newId() }, createdAt = if (original.id.isEmpty()) now else original.createdAt, updatedAt = now,
+                    blocks = draft.blocks.map { it.copy(note = it.note?.trim()?.ifEmpty { null }) })
+                val problem = programProblem(ready)
+                if (problem != null) nav.say(problem) else if (!saving) {
+                    saving = true
+                    app.scope.launchSave(nav, { saving = false }) { app.store.save(ready); nav.back() }
+                }
+            }, ButtonDefaults.shapes(), Modifier.padding(end = 8.dp)) { Text("Save") }
+        }
+    ) {
+        item {
+            OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(), label = { Text("Name") }, placeholder = { Text("Upper Body Strength") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words), shape = MaterialTheme.shapes.medium)
+        }
+        item {
+            Panel {
+                SwitchRow("Warm-up", draft.initialWarmup != null, "A timer before the first set") { draft = draft.copy(initialWarmup = if (it) Warmup(300) else null) }
+                AnimatedVisibility(draft.initialWarmup != null) {
+                    val s = draft.initialWarmup?.seconds ?: 300
+                    TimeStepper("Length", s, 30, 30) { draft = draft.copy(initialWarmup = Warmup(it)) }
+                }
+                SwitchRow("Own rest between exercises", draft.defaultRestBetweenExercises != null, "Otherwise the next exercise's rest is used") { draft = draft.copy(defaultRestBetweenExercises = if (it) 60 else null) }
+                AnimatedVisibility(draft.defaultRestBetweenExercises != null) {
+                    TimeStepper("Rest", draft.defaultRestBetweenExercises ?: 60, 15) { draft = draft.copy(defaultRestBetweenExercises = it) }
+                }
+            }
+        }
+        item { GroupLabel(if (draft.blocks.isEmpty()) "Exercises" else "${count(draft.blocks.size, "exercise")} · about ${draft.estimatedMinutes()} min") }
+        itemsIndexed(draft.blocks) { i, block ->
+            BlockEditor(
+                data.names[block.exerciseId] ?: "Unknown exercise", block, open == i, { open = if (open == i) -1 else i }, { change(i, it) },
+                onUp = if (i > 0) ({ move(i, i - 1) }) else null, onDown = if (i < draft.blocks.lastIndex) ({ move(i, i + 1) }) else null,
+                onRemove = { draft = draft.copy(blocks = draft.blocks.filterIndexed { j, _ -> j != i }); open = -1 }
+            )
+        }
+        item { QuietButton("Add exercises", { picking = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), Icons.Rounded.Add) }
+    }
+    if (picking) ExercisePicker(data, nav, { picking = false }) { ids ->
+        draft = draft.copy(blocks = draft.blocks + ids.map { Block(it, 3, PerSet(10), PerSet(60)) })
+        picking = false
+    }
+    if (discarding) Confirm("Discard changes?", "What you changed here won't be saved.", "Discard", onConfirm = nav::back, onDismiss = { discarding = false })
+}
+
+/** [Nav.save] that also reports when it's over, either way. */
+fun kotlinx.coroutines.CoroutineScope.launchSave(nav: Nav, onEnd: () -> Unit, write: suspend () -> Unit) = nav.save { try { write() } finally { onEnd() } }
+
+@Composable
+private fun TimeStepper(label: String, seconds: Int, step: Int, min: Int = 0, onChange: (Int) -> Unit) =
+    Stepper(label, formatClock(seconds * 1000L), seconds.toDouble(), { onChange(maxOf(min, seconds - step)) }, { onChange(seconds + step) }, canLess = seconds > min)
+
+private fun PerSet.sized(n: Int) = if (varies) PerSet(List(n) { this[it] }, true) else this
+private fun PerSet.with(i: Int, value: Int) = PerSet(values.toMutableList().also { it[i] = value }, true)
+private fun PerSet.varying(on: Boolean, n: Int) = if (on) PerSet(List(n) { this[it] }, true) else PerSet(this[0])
+
+/** Changes the Set count, keeping any per-Set lists the right length. */
+internal fun Block.withSets(n: Int) = copy(sets = n, targetReps = targetReps?.sized(n), restBetweenSets = restBetweenSets?.sized(n - 1))
+
+@Composable
+private fun BlockEditor(name: String, block: Block, open: Boolean, onToggle: () -> Unit, onChange: (Block) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onRemove: () -> Unit) {
+    val n = block.setCount
+    val rest = block.restBetweenSets ?: PerSet(60)
+    Surface(shape = MaterialTheme.shapes.large, color = Pwo.Surface) {
+        Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
+            Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close" else "Edit", onClick = onToggle).heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    Text("${block.summary()} · ${if (rest.varies) "rest varies" else "${formatClock(rest[0] * 1000L)} rest"}", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = Pwo.Muted)
+            }
+            if (open) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                Choice(listOf(false to "Reps", true to "Timed hold"), block.isTimed) { timed ->
+                    onChange(if (timed) block.copy(durationSeconds = 30, targetReps = null) else block.copy(durationSeconds = null, targetReps = PerSet(10)))
+                }
+                Spacer(Modifier.height(8.dp))
+                Stepper("Sets", "$n", n.toDouble(), { onChange(block.withSets(n - 1)) }, { onChange(block.withSets(n + 1)) }, canLess = n > 1)
+                val hold = block.durationSeconds
+                val reps = block.targetReps
+                if (hold != null) TimeStepper("Hold", hold, 5, 5) { onChange(block.copy(durationSeconds = it)) }
+                else {
+                    val r = reps ?: PerSet(10)
+                    if (r.varies) repeat(n) { i -> Stepper("Set ${i + 1} reps", "${r[i]}", r[i].toDouble(), { onChange(block.copy(targetReps = r.sized(n).with(i, r[i] - 1))) }, { onChange(block.copy(targetReps = r.sized(n).with(i, r[i] + 1))) }, canLess = r[i] > 1) }
+                    else Stepper("Reps", "${r[0]}", r[0].toDouble(), { onChange(block.copy(targetReps = PerSet(r[0] - 1))) }, { onChange(block.copy(targetReps = PerSet(r[0] + 1))) }, canLess = r[0] > 1)
+                }
+                if (rest.varies) repeat(n - 1) { i -> TimeStepper("Rest after set ${i + 1}", rest[i], 15) { onChange(block.copy(restBetweenSets = rest.sized(n - 1).with(i, it))) } }
+                else TimeStepper("Rest", rest[0], 15) { onChange(block.copy(restBetweenSets = PerSet(it))) }
+                if (n > 1) {
+                    if (hold == null) SwitchRow("Different reps per set", reps?.varies == true) { onChange(block.copy(targetReps = (reps ?: PerSet(10)).varying(it, n))) }
+                    SwitchRow("Different rest per set", rest.varies) { onChange(block.copy(restBetweenSets = rest.varying(it, n - 1))) }
+                }
+                OutlinedTextField(block.note.orEmpty(), { onChange(block.copy(note = it)) }, Modifier.fillMaxWidth().padding(vertical = 8.dp), label = { Text("Note") }, placeholder = { Text("Pause at the bottom") }, shape = MaterialTheme.shapes.medium,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                Row {
+                    IconButton({ onUp?.invoke() }, enabled = onUp != null) { Icon(Icons.Rounded.ArrowUpward, "Move up") }
+                    IconButton({ onDown?.invoke() }, enabled = onDown != null) { Icon(Icons.Rounded.ArrowDownward, "Move down") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onRemove) { Text("Remove", color = Pwo.Rose) }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: (List<String>) -> Unit) {
+    val app = rememberApp()
+    val haptics = rememberHaptics()
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<Category?>(null) }
+    var picked by remember { mutableStateOf(emptyList<String>()) }
+    val name = query.trim()
+    val shown = data.exercises.filter { it.name.contains(name, ignoreCase = true) && (category == null || it.category == category) }
+    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Pwo.Ink) {
+        Column(Modifier.fillMaxHeight(0.92f).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
+            Text("Add exercises", style = MaterialTheme.typography.headlineSmall)
+            SearchField(query, "Search exercises") { query = it }
+            CategoryFilter(category) { category = it }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                itemsIndexed(shown, key = { _, e -> e.id }) { i, e ->
+                    val order = picked.indexOf(e.id)
+                    GroupedRow(i, shown.size, e.name, subtitle = e.category?.name, onClick = { haptics.tick(); picked = if (order >= 0) picked - e.id else picked + e.id },
+                        leading = { ExerciseTile(e) }, trailing = { Checkbox(order >= 0, null) })
+                }
+                if (name.isNotEmpty() && data.exercises.none { it.name.equals(name, ignoreCase = true) }) item {
+                    QuietButton("Create \"$name\"", {
+                        val now = System.currentTimeMillis()
+                        val new = Exercise(newId(), name, category, createdAt = now, updatedAt = now)
+                        nav.save({ picked = picked + new.id; query = "" }) { app.store.save(new) }
+                    }, Modifier.fillMaxWidth().padding(top = 8.dp), Icons.Rounded.Add)
+                }
+            }
+            BigButton(if (picked.isEmpty()) "Pick exercises" else "Add ${count(picked.size, "exercise")}", { onPick(picked) }, Modifier.fillMaxWidth().padding(bottom = 12.dp), enabled = picked.isNotEmpty())
+        }
+    }
+}

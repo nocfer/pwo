@@ -1,6 +1,6 @@
 # Native 2026 — map
 
-Status: open
+Status: superseded by docs/adr/0007 (2026-12-29): the app is being rebuilt in Kotlin under `native/`
 
 ## Destination
 
