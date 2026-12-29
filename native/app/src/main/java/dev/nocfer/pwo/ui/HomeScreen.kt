@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,7 +22,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun HomeScreen(nav: Nav) {
@@ -97,7 +97,7 @@ private fun LastSevenDays(logs: List<Log>, today: LocalDate, zone: ZoneId) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
             days.forEach { day ->
                 val trained = minutes[day]
-                val name = day.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+                val name = day.dayOfWeek.getDisplayName(TextStyle.FULL, LocalLocale.current.platformLocale)
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "$name, ${if (trained == null) "no workout" else "$trained minutes"}" }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                     Text(if (trained != null) "$trained" else "", color = Pwo.Subtext, style = MaterialTheme.typography.labelSmall)
                     Box(Modifier.width(26.dp).height(64.dp), Alignment.BottomCenter) {
