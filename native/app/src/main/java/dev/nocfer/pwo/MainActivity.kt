@@ -13,6 +13,8 @@ import androidx.compose.runtime.setValue
 import dev.nocfer.pwo.ui.PwoTheme
 import dev.nocfer.pwo.ui.Root
 import dev.nocfer.pwo.workout.RestAlerts
+import dev.nocfer.pwo.workout.ShownSet
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var openWorkout by mutableStateOf(false)
@@ -27,6 +29,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == RestAlerts.OPEN_WORKOUT) openWorkout = true
+        when (intent.action) {
+            RestAlerts.OPEN_WORKOUT -> openWorkout = true
+            RestAlerts.LOG_AND_FINISH -> app.scope.launch {
+                app.workout.load().join()
+                ShownSet.from(intent.data)?.let(app.workout::logSet)
+                openWorkout = true
+            }
+        }
     }
 }

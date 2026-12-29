@@ -17,8 +17,12 @@ It has its own package, `dev.nocfer.pwo`, so it installs beside the React Native
   or a notification button, and brings the saved copy, the alarm and the notification in
   line. Nothing else touches them.
 - **`setAlarmClock` for the rest alert.** It is the only alarm Android never delays or
-  rate-limits while idle. The cost is an alarm icon in the status bar during a Rest. There
-  is no foreground service: the alarm starts the app's process if it was killed.
+  rate-limits while idle. The cost is an alarm icon in the status bar during a Rest. It
+  starts the app's process if it was killed, so the alert needs no foreground service.
+- **A foreground service only moves the rest bar** (added 2026-12-29). Android freezes a
+  background app, and the system's countdown runs by itself but a progress bar does not.
+  `RestBarService` runs during an unpaused Rest and only redraws; if Android refuses to start
+  it, the bar stands still and nothing else changes.
 - **Only the alarm ends a Rest.** The screen never ends one at zero, so an alert cannot be
   lost to a race between the two.
 - **The in-flight Workout lives in Room**, not MMKV, so finishing writes the Log and clears

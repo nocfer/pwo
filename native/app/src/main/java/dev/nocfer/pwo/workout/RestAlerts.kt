@@ -13,14 +13,18 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.net.Uri
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import dev.nocfer.pwo.MainActivity
 import dev.nocfer.pwo.R
 import dev.nocfer.pwo.app
 import dev.nocfer.pwo.domain.Action
+import dev.nocfer.pwo.domain.RestTimer
+import dev.nocfer.pwo.domain.WorkoutSet
 import dev.nocfer.pwo.domain.WorkoutState
 import dev.nocfer.pwo.domain.formatClock
+import dev.nocfer.pwo.domain.formatCountdown
 import dev.nocfer.pwo.domain.formatKg
 import kotlinx.coroutines.launch
 
@@ -29,8 +33,9 @@ import kotlinx.coroutines.launch
  * app killed. `setAlarmClock` is the only kind Android never delays or rate-limits; the others
  * may be held back when several Rests follow each other on an idle phone.
  *
- * Two notifications: a silent ongoing one with the countdown, +15s and Skip, and a loud one
- * when Rest ends.
+ * Two notifications. A silent ongoing one follows the whole Workout: lime with the Set to log,
+ * cyan with the countdown during a Rest; Android 16 shows it as a Live Update. A loud one says
+ * a Rest is over.
  */
 class RestAlerts(private val context: Context) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
@@ -41,8 +46,15 @@ class RestAlerts(private val context: Context) {
     init {
         val sound = Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/rest_over")
         val manager = context.getSystemService(NotificationManager::class.java)
+        // A channel's importance is fixed once made. The first one was too low for the lock screen.
+        manager.deleteNotificationChannel("workout")
         manager.createNotificationChannels(listOf(
-            NotificationChannel(ONGOING, "Workout in progress", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+            NotificationChannel(ONGOING, "Workout in progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "The current set and the rest countdown. Silent."
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+            },
             NotificationChannel(REST_OVER, "Rest over", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Sound and vibration when a rest ends"
                 enableVibration(true)
@@ -57,10 +69,8 @@ class RestAlerts(private val context: Context) {
     fun sync(state: WorkoutState?) {
         val endsAt = state?.rest?.endsAt
         if (endsAt != armedFor || endsAt == null) {
-            if (endsAt != null) {
-                alarms.setAlarmClock(AlarmManager.AlarmClockInfo(endsAt, openApp()), restOver())
-                notifications.cancel(REST_OVER_ID)
-            } else alarms.cancel(restOver())
+            if (endsAt != null) alarms.setAlarmClock(AlarmManager.AlarmClockInfo(endsAt, openApp()), restOver())
+            else alarms.cancel(restOver())
             armedFor = endsAt
         }
         if (state == null) {
@@ -69,11 +79,19 @@ class RestAlerts(private val context: Context) {
             notifications.cancel(REST_OVER_ID)
             return
         }
-        val showing = listOf(state.id, endsAt, state.exerciseIndex, state.setIndex, state.doneSets, state.totalSets)
+        val showing = listOf(state.id, state.rest, state.current, state.set, state.openSets, state.totalSets, state.nextExercise)
         if (showing != shown) {
             shown = showing
+            // Whatever changed, "Rest over" is old news.
+            notifications.cancel(REST_OVER_ID)
             post(ONGOING_ID, ongoing(state))
+            if (endsAt != null && endsAt > System.currentTimeMillis() && canNotify(context)) RestBarService.start(context)
         }
+    }
+
+    /** Moves the rest bar along, unless the user swiped the notification away. */
+    fun redraw(state: WorkoutState) {
+        if (notifications.activeNotifications.any { it.id == ONGOING_ID }) post(ONGOING_ID, ongoing(state))
     }
 
     /** Puts the ongoing notification back, after permission arrives. */
@@ -93,62 +111,113 @@ class RestAlerts(private val context: Context) {
             .build()
     )
 
-    private fun ongoing(state: WorkoutState) = NotificationCompat.Builder(context, ONGOING).apply {
-        val rest = state.rest
+    fun ongoing(state: WorkoutState) = NotificationCompat.Builder(context, ONGOING).apply {
         setSmallIcon(R.drawable.ic_barbell)
-        setColor(LIME)
         setOngoing(true)
         setOnlyAlertOnce(true)
         setCategory(NotificationCompat.CATEGORY_WORKOUT)
         setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         setContentIntent(openApp())
-        setUsesChronometer(true)
-        setShowWhen(true)
-        setContentText(state.nextUp())
         // Android 16 shows this as a Live Update: a status-bar chip and a lock-screen card.
         setRequestPromotedOngoing(true)
-        setStyle(NotificationCompat.ProgressStyle().setProgress(state.doneSets)
-            .addProgressSegment(NotificationCompat.ProgressStyle.Segment(maxOf(1, state.totalSets)).setColor(LIME)))
-        if (rest != null) {
-            setContentTitle(if (rest.isWarmup) "Warm-up" else "Resting")
-            setWhen(rest.endsAt)
+        state.rest?.let { resting(it, state) } ?: working(state)
+    }.build()
+
+    private fun NotificationCompat.Builder.resting(rest: RestTimer, state: WorkoutState) {
+        val left = rest.leftMs(System.currentTimeMillis())
+        val name = if (rest.isWarmup) "Warm-up" else "Rest"
+        setColor(CYAN)
+        setContentText("Next: " + state.nextUp())
+        if (rest.isPaused) {
+            setContentTitle("$name paused · ${formatCountdown(left)}")
+            setShortCriticalText(formatCountdown(left))
+            setShowWhen(false)
+            addAction(0, "Resume", button(RESUME))
+        } else {
+            setContentTitle(name)
+            // The system's own clock counts down. It rounds down and the app rounds up.
+            setUsesChronometer(true)
             setChronometerCountDown(true)
-            addAction(0, "+15s", button(EXTEND))
-            addAction(0, "Skip", button(SKIP))
+            setShowWhen(true)
+            setWhen(System.currentTimeMillis() + left + 999)
+            addAction(0, "Pause", button(PAUSE))
+        }
+        addAction(0, "+15s", button(EXTEND))
+        addAction(0, "Skip", button(SKIP))
+        // An extended Rest can have more left than it started with.
+        val total = (maxOf(rest.durationMs, left) / 1000).toInt()
+        bar(listOf(total), total - (left / 1000).toInt(), CYAN)
+    }
+
+    private fun NotificationCompat.Builder.working(state: WorkoutState) {
+        val set = state.set
+        val at = state.current
+        setColor(LIME)
+        setUsesChronometer(true)
+        setShowWhen(true)
+        setWhen(state.startedAt)
+        if (at != null && set != null) {
+            setContentTitle(state.exercise?.name)
+            setContentText("Set ${at.set + 1} of ${state.exercise?.sets?.size} · ${set.target()}")
+            setSubText(state.programName)
+            val shown = ShownSet(state.id, at)
+            // The last Set ends the Workout, and only an activity can show its recap.
+            if (state.openSets == 1) addAction(0, "Log and finish", openApp(LOG_AND_FINISH, shown.toUri()))
+            else addAction(0, "Log set", button(LOG, shown.toUri()))
         } else {
             setContentTitle(state.programName)
-            setWhen(state.startedAt)
+            setContentText(if (state.openSets > 0) "Pick the next exercise" else "All sets done")
         }
-    }.build()
+        if (state.nextExercise != null) addAction(0, "Next exercise", button(NEXT))
+        val resolved = state.totalSets - state.openSets
+        // The chip has room for about seven characters.
+        setShortCriticalText("$resolved/${state.totalSets}")
+        bar(state.exercises.map { it.sets.size }, resolved, LIME)
+    }
+
+    /** One segment per length; what lies ahead is dimmed. */
+    private fun NotificationCompat.Builder.bar(segments: List<Int>, done: Int, color: Int) {
+        if (Build.VERSION.SDK_INT >= 36) setStyle(
+            NotificationCompat.ProgressStyle().setStyledByProgress(true).setProgress(done)
+                .setProgressSegments(segments.filter { it > 0 }.map { NotificationCompat.ProgressStyle.Segment(it).setColor(color) })
+        ) else setProgress(segments.sum(), done, false)
+    }
 
     @SuppressLint("MissingPermission")
     private fun post(id: Int, notification: android.app.Notification) {
         if (canNotify(context)) notifications.notify(id, notification)
     }
 
-    private fun openApp() = PendingIntent.getActivity(
+    private fun openApp(action: String = OPEN_WORKOUT, data: Uri? = null) = PendingIntent.getActivity(
         context, 0,
-        Intent(context, MainActivity::class.java).setAction(OPEN_WORKOUT).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        Intent(context, MainActivity::class.java).setAction(action).setData(data).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
     private fun restOver() = button(OVER)
 
-    private fun button(action: String) = PendingIntent.getBroadcast(
-        context, 0, Intent(context, RestReceiver::class.java).setAction(action),
+    private fun button(action: String, data: Uri? = null) = PendingIntent.getBroadcast(
+        context, 0, Intent(context, RestReceiver::class.java).setAction(action).setData(data),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
     companion object {
-        const val ONGOING = "workout"
+        const val ONGOING = "workout_live"
         const val REST_OVER = "rest_over"
         const val OPEN_WORKOUT = "dev.nocfer.pwo.OPEN_WORKOUT"
+        const val LOG_AND_FINISH = "dev.nocfer.pwo.LOG_AND_FINISH"
+        const val LOG = "dev.nocfer.pwo.LOG_SET"
+        const val NEXT = "dev.nocfer.pwo.NEXT_EXERCISE"
+        const val PAUSE = "dev.nocfer.pwo.PAUSE_REST"
+        const val RESUME = "dev.nocfer.pwo.RESUME_REST"
         const val EXTEND = "dev.nocfer.pwo.EXTEND_REST"
         const val SKIP = "dev.nocfer.pwo.SKIP_REST"
         const val OVER = "dev.nocfer.pwo.REST_OVER"
-        private const val ONGOING_ID = 1
+        const val ONGOING_ID = 1
         private const val REST_OVER_ID = 2
         private const val LIME = 0xFFC6F24E.toInt()
+        private const val CYAN = 0xFF56E0F0.toInt()
 
         fun canNotify(context: Context) =
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
@@ -163,11 +232,13 @@ class RestAlerts(private val context: Context) {
 /** "Set 2 · Squat · 100 kg × 5" */
 fun WorkoutState.nextUp(): String {
     val set = set ?: return programName
-    val target = set.durationSeconds?.let { "Hold ${formatClock(it * 1000L)}" } ?: "${formatKg(set.weight)}\u00A0kg\u00A0×\u00A0${set.reps}"
-    return "Set ${setIndex + 1} · ${exercise?.name} · $target"
+    return "Set ${setIndex + 1} · ${exercise?.name} · ${set.target()}"
 }
 
-/** The alarm and both notification buttons. Runs in a fresh process if the app was killed. */
+private fun WorkoutSet.target() =
+    durationSeconds?.let { "Hold ${formatClock(it * 1000L)}" } ?: "${formatKg(weight)}\u00A0kg\u00A0×\u00A0$reps"
+
+/** The alarm and the notification buttons. Runs in a fresh process if the app was killed. */
 class RestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.app
@@ -176,12 +247,18 @@ class RestReceiver : BroadcastReceiver() {
             try {
                 app.workout.load().join()
                 when (intent.action) {
+                    RestAlerts.LOG -> ShownSet.from(intent.data)?.let { app.workout.logSet(it).join() }
+                    // The button is only drawn between Sets; a late tap must not move on during a Rest.
+                    RestAlerts.NEXT -> app.workout.state.value?.takeIf { it.rest == null }?.nextExercise
+                        ?.let { app.workout.dispatch(Action.Expand(it)).join() }
+                    RestAlerts.PAUSE -> app.workout.dispatch(Action.PauseRest(System.currentTimeMillis())).join()
+                    RestAlerts.RESUME -> app.workout.dispatch(Action.ResumeRest(System.currentTimeMillis())).join()
                     RestAlerts.EXTEND -> app.workout.dispatch(Action.ExtendRest(System.currentTimeMillis())).join()
                     RestAlerts.SKIP -> app.workout.dispatch(Action.EndRest).join()
                     RestAlerts.OVER -> {
                         val rest = app.workout.state.value?.rest
-                        // Already extended or skipped: this alarm is out of date.
-                        if (rest != null && rest.endsAt <= System.currentTimeMillis() + 500) {
+                        // Already extended, paused or skipped: this alarm is out of date.
+                        if (rest?.endsAt != null && rest.endsAt!! <= System.currentTimeMillis() + 500) {
                             val saved = app.workout.dispatch(Action.EndRest)
                             app.workout.state.value?.let { app.alerts.announceRestOver(it, rest.isWarmup) }
                             saved.join()

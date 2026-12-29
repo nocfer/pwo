@@ -134,6 +134,25 @@ class WorkoutTest {
         assertSame(two, two.on(Action.ExtendRest(0)))
     }
 
+    @Test fun aPausedRestKeepsWhatWasLeft() {
+        val resting = two.copy(rest = RestTimer(1000, 60_000))
+        val paused = resting.on(Action.PauseRest(21_000))
+        assertNull("nothing to arm an alarm for", paused.rest!!.endsAt)
+        assertEquals(40_000L, paused.rest!!.leftMs(500_000))
+        assertSame(paused, paused.on(Action.PauseRest(30_000)))
+        assertEquals(540_000L, paused.on(Action.ResumeRest(500_000)).rest!!.endsAt)
+        assertEquals(555_000L, paused.on(Action.ExtendRest(400_000), Action.ResumeRest(500_000)).rest!!.endsAt)
+        assertSame(resting, resting.on(Action.ResumeRest(5000)))
+        assertSame("at zero only the alarm ends it", resting, resting.on(Action.PauseRest(61_000)))
+    }
+
+    @Test fun nextExerciseSkipsFinishedOnesAndWraps() {
+        val at = state(exercise("a", set()), exercise("b", set(Active)), exercise("c", set(Completed)), exercise = 1)
+        assertEquals(0, at.nextExercise)
+        assertEquals(SetRef(1, 0), at.current)
+        assertNull(state(exercise("a", set(Active))).nextExercise)
+    }
+
     @Test fun startFillsSetsFromTheLastTimeThenTheProgram() {
         val program = Program("p", "Push", blocks = listOf(
             Block("bench", sets = 3, targetReps = PerSet(listOf(12, 10), true), restBetweenSets = PerSet(listOf(90, 60), true)),
