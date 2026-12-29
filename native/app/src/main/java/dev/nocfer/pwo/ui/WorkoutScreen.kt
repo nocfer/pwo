@@ -102,7 +102,11 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
                 // Keeps the last Rest drawn while the bar slides away.
                 var rest by remember { mutableStateOf(state.rest) }
                 if (state.rest != null) rest = state.rest
-                rest?.let { RestBar(it, state, onExtend = { haptics.tick(); dispatch(Action.ExtendRest(System.currentTimeMillis())) }, onSkip = { haptics.tick(); dispatch(Action.EndRest) }) }
+                rest?.let { RestBar(it, state, onPause = {
+                    haptics.tick()
+                    val now = System.currentTimeMillis()
+                    dispatch(if (it.isPaused) Action.ResumeRest(now) else Action.PauseRest(now))
+                }, onExtend = { haptics.tick(); dispatch(Action.ExtendRest(System.currentTimeMillis())) }, onSkip = { haptics.tick(); dispatch(Action.EndRest) }) }
             }
         }
     ) { padding ->
@@ -173,20 +177,21 @@ private fun AlertWarning(state: WorkoutState) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun RestBar(rest: RestTimer, state: WorkoutState, onExtend: () -> Unit, onSkip: () -> Unit) {
-    val left = (rest.endsAt - rememberNow(100, rest.endsAt)).coerceAtLeast(0)
+private fun RestBar(rest: RestTimer, state: WorkoutState, onPause: () -> Unit, onExtend: () -> Unit, onSkip: () -> Unit) {
+    val left = rest.leftMs(rememberNow(100, rest.endsAt ?: 0))
     Surface(color = Color(0xFF0F1A1E), shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), border = BorderStroke(1.dp, Color(0xFF163038))) {
         Column(Modifier.navigationBarsPadding().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
             LinearWavyProgressIndicator({ (left / rest.durationMs.toFloat()).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Pwo.Cyan, trackColor = Pwo.CyanTint)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(formatCountdown(left), color = Pwo.Cyan, style = MaterialTheme.typography.displaySmall)
-                    Text((if (rest.isWarmup) "Warm-up, then " else "") + state.nextUp(), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Spacer(Modifier.width(8.dp))
-                FilledTonalButton(onExtend, ButtonDefaults.shapes(), Modifier.heightIn(min = 52.dp), colors = ButtonDefaults.filledTonalButtonColors(Pwo.CyanTint, Pwo.Cyan)) { Text("+15s") }
-                Spacer(Modifier.width(8.dp))
-                Button(onSkip, ButtonDefaults.shapes(), Modifier.heightIn(min = 52.dp), colors = ButtonDefaults.buttonColors(Pwo.Cyan, Pwo.Ink)) { Text("Skip") }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(formatCountdown(left), color = if (rest.isPaused) Pwo.Subtext else Pwo.Cyan, style = MaterialTheme.typography.displaySmall)
+                Text((if (rest.isPaused) "Paused. " else "") + (if (rest.isWarmup) "Warm-up, then " else "") + state.nextUp(), Modifier.weight(1f), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val button = Modifier.weight(1f).heightIn(min = 52.dp)
+                val tonal = ButtonDefaults.filledTonalButtonColors(Pwo.CyanTint, Pwo.Cyan)
+                FilledTonalButton(onPause, ButtonDefaults.shapes(), button, colors = tonal) { Text(if (rest.isPaused) "Resume" else "Pause", maxLines = 1) }
+                FilledTonalButton(onExtend, ButtonDefaults.shapes(), button, colors = tonal) { Text("+15s", maxLines = 1) }
+                Button(onSkip, ButtonDefaults.shapes(), button, colors = ButtonDefaults.buttonColors(Pwo.Cyan, Pwo.Ink)) { Text("Skip", maxLines = 1) }
             }
         }
     }

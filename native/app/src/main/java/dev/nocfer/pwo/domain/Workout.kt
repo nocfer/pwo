@@ -45,8 +45,17 @@ data class WorkoutExercise(
 }
 
 @Serializable
-data class RestTimer(val startedAt: Long, val durationMs: Long, val isWarmup: Boolean = false) {
-    val endsAt get() = startedAt + durationMs
+data class RestTimer(
+    val startedAt: Long,
+    val durationMs: Long,
+    val isWarmup: Boolean = false,
+    /** What was left when it was paused; null while it runs. */
+    val pausedLeftMs: Long? = null
+) {
+    val isPaused get() = pausedLeftMs != null
+    /** Null while paused: nobody knows yet. */
+    val endsAt get() = if (isPaused) null else startedAt + durationMs
+    fun leftMs(now: Long) = pausedLeftMs ?: maxOf(0, startedAt + durationMs - now)
 }
 
 @Serializable
@@ -66,6 +75,11 @@ data class WorkoutState(
     val isCompleted get() = completedAt != null
     val exercise get() = exercises.getOrNull(exerciseIndex)
     val set get() = exercise?.sets?.getOrNull(setIndex)
+    /** The Set to do now, or null when the open Exercise has none left. */
+    val current get() = SetRef(exerciseIndex, setIndex).takeIf { set?.isOpen == true }
+    /** The next Exercise with something left to do, wrapping round. */
+    val nextExercise get() = (1 until exercises.size).map { (exerciseIndex + it) % exercises.size }
+        .firstOrNull { i -> exercises[i].sets.any { it.isOpen } }
     val totalSets get() = exercises.sumOf { it.sets.size }
     val doneSets get() = exercises.sumOf { it.completed.size }
     val openSets get() = exercises.sumOf { e -> e.sets.count { it.isOpen } }
@@ -91,6 +105,8 @@ sealed interface Action {
     data class AddSet(val exercise: Int) : Action
     data class Move(val from: Int, val to: Int) : Action
     data class ExtendRest(val now: Long) : Action
+    data class PauseRest(val now: Long) : Action
+    data class ResumeRest(val now: Long) : Action
     data object EndRest : Action
     data class Finish(val now: Long) : Action
 }
@@ -153,8 +169,18 @@ fun reduce(state: WorkoutState, action: Action): WorkoutState = when (action) {
     }
 
     is Action.ExtendRest -> state.rest?.let { rest ->
+        if (rest.pausedLeftMs != null)
+            return@let state.copy(rest = rest.copy(pausedLeftMs = maxOf(rest.pausedLeftMs, minOf(rest.pausedLeftMs + REST_EXTEND_MS, MAX_REST_MS))))
         val latest = action.now + MAX_REST_MS - rest.durationMs
         state.copy(rest = rest.copy(startedAt = maxOf(rest.startedAt, minOf(rest.startedAt + REST_EXTEND_MS, latest))))
+    } ?: state
+
+    // At zero the alarm is already on its way, and only it ends a Rest.
+    is Action.PauseRest -> state.rest?.takeIf { !it.isPaused && it.leftMs(action.now) > 0 }
+        ?.let { state.copy(rest = it.copy(pausedLeftMs = it.leftMs(action.now))) } ?: state
+
+    is Action.ResumeRest -> state.rest?.let { rest ->
+        rest.pausedLeftMs?.let { state.copy(rest = rest.copy(startedAt = action.now + it - rest.durationMs, pausedLeftMs = null)) }
     } ?: state
 
     Action.EndRest -> state.copy(rest = null)

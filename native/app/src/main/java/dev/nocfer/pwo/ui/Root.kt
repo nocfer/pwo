@@ -99,7 +99,7 @@ fun Root(openWorkout: Boolean, onOpened: () -> Unit) {
     }
     val workout = rememberWorkout()
     LaunchedEffect(openWorkout) {
-        if (openWorkout) { app.workout.load().join(); if (app.workout.state.value != null) nav.open(Workout); onOpened() }
+        if (openWorkout) { app.workout.load().join(); if (app.workout.state.value != null || app.workout.finished.value != null) nav.open(Workout); onOpened() }
     }
     val current = stack.lastOrNull()
     val onTab = tabs.any { it.first == current }
@@ -152,11 +152,11 @@ private fun ActiveWorkoutBar(workout: WorkoutState, onClick: () -> Unit) {
     Surface(onClick, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = MaterialTheme.shapes.large, color = if (rest != null) Pwo.CyanTint else Pwo.LimeTint) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(if (rest?.isWarmup == true) "Warm-up" else if (rest != null) "Resting" else workout.programName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (rest == null) workout.programName else (if (rest.isWarmup) "Warm-up" else "Resting") + if (rest.isPaused) " · paused" else "", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(workout.nextUp(), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val now = rememberNow(1000, rest?.endsAt ?: workout.startedAt)
-            Text(if (rest != null) formatCountdown(rest.endsAt - now) else formatClock(now - workout.startedAt), color = if (rest != null) Pwo.Cyan else Pwo.Lime, style = Numerals)
+            Text(if (rest != null) formatCountdown(rest.leftMs(now)) else formatClock(now - workout.startedAt), color = if (rest != null) Pwo.Cyan else Pwo.Lime, style = Numerals)
         }
     }
 }

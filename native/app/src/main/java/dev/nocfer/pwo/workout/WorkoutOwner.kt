@@ -1,7 +1,9 @@
 package dev.nocfer.pwo.workout
 
+import android.net.Uri
 import dev.nocfer.pwo.data.Store
 import dev.nocfer.pwo.domain.Action
+import dev.nocfer.pwo.domain.SetRef
 import dev.nocfer.pwo.domain.WorkoutState
 import dev.nocfer.pwo.domain.reduce
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +14,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+/** The Set on a notification's "Log set" button. */
+data class ShownSet(val workoutId: String, val at: SetRef) {
+    /** Part of the button's identity, so a late tap still names the Set it was drawn for. */
+    fun toUri(): Uri = Uri.fromParts("pwo", "$workoutId/${at.exercise}/${at.set}", null)
+
+    companion object {
+        fun from(uri: Uri?): ShownSet? {
+            val parts = uri?.schemeSpecificPart?.split("/")?.takeIf { it.size == 3 } ?: return null
+            return ShownSet(parts[0], SetRef(parts[1].toIntOrNull() ?: return null, parts[2].toIntOrNull() ?: return null))
+        }
+    }
+}
 
 /**
  * The single owner of the in-flight Workout. Screens and notification buttons all change it
@@ -42,6 +57,13 @@ class WorkoutOwner(private val store: Store, private val alerts: RestAlerts, pri
         val current = _state.value ?: return Job().apply { complete() }
         val next = reduce(current, action)
         return if (next === current) Job().apply { complete() } else set(next)
+    }
+
+    /** Logs the Set a notification showed, unless the Workout has moved on since it was drawn. */
+    fun logSet(shown: ShownSet): Job {
+        val current = _state.value
+        return if (current?.id != shown.workoutId || current.current != shown.at) Job().apply { complete() }
+        else dispatch(Action.Confirm(shown.at, System.currentTimeMillis()))
     }
 
     fun closeRecap() { _finished.value = null }
