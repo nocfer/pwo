@@ -1,7 +1,6 @@
 package dev.nocfer.pwo.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -12,10 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.nocfer.pwo.domain.*
 
@@ -102,18 +98,9 @@ fun LibraryScreen(nav: Nav) {
 }
 
 @Composable
-private fun SelectableRow(i: Int, n: Int, title: String, subtitle: String, selected: Boolean, selecting: Boolean, modifier: Modifier, onToggle: () -> Unit, onOpen: () -> Unit, tile: @Composable () -> Unit) {
-    Surface(modifier.clip(groupedShape(i, n)).combinedClickable(onLongClickLabel = "Select", onLongClick = onToggle, onClick = if (selecting) onToggle else onOpen), color = if (selected) Pwo.LimeTint else Pwo.Surface) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            tile()
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
-            }
-            if (selecting) Checkbox(selected, null) else Icon(Icons.Rounded.ChevronRight, null, tint = Pwo.Muted)
-        }
-    }
-}
+private fun SelectableRow(i: Int, n: Int, title: String, subtitle: String, selected: Boolean, selecting: Boolean, modifier: Modifier, onToggle: () -> Unit, onOpen: () -> Unit, tile: @Composable () -> Unit) =
+    GroupedRow(i, n, title, modifier, subtitle, if (selecting) onToggle else onOpen, tile,
+        { if (selecting) Checkbox(selected, null) else Icon(Icons.Rounded.ChevronRight, null, tint = Pwo.Muted) }, selected, onToggle)
 
 @Composable
 fun ExerciseTile(e: Exercise) = if (e.media != null) MediaThumbnail(e.media, 40.dp) else IconTile(exerciseIcon(e.icon), e.category.color)

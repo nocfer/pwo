@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -122,7 +123,8 @@ fun groupedShape(index: Int, count: Int): Shape {
 @Composable
 fun GroupedRow(
     index: Int, count: Int, title: String, modifier: Modifier = Modifier, subtitle: String? = null,
-    onClick: (() -> Unit)? = null, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null
+    onClick: (() -> Unit)? = null, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
+    selected: Boolean = false, onLongClick: (() -> Unit)? = null
 ) {
     val body: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -135,7 +137,10 @@ fun GroupedRow(
         }
     }
     val shape = groupedShape(index, count)
-    if (onClick == null) Surface(modifier, shape, Pwo.Surface, content = body) else Surface(onClick, modifier, shape = shape, color = Pwo.Surface, content = body)
+    val color = if (selected) Pwo.LimeTint else Pwo.Surface
+    if (onClick == null) Surface(modifier, shape, color, content = body)
+    else if (onLongClick == null) Surface(onClick, modifier, shape = shape, color = color, content = body)
+    else Surface(modifier.clip(shape).combinedClickable(onLongClickLabel = "Select", onLongClick = onLongClick, onClick = onClick), color = color, content = body)
 }
 
 /** The app's one big action per screen. Its corners tighten while pressed. */

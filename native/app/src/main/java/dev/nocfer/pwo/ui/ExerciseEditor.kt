@@ -66,7 +66,7 @@ fun ExerciseEditor(id: String?, nav: Nav) {
                 if (problem != null) nav.say(problem) else if (!saving) {
                     saving = true
                     val now = System.currentTimeMillis()
-                    app.scope.launchSave(nav, { saving = false }) {
+                    nav.save(onEnd = { saving = false }) {
                         app.store.save(Exercise(original?.id ?: newId(), name.trim(), category, icon.takeIf { it != "barbell" || original?.icon != null || original == null }, original?.createdAt ?: now, now, media))
                         nav.back()
                     }
@@ -112,7 +112,7 @@ private fun MediaField(media: Media?, nav: Nav, onChange: (Media?) -> Unit) {
     val context = LocalContext.current
     var choosing by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    val add = { uri: Uri -> busy = true; app.scope.launchSave(nav, { busy = false }) { onChange(app.media.import(uri)) }; Unit }
+    val add = { uri: Uri -> busy = true; nav.save(onEnd = { busy = false }) { onChange(app.media.import(uri)) } }
     // The camera app writes into this file; import() then keeps its own copy.
     fun capture(name: String): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", File(context.cacheDir, "capture").apply { mkdirs() }.resolve(name))
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(add) }

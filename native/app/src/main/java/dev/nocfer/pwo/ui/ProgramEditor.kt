@@ -54,7 +54,7 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
                 val problem = programProblem(ready)
                 if (problem != null) nav.say(problem) else if (!saving) {
                     saving = true
-                    app.scope.launchSave(nav, { saving = false }) { app.store.save(ready); nav.back() }
+                    nav.save(onEnd = { saving = false }) { app.store.save(ready); nav.back() }
                 }
             }, ButtonDefaults.shapes(), Modifier.padding(end = 8.dp)) { Text("Save") }
         }
@@ -92,9 +92,6 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
     }
     if (discarding) Confirm("Discard changes?", "What you changed here won't be saved.", "Discard", onConfirm = nav::back, onDismiss = { discarding = false })
 }
-
-/** [Nav.save] that also reports when it's over, either way. */
-fun kotlinx.coroutines.CoroutineScope.launchSave(nav: Nav, onEnd: () -> Unit, write: suspend () -> Unit) = nav.save { try { write() } finally { onEnd() } }
 
 @Composable
 private fun TimeStepper(label: String, seconds: Int, step: Int, min: Int = 0, onChange: (Int) -> Unit) =
@@ -193,7 +190,7 @@ private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: 
             }
             BigButton(if (picked.isEmpty()) "Pick exercises" else "Add ${count(picked.size, "exercise")}", {
                 saving = true
-                app.scope.launchSave(nav, { saving = false }) {
+                nav.save(onEnd = { saving = false }) {
                     onPick(picked.map { id ->
                         val own = data.exerciseById[id]
                         val entry = if (own != null) catalogue?.of(own) else catalogue?.get(id)

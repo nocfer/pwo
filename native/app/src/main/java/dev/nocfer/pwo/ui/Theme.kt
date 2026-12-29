@@ -31,7 +31,6 @@ object Pwo {
     val CyanTint = Color(0xFF22323B)
     val Amber = Color(0xFFFBBF24)
     val Green = Color(0xFF34D399)
-    val GreenTint = Color(0xFF1E3132)
     val Rose = Color(0xFFFB7185)
     val RoseTint = Color(0xFF241317)
     /** None to most, for the Consistency map. */

@@ -56,7 +56,6 @@ dependencies {
     implementation(libs.nav3.runtime)
     implementation(libs.nav3.ui)
     implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.serialization.json)
     implementation(libs.zxing)

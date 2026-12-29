@@ -68,12 +68,13 @@ class Nav(private val stack: MutableList<NavKey>, private val message: (String) 
         open(Workout)
     }
 
-    /** Runs a write that outlives the screen, showing why if it's refused. */
-    fun save(done: () -> Unit = {}, write: suspend () -> Unit) {
+    /** Runs a write that outlives the screen, showing why if it's refused. [onEnd] runs either way. */
+    fun save(done: () -> Unit = {}, onEnd: () -> Unit = {}, write: suspend () -> Unit) {
         app.scope.launch {
             try { write(); done() }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { say(e.message ?: "Something went wrong") }
+            finally { onEnd() }
         }
     }
 }

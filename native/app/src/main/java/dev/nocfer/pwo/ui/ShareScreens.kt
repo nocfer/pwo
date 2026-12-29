@@ -79,7 +79,7 @@ fun ProgramImportScreen(code: String, nav: Nav) {
     Screen(program.name, onBack = nav::back, bottomBar = {
         BigButton("Add to library", {
             saving = true
-            app.scope.launchSave(nav, { saving = false }) { nav.replace(ProgramDetail(app.store.importShared(program, app.catalogue.await(), System.currentTimeMillis()))) }
+            nav.save(onEnd = { saving = false }) { nav.replace(ProgramDetail(app.store.importShared(program, app.catalogue.await(), System.currentTimeMillis()))) }
         }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), Icons.Rounded.Add, enabled = !saving)
     }) {
         program.description?.let { item { Text(it, color = Pwo.Subtext) } }
