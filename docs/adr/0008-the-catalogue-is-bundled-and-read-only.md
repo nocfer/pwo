@@ -24,3 +24,16 @@ screens and storage were not carried over.
   app and open from Profile. PWO's own code stays GPL-3.0-only.
 - Source ids must stay the same when the file is updated.
 - Exercises the source measures by distance, such as carries, are logged like any other.
+
+## Amendment (2026-12-29): Italian
+
+- **A second file, `italian.json`,** has openGym's Italian text for the same 5,632 ids, from the
+  same commit and under the same licence. The app reads only the file of its language, so each
+  one is complete. The Italian file repeats the English names, so that both can be searched.
+- **Categories, muscles and equipment stay in English in both files,** because the code sorts by
+  them. The Italian file has a list, `words`, that puts them into Italian. PWO wrote that list.
+- **One Exercise per name, in both languages.** An entry added in Italian gets its Italian name
+  and keeps it. In Italian, an entry also matches an Exercise that has its English name. In
+  English, an Italian name is not known: only the id matches.
+- openGym's history says that the Italian steps of 75 corrected exercises were not yet read by a
+  native speaker (commit `514942b5`). PWO has not reviewed the text either.

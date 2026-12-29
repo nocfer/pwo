@@ -12,6 +12,7 @@ import dev.nocfer.pwo.domain.Catalogue
 import dev.nocfer.pwo.workout.RestAlerts
 import dev.nocfer.pwo.workout.WorkoutOwner
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -32,9 +33,15 @@ class App : Application() {
     val alerts by lazy { RestAlerts(this) }
     val workout by lazy { WorkoutOwner(store, alerts, scope) }
 
-    /** Read once, when a screen first asks for it, so starting the app never waits for it. */
-    val catalogue by lazy {
-        scope.async(Dispatchers.Default) { Catalogue.read(assets.open("catalogue/english.json").bufferedReader().use { it.readText() }) }
+    private var readCatalogue: Pair<String, Deferred<Catalogue>>? = null
+    /**
+     * In the app's language. Read when a screen first asks for it, so starting the app never waits
+     * for it, and again only after the language changed. Ask on the main thread.
+     */
+    val catalogue: Deferred<Catalogue> get() {
+        val file = getString(R.string.catalogue_file)
+        return readCatalogue?.takeIf { it.first == file }?.second
+            ?: scope.async(Dispatchers.Default) { Catalogue.read(assets.open(file).bufferedReader().use { it.readText() }) }.also { readCatalogue = file to it }
     }
 
     /** Null only until the first read. */
@@ -45,7 +52,7 @@ class App : Application() {
 
     private var savedName by mutableStateOf("")
     var displayName: String
-        get() = savedName.ifBlank { "Athlete" }
+        get() = savedName.ifBlank { getString(R.string.default_name) }
         set(value) { savedName = value.trim(); prefs.edit().putString("displayName", savedName).apply() }
 
     override fun onCreate() {
