@@ -1,5 +1,7 @@
 package dev.nocfer.pwo.domain
 
+import androidx.annotation.StringRes
+import dev.nocfer.pwo.R
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -29,7 +31,7 @@ data class Backup(
     val logs: List<Log>
 )
 
-class BackupError(message: String) : Exception(message)
+class BackupError(text: Message) : UserError(text)
 
 fun writeBackup(exercises: List<Exercise>, programs: List<Program>, logs: List<Log>, now: Long): String =
     json.encodeToString(Backup.serializer(), Backup(FORMAT, VERSION, now, exercises, programs, logs))
@@ -37,32 +39,32 @@ fun writeBackup(exercises: List<Exercise>, programs: List<Program>, logs: List<L
 /** Throws a [BackupError] saying why, unless [contents] is a Backup this build can restore. */
 fun readBackup(contents: String): Backup {
     val file = try { json.parseToJsonElement(contents) as? JsonObject } catch (_: SerializationException) { null }
-    if (file == null || (file["format"] as? JsonPrimitive)?.content != FORMAT) throw BackupError("This file is not a PWO backup.")
+    if (file == null || (file["format"] as? JsonPrimitive)?.content != FORMAT) throw BackupError(Message(R.string.library_backup_not_ours))
     val version = (file["version"] as? JsonPrimitive)?.intOrNull
-    if (version == null || version < 1) throw BackupError("This backup is damaged: it has no format version.")
-    if (version > VERSION) throw BackupError("This backup was made by a newer version of PWO. Update the app to restore it.")
+    if (version == null || version < 1) throw BackupError(Message(R.string.library_backup_no_version))
+    if (version > VERSION) throw BackupError(Message(R.string.library_backup_newer))
 
-    fun damaged(why: String): Nothing = throw BackupError("This backup is damaged: $why")
-    fun <T> list(name: String, id: (T) -> String, decode: (JsonElement) -> T, problem: (T) -> String?): List<T> {
-        val items = file[name] as? kotlinx.serialization.json.JsonArray ?: damaged("its $name are missing.")
+    fun damaged(@StringRes why: Int, vararg args: Any): Nothing = throw BackupError(Message(why, *args))
+    fun <T> list(name: String, @StringRes all: Int, @StringRes one: Int, id: (T) -> String, decode: (JsonElement) -> T, problem: (T) -> Message?): List<T> {
+        val items = file[name] as? kotlinx.serialization.json.JsonArray ?: damaged(R.string.library_backup_missing, Message(all))
         val read = items.mapIndexed { i, element ->
-            val kind = "${name.dropLast(1)} ${i + 1}"
-            val item = try { decode(element) } catch (_: IllegalArgumentException) { damaged("$kind can't be read.") }
-            if (id(item).isBlank()) damaged("$kind has no id.")
-            problem(item)?.let { damaged("$kind: $it.") }
+            val record = Message(one, i + 1)
+            val item = try { decode(element) } catch (_: IllegalArgumentException) { damaged(R.string.library_backup_unreadable, record) }
+            if (id(item).isBlank()) damaged(R.string.library_backup_no_id, record)
+            problem(item)?.let { damaged(R.string.library_backup_invalid, record, it) }
             item
         }
-        if (read.distinctBy(id).size != read.size) damaged("its $name repeat an id.")
+        if (read.distinctBy(id).size != read.size) damaged(R.string.library_backup_repeated, Message(all))
         return read
     }
 
-    val exercises = list("exercises", Exercise::id, { json.decodeFromJsonElement<Exercise>(it) }) { exerciseProblem(it.name, it.icon) }
+    val exercises = list("exercises", R.string.library_backup_exercises, R.string.library_backup_exercise, Exercise::id, { json.decodeFromJsonElement<Exercise>(it) }) { exerciseProblem(it.name, it.icon) }
     val known = exercises.mapTo(HashSet()) { it.id }
-    val programs = list("programs", Program::id, { json.decodeFromJsonElement<Program>(it) }) { p ->
-        programProblem(p) ?: "\"${p.name}\" uses an exercise missing from the backup".takeIf { p.blocks.any { it.exerciseId !in known } }
+    val programs = list("programs", R.string.library_backup_programs, R.string.library_backup_program, Program::id, { json.decodeFromJsonElement<Program>(it) }) { p ->
+        programProblem(p) ?: Message(R.string.library_backup_unknown_exercise, p.name).takeIf { p.blocks.any { it.exerciseId !in known } }
     }
-    val logs = list("logs", Log::id, { json.decodeFromJsonElement<Log>(it) }) { log ->
-        "a set is missing or unreadable".takeIf { log.sets.isEmpty() || !log.sets.all(LogSet::isValid) }
+    val logs = list("logs", R.string.library_backup_logs, R.string.library_backup_log, Log::id, { json.decodeFromJsonElement<Log>(it) }) { log ->
+        Message(R.string.library_backup_bad_set).takeIf { log.sets.isEmpty() || !log.sets.all(LogSet::isValid) }
     }
     return Backup(FORMAT, version, 0, exercises, programs, logs)
 }
@@ -120,6 +122,6 @@ fun encodeShare(program: Program, names: Map<String, String>): String {
 
 fun decodeShare(text: String): Program {
     val program = try { json.decodeFromString<Program>(text) } catch (_: IllegalArgumentException) { null }
-    if (program == null || programProblem(program) != null) throw BackupError("This code isn't a PWO program.")
+    if (program == null || programProblem(program) != null) throw BackupError(Message(R.string.library_not_a_program))
     return program.copy(id = "", createdAt = 0, updatedAt = 0)
 }

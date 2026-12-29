@@ -6,7 +6,9 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
+import dev.nocfer.pwo.R
 import dev.nocfer.pwo.domain.Media
+import dev.nocfer.pwo.domain.Message
 import dev.nocfer.pwo.domain.newId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,7 +34,7 @@ class MediaFiles(private val context: Context) {
             val poster = MediaMetadataRetriever().use { video ->
                 video.setDataSource(context, uri)
                 val ms = video.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
-                if ((ms / 1000.0).roundToInt() > VIDEO_MAX_SECONDS) throw StoreError("That video is over $VIDEO_MAX_SECONDS s. Pick a shorter one.")
+                if ((ms / 1000.0).roundToInt() > VIDEO_MAX_SECONDS) throw StoreError(Message(R.string.library_video_too_long, VIDEO_MAX_SECONDS))
                 video.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 480, 480)
             }
             val target = File(folder, "$id.mp4")

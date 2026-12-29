@@ -20,6 +20,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Upsert
 import androidx.room.withTransaction
+import dev.nocfer.pwo.R
 import dev.nocfer.pwo.domain.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -138,7 +139,7 @@ abstract class PwoDatabase : RoomDatabase() {
     abstract fun dao(): StoreDao
 }
 
-class StoreError(message: String) : Exception(message)
+class StoreError(text: Message) : UserError(text)
 
 /** Everything the app reads and writes. Reads are flows, so screens follow every write. */
 class Store(context: Context, private val media: MediaFiles) {
@@ -160,7 +161,7 @@ class Store(context: Context, private val media: MediaFiles) {
         exerciseProblem(exercise.name, exercise.icon)?.let { throw StoreError(it) }
         val all = exercises.first()
         if (all.any { it.id != exercise.id && it.name.equals(exercise.name, ignoreCase = true) }) {
-            throw StoreError("\"${exercise.name}\" already exists")
+            throw StoreError(Message(R.string.library_exists, exercise.name))
         }
         val old = all.find { it.id == exercise.id }
         val same = old != null && old.copy(media = null) == exercise.copy(media = null, updatedAt = old.updatedAt)
@@ -186,7 +187,7 @@ class Store(context: Context, private val media: MediaFiles) {
     suspend fun deleteExercises(ids: Set<String>) {
         val gone = db.withTransaction {
             val used = ids.flatMap { dao.programsUsing(it) }.distinct()
-            if (used.isNotEmpty()) throw StoreError("Used by ${used.joinToString { "\"$it\"" }}. Remove it there first.")
+            if (used.isNotEmpty()) throw StoreError(Message(R.string.library_in_use, used.joinToString { "\"$it\"" }))
             exercises.first().filter { it.id in ids }.also { ids.forEach { id -> dao.deleteExercise(id) } }
         }
         gone.mapNotNull { it.media }.forEach(media::delete)
@@ -201,7 +202,7 @@ class Store(context: Context, private val media: MediaFiles) {
             val match = known.find { it.id == block.exerciseId }
                 ?: known.find { it.name.equals(block.exerciseName, ignoreCase = true) }
                 ?: catalogue[block.exerciseId]?.let { e -> known.own(e) ?: e.toExercise(now).copy(name = block.exerciseName ?: e.title).also { put(it); known += it } }
-                ?: Exercise(newId(), block.exerciseName ?: throw StoreError("This code names an exercise you don't have"), createdAt = now, updatedAt = now)
+                ?: Exercise(newId(), block.exerciseName ?: throw StoreError(Message(R.string.library_code_unknown_exercise)), createdAt = now, updatedAt = now)
                     .also { put(it); known += it }
             block.copy(exerciseId = match.id, exerciseName = null)
         }
