@@ -33,6 +33,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class ProgramDetail(val id: String) : NavKey
 @Serializable data class ProgramEdit(val id: String? = null) : NavKey
 @Serializable data class ExerciseEdit(val id: String? = null) : NavKey
+@Serializable data object CatalogueList : NavKey
+@Serializable data class CatalogueDetail(val exerciseId: String) : NavKey
+@Serializable data object CatalogueLicences : NavKey
 @Serializable data class ProgramShare(val id: String) : NavKey
 @Serializable data class ProgramImport(val code: String) : NavKey
 
@@ -46,7 +49,11 @@ class Nav(private val stack: MutableList<NavKey>, private val message: (String) 
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     /** Closes [key] if it's still showing: a screen on its way out must not take the next one with it. */
     fun close(key: NavKey) { if (stack.lastOrNull() == key) back() }
-    fun open(key: NavKey) { if (stack.lastOrNull() != key) stack.add(key) }
+    /** Goes back to [key] if it is already open further down: a notification opens the Workout from any screen. */
+    fun open(key: NavKey) {
+        val at = stack.indexOf(key)
+        if (at < 0) stack.add(key) else while (stack.lastIndex > at) stack.removeAt(stack.lastIndex)
+    }
     /** Back from a tab goes Home first, then out. */
     fun tab(key: NavKey) { stack.clear(); stack.add(Home); if (key != Home) stack.add(key) }
     fun replace(key: NavKey) { stack[stack.lastIndex] = key }
@@ -138,6 +145,9 @@ fun Root(openWorkout: Boolean, onOpened: () -> Unit) {
                 entry<ProgramDetail> { ProgramDetailScreen(it.id, nav) }
                 entry<ProgramEdit> { ProgramEditor(it.id, nav) }
                 entry<ExerciseEdit> { ExerciseEditor(it.id, nav) }
+                entry<CatalogueList> { CatalogueScreen(nav) }
+                entry<CatalogueDetail> { CatalogueDetailScreen(it.exerciseId, nav) }
+                entry<CatalogueLicences> { CatalogueLicencesScreen(nav) }
                 entry<ProgramShare> { ProgramShareScreen(it.id, nav) }
                 entry<ProgramImport> { ProgramImportScreen(it.code, nav) }
             }

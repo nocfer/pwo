@@ -45,6 +45,8 @@ fun ExerciseEditor(id: String?, nav: Nav) {
     val app = rememberApp()
     val data = rememberData() ?: return
     val original = remember(id) { data.exerciseById[id] }
+    val catalogue = rememberCatalogue()
+    val entry = original?.let { catalogue?.of(it) }
     var name by rememberSaveable { mutableStateOf(original?.name.orEmpty()) }
     var category by rememberSaveable { mutableStateOf(original?.category) }
     var icon by rememberSaveable { mutableStateOf(original?.icon ?: "barbell") }
@@ -78,6 +80,10 @@ fun ExerciseEditor(id: String?, nav: Nav) {
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         }
         item { MediaField(media, nav) { media = it } }
+        if (entry != null) item {
+            GroupedRow(0, 1, "How to do it", subtitle = "From the exercise catalogue", onClick = { nav.open(CatalogueDetail(entry.exerciseId)) },
+                leading = { IconTile(Icons.Rounded.MenuBook, Pwo.Lime) }, trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = Pwo.Muted) })
+        }
         item {
             GroupLabel("Category")
             FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {

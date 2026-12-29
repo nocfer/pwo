@@ -36,4 +36,5 @@ DM Sans and Space Grotesk, under the SIL Open Font License: see `native/licenses
 Copyright © 2025–2026 Ferdinando Nocera. PWO is free software under the [GNU General Public License, version 3](LICENSE) only.
 
 - **Additional permission under section 7 of the GPL:** you may combine PWO with Google's ML Kit and Google Play services libraries, which scan QR codes, and distribute the result.
+- **Exercise catalogue:** the text in `native/app/src/main/assets/catalogue/` comes from [openGym](https://github.com/DuarteSantos8/openGym) under the GNU Affero General Public License, version 3 only, and part of it from ExerciseDB v1 under the MIT licence. See the [notices](native/app/src/main/assets/catalogue/NOTICES.md).
 - **Not covered:** the fonts have their own licence, above. The sounds in `assets/sounds/` and `native/app/src/main/res/raw/` are of unknown origin and will be replaced.

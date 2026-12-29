@@ -143,4 +143,12 @@ class BackupTest {
         fun fields(s: String) = json.parseToJsonElement(s).jsonObject - "createdAt"
         assertEquals(fields(text), fields(writeBackup(plan.exercises, plan.programs, plan.logs, 0).replace("\"weight\":0.0", "\"weight\":0")))
     }
+
+    /** Once crashed on every start: the missing date was an Int beside the other's Long. */
+    @Test fun aProgramNeverDoneSortsAfterOneThatWas() {
+        val done = Program(id = "done", name = "B", blocks = emptyList())
+        val new = Program(id = "new", name = "A", blocks = emptyList())
+        val log = Log(id = "l", programId = "done", programName = "B", startedAt = 1, completedAt = 2, sets = emptyList())
+        assertEquals(listOf(done, new), listOf(new, done).byUse(listOf(log)))
+    }
 }

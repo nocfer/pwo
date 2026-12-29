@@ -168,6 +168,11 @@ class Store(context: Context, private val media: MediaFiles) {
         return old
     }
 
+    /** Makes [entry] one of the user's Exercises, unless it already is one or shares a name with one. */
+    suspend fun add(entry: CatalogueEntry, now: Long): Exercise = db.withTransaction {
+        exercises.first().own(entry) ?: entry.toExercise(now).also { put(it) }
+    }
+
     suspend fun save(program: Program) = db.withTransaction { put(program) }
 
     private suspend fun put(program: Program) {
@@ -190,11 +195,12 @@ class Store(context: Context, private val media: MediaFiles) {
     suspend fun deletePrograms(ids: Set<String>) = db.withTransaction { ids.forEach { dao.deleteProgram(it) } }
 
     /** Saves a shared Program, matching each Block's Exercise by id, then name, else creating it. */
-    suspend fun importShared(shared: Program, now: Long): String = db.withTransaction {
+    suspend fun importShared(shared: Program, catalogue: Catalogue, now: Long): String = db.withTransaction {
         val known = exercises.first().toMutableList()
         val blocks = shared.blocks.map { block ->
             val match = known.find { it.id == block.exerciseId }
                 ?: known.find { it.name.equals(block.exerciseName, ignoreCase = true) }
+                ?: catalogue[block.exerciseId]?.let { e -> known.own(e) ?: e.toExercise(now).copy(name = block.exerciseName ?: e.title).also { put(it); known += it } }
                 ?: Exercise(newId(), block.exerciseName ?: throw StoreError("This code names an exercise you don't have"), createdAt = now, updatedAt = now)
                     .also { put(it); known += it }
             block.copy(exerciseId = match.id, exerciseName = null)

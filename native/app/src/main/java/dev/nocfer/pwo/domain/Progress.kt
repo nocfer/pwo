@@ -104,7 +104,7 @@ fun List<Log>.trainedExercises(): List<Pair<String, String>> =
 fun List<Program>.byUse(logs: List<Log>): List<Program> {
     val recent = logs.sortedByDescending { it.completedAt }.take(20)
     return sortedWith(
-        compareByDescending<Program> { p -> recent.firstOrNull { it.programId == p.id }?.completedAt ?: 0 }
+        compareByDescending<Program> { p -> recent.firstOrNull { it.programId == p.id }?.completedAt ?: 0L }
             .thenByDescending { p -> recent.count { it.programId == p.id } }
             .thenBy { it.name.lowercase() }
     )

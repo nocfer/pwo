@@ -53,6 +53,7 @@ fun LibraryScreen(nav: Nav) {
                 }
             }) {
                 FloatingActionButtonMenuItem({ adding = false; nav.open(ProgramEdit()) }, { Text("New program") }, { Icon(Icons.Rounded.ListAlt, null) })
+                FloatingActionButtonMenuItem({ adding = false; nav.open(CatalogueList) }, { Text("Exercise catalogue") }, { Icon(Icons.Rounded.TravelExplore, null) })
                 FloatingActionButtonMenuItem({ adding = false; nav.open(ExerciseEdit()) }, { Text("New exercise") }, { Icon(Icons.Rounded.FitnessCenter, null) })
                 FloatingActionButtonMenuItem({ adding = false; scan() }, { Text("Scan a program") }, { Icon(Icons.Rounded.QrCodeScanner, null) })
             }
@@ -69,9 +70,13 @@ fun LibraryScreen(nav: Nav) {
         if (data == null) return@Screen
         fun matches(name: String) = name.contains(query.trim(), ignoreCase = true)
         if (showExercises) {
+            if (data.exercises.isNotEmpty()) item {
+                GroupedRow(0, 1, "Exercise catalogue", Modifier.padding(bottom = 9.dp), "Over 5,000 to add, with instructions", { nav.open(CatalogueList) },
+                    { IconTile(Icons.Rounded.TravelExplore, Pwo.Lime) }, { Icon(Icons.Rounded.ChevronRight, null, tint = Pwo.Muted) })
+            }
             val shown = data.exercises.filter { matches(it.name) && (category == null || it.category == category) }
             if (shown.isEmpty()) item {
-                if (data.exercises.isEmpty()) Empty(Icons.Rounded.FitnessCenter, "No exercises yet", "Add the lifts you do, then build programs from them.", "New exercise") { nav.open(ExerciseEdit()) }
+                if (data.exercises.isEmpty()) Empty(Icons.Rounded.FitnessCenter, "No exercises yet", "Pick the lifts you do from the catalogue, or make your own.", "Browse the catalogue") { nav.open(CatalogueList) }
                 else Empty(Icons.Rounded.SearchOff, "Nothing matches", "Try another name or category.")
             }
             itemsIndexed(shown, key = { _, e -> e.id }) { i, e ->

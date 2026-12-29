@@ -79,6 +79,7 @@ fun WorkoutScreen(nav: Nav) {
 @Composable
 private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
     val app = rememberApp()
+    val catalogue = rememberCatalogue()
     val haptics = rememberHaptics()
     val dispatch: (Action) -> Unit = { app.workout.dispatch(it) }
     var ending by rememberSaveable { mutableStateOf(false) }
@@ -119,7 +120,8 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
             item { Column { Progress(state); AlertWarning(state) } }
             // The same Exercise can appear twice in a Program, so its place among its own kind is part of the key.
             itemsIndexed(state.exercises, key = { i, e -> e.exerciseId + state.exercises.take(i).count { it.exerciseId == e.exerciseId } }) { i, exercise ->
-                ExerciseCard(i, exercise, state, data, dispatch, Modifier.animateItem())
+                val entry = data?.exerciseById?.get(exercise.exerciseId)?.let { catalogue?.of(it) }
+                ExerciseCard(i, exercise, state, data, dispatch, entry?.let { { nav.open(CatalogueDetail(it.exerciseId)) } }, Modifier.animateItem())
             }
         }
     }
@@ -198,7 +200,7 @@ private fun RestBar(rest: RestTimer, state: WorkoutState, onPause: () -> Unit, o
 }
 
 @Composable
-private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutState, data: Data?, dispatch: (Action) -> Unit, modifier: Modifier) {
+private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutState, data: Data?, dispatch: (Action) -> Unit, onHowTo: (() -> Unit)?, modifier: Modifier) {
     val open = index == state.exerciseIndex
     val allDone = exercise.sets.none { it.isOpen }
     var menu by remember { mutableStateOf(false) }
@@ -220,9 +222,10 @@ private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutSt
                 }
                 if (!open && allDone) Icon(Icons.Rounded.CheckCircle, "Done", tint = Pwo.Green)
                 val current = if (open && state.set?.isOpen == true) SetRef(index, state.setIndex) else null
-                if (current != null || canMove(index - 1) || canMove(index + 1)) Box {
+                if (current != null || onHowTo != null || canMove(index - 1) || canMove(index + 1)) Box {
                     IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "More for ${exercise.name}", tint = Pwo.Subtext) }
                     DropdownMenu(menu, { menu = false }) {
+                        if (onHowTo != null) DropdownMenuItem({ Text("How to do it") }, { menu = false; onHowTo() })
                         if (current != null) DropdownMenuItem({ Text("Skip set ${current.set + 1}") }, { menu = false; dispatch(Action.Skip(current, System.currentTimeMillis())) })
                         if (canMove(index - 1)) DropdownMenuItem({ Text("Move up") }, { menu = false; dispatch(Action.Move(index, index - 1)) })
                         if (canMove(index + 1)) DropdownMenuItem({ Text("Move down") }, { menu = false; dispatch(Action.Move(index, index + 1)) })
