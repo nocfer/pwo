@@ -22,7 +22,7 @@ Program = programma · Workout = allenamento · Set = serie · Reps = ripetizion
 Watch lengths: buttons, notification actions and table headers have little room.
 
 ## Checks
-- Build only through `/private/tmp/claude-501/s/749860396779/scratchpad/gradle-one.sh <tasks>`, run from your worktree's `native/` folder. It queues behind the other agents. Use `:app:compileDebugKotlin` while working, and once at the end `:app:testDebugUnitTest :app:lintDebug`. Do not run release builds.
+- Build only through `../.scratch/italian-gradle-one.sh <tasks>`, run from your worktree's `native/` folder. It queues behind the other agents. Use `:app:compileDebugKotlin` while working, and once at the end `:app:testDebugUnitTest :app:lintDebug`. Do not run release builds.
 - Do not use an emulator or adb: the coordinator does the visual check.
 - When done, search your files for leftover user-visible English literals.
 - Update tests that your change affects, and add one only for new logic.
@@ -30,3 +30,12 @@ Watch lengths: buttons, notification actions and table headers have little room.
 
 ## Report (short)
 Commit hash; test and lint result; anything unfinished or needed in files you do not own; the up to ten Italian phrases you are least sure of, with the English.
+
+## Who owns what
+Paths are under `native/app/src/main/java/dev/nocfer/pwo/`.
+- **catalogue**: `domain/Catalogue.kt`, `domain/Starters.kt`, `App.kt`, `ui/CatalogueScreens.kt`, `ui/HomeScreen.kt`, `assets/catalogue/*`, `CatalogueTest.kt`, `docs/adr/0008*`
+- **workout**: `ui/WorkoutScreen.kt`, `ui/Recap.kt`, `ui/StatisticsScreen.kt`, `ui/Root.kt`, `workout/*`, `domain/Workout.kt`, `domain/Progress.kt`, `WorkoutTest.kt`
+- **library**: `ui/LibraryScreen.kt`, `ui/ProgramEditor.kt`, `ui/ExerciseEditor.kt`, `ui/ProfileScreen.kt`, `ui/ShareScreens.kt`, `ui/Kit.kt`, `data/*`, `domain/Backup.kt`, `domain/Validation.kt`, `BackupTest.kt`
+- **coordinator only**: `domain/Format.kt`, `domain/Model.kt`, `domain/Message.kt`, `ui/Words.kt`, `values*/strings.xml`, Gradle files
+
+Functions used across areas keep their name and signature (`shortDate`, `shareText`, `StatTile`, `nextUp`, `CatalogueEntry.title`, `CatalogueEntry.line`, `rememberCatalogue`, `rememberSearch`, `App.catalogue`, `STARTERS`, `COMMON_LIFTS`). If one must change, say so in your report with the callers to fix.

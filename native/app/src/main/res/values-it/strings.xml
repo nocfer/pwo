@@ -25,6 +25,7 @@
     <string name="rest_varies">recupero variabile</string>
     <string name="exercises_and_minutes">%1$s · circa %2$d min</string>
     <string name="something_went_wrong">Qualcosa è andato storto</string>
+    <string name="default_name">Atleta</string>
     <plurals name="exercises">
         <item quantity="one">%1$d esercizio</item>
         <item quantity="many">%1$d esercizi</item>
