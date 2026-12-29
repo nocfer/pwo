@@ -14,7 +14,8 @@ https://nocfer.github.io/fdroid/repo?fingerprint=83AAF0152D2424A4209AF6FA27CC2A9
 |---|---|
 | `native/` | The app: Kotlin, Jetpack Compose, Room. See [ADR-0007](docs/adr/0007-android-native-only-in-kotlin.md) |
 | `CONTEXT.md`, `docs/adr/` | The words we use, and the decisions |
-| Everything else | The older React Native app. It stays until the move to the new one is finished |
+
+The older React Native app was removed. Its last version is at the tag `rn-final`.
 
 ```sh
 cd native
@@ -37,4 +38,4 @@ Copyright © 2025–2026 Ferdinando Nocera. PWO is free software under the [GNU 
 
 - **Additional permission under section 7 of the GPL:** you may combine PWO with Google's ML Kit and Google Play services libraries, which scan QR codes, and distribute the result.
 - **Exercise catalogue:** the text in `native/app/src/main/assets/catalogue/` comes from [openGym](https://github.com/DuarteSantos8/openGym) under the GNU Affero General Public License, version 3 only, and part of it from ExerciseDB v1 under the MIT licence. See the [notices](native/app/src/main/assets/catalogue/NOTICES.md).
-- **Not covered:** the fonts have their own licence, above. The older app's sounds in `assets/sounds/` are of unknown origin. The new app does not use them: its rest alert is made by `native/tools/make_rest_over.py`.
+- **Not covered:** the fonts have their own licence, above. The rest alert is original, made by `native/tools/make_rest_over.py`.

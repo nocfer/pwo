@@ -85,17 +85,6 @@ The on-device system of record, and the only store. Every read and every write i
 app goes here. There is no server behind it.
 _Avoid_: Cache, local cache, offline store, database
 
-**Driver**:
-The narrow seam beneath the LocalStore that runs SQL against one engine: SQLite on
-device and web, in-memory SQLite in tests. Only Repositories sit above it. React Native app
-only: the Kotlin app reaches Room through one `Store` (see `docs/adr/0007`).
-_Avoid_: Adapter, connection, DB client
-
-**Repository**:
-The contract features use to reach data. Features know Repositories and never know how or
-where data is stored.
-_Avoid_: Store, service, DAO, data layer
-
 **Backup**:
 A user-exported file holding all of a LocalStore's Exercises, Programs and Logs, which can
 be restored into the same or another device. The only way data leaves a device
@@ -112,3 +101,6 @@ _Avoid_: Username, account name
 **Backend**, **SyncEngine**, **Tombstone**, **Account**, **Challenge**, **Workout Day**:
 concepts from earlier designs that no longer exist (see `docs/adr/0005`). Don't reintroduce
 them by name.
+
+**Driver**, **Repository**: the data layers of the React Native app, removed with it. The Kotlin
+app reaches Room through one `Store` (see `docs/adr/0007`).

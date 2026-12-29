@@ -33,7 +33,8 @@ It has its own package, `dev.nocfer.pwo`, so it installs beside the React Native
 
 ## Consequences
 
-- The React Native app stays in the repo, untouched, until the user has moved over.
+- The React Native app was to stay in the repo until the user had moved over. They chose to
+  remove it on 2026-12-29. Its last commit is tagged `rn-final`.
 - Room's schema is exported to `native/app/schemas`. Every change after version 1 needs a
   migration: the database is the only copy of the user's data.
 - Android's own backup may copy the database to the user's Google account (media is excluded).
