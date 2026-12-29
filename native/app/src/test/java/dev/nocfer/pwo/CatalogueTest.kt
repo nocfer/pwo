@@ -85,6 +85,7 @@ class CatalogueTest {
         for (name in listOf("panca piana con bilanciere", "Barbell Bench-Press")) {
             val mine = added.copy(id = "abc", name = name)
             assertEquals(mine, listOf(mine).own(bench))
+            assertEquals(mine, Data(listOf(mine), emptyList(), emptyList()).own(bench))
             assertEquals(bench, italian.of(mine))
         }
         assertEquals("added in the other language", added, listOf(added).own(catalogue["opengym:0025"]!!))

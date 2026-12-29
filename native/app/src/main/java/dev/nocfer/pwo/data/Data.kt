@@ -11,7 +11,7 @@ class Data(val exercises: List<Exercise>, val programs: List<Program>, val logs:
     val prs = logs.prs()
     val byUse = programs.byUse(logs)
     /** [List.own], from the maps above: long lists ask it for every row. */
-    fun own(entry: CatalogueEntry) = exerciseById[entry.exerciseId] ?: exerciseByName[nameKey(entry.title)]
+    fun own(entry: CatalogueEntry) = exerciseById[entry.exerciseId] ?: entry.nameKeys.firstNotNullOfOrNull { exerciseByName[it] }
     /** What was done last time, Set by Set, for each Exercise. */
     val lastSets: Map<String, List<LogSet>> = buildMap {
         for (log in logs.sortedByDescending { it.completedAt })

@@ -22,13 +22,6 @@ fun formatKg(kg: Double, locale: Locale = Locale.getDefault()): String =
 
 fun decimalMark(locale: Locale = Locale.getDefault()): Char = if (DecimalFormatSymbols.getInstance(locale).decimalSeparator == ',') ',' else '.'
 
-fun count(n: Int, noun: String) = if (n == 1) "1 $noun" else "$n ${noun}s"
-
-fun formatMinutes(seconds: Long): String {
-    val minutes = seconds / 60
-    return if (minutes < 60) "$minutes min" else "${minutes / 60}h" + if (minutes % 60 > 0) " ${minutes % 60}m" else ""
-}
-
 fun initials(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
     return when (parts.size) {
@@ -36,13 +29,6 @@ fun initials(name: String): String {
         1 -> parts[0].take(2)
         else -> "${parts.first().first()}${parts.last().first()}"
     }.uppercase()
-}
-
-fun Block.summary(): String {
-    val work = durationSeconds?.let { "${formatClock(it * 1000L)} hold" }
-        ?: targetReps?.let { if (it.varies) it.values.joinToString("/") + " reps" else "${it[0]} reps" }
-        ?: "self-guided"
-    return if (setCount > 1) "$setCount × $work" else work.replaceFirstChar { it.uppercase() }
 }
 
 private const val SECONDS_PER_REP = 4

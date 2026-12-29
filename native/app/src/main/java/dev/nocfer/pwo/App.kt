@@ -2,6 +2,7 @@ package dev.nocfer.pwo
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -60,6 +61,13 @@ class App : Application() {
         savedName = prefs.getString("displayName", "") ?: ""
         workout.load()
         scope.launch { media.sweep(store.exercises.first().mapNotNull { it.media }) }
+    }
+
+    /** The language may have changed, and notifications don't follow by themselves. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        alerts.createChannels()
+        workout.state.value?.let(alerts::redraw)
     }
 }
 

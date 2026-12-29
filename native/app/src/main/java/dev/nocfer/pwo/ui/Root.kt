@@ -77,7 +77,7 @@ class Nav(private val stack: MutableList<NavKey>, private val message: (String) 
             try { write(); done() }
             catch (e: CancellationException) { throw e }
             catch (e: UserError) { say(e.text) }
-            catch (e: Exception) { say(e.message ?: app.getString(dev.nocfer.pwo.R.string.something_went_wrong)) }
+            catch (e: Exception) { android.util.Log.w("PWO", e); say(Message(R.string.something_went_wrong)) }
             finally { onEnd() }
         }
     }
