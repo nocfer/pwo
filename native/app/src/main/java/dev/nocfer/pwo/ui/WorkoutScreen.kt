@@ -201,9 +201,9 @@ private fun RestBar(rest: RestTimer, state: WorkoutState, onPause: () -> Unit, o
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val button = Modifier.weight(1f).heightIn(min = 52.dp)
                 val tonal = ButtonDefaults.filledTonalButtonColors(Pwo.CyanTint, Pwo.Cyan)
-                FilledTonalButton(onPause, ButtonDefaults.shapes(), button, colors = tonal) { Text(stringResource(if (rest.isPaused) R.string.workout_resume else R.string.workout_pause), maxLines = 1) }
-                FilledTonalButton(onExtend, ButtonDefaults.shapes(), button, colors = tonal) { Text("+15s", maxLines = 1) }
-                Button(onSkip, ButtonDefaults.shapes(), button, colors = ButtonDefaults.buttonColors(Pwo.Cyan, Pwo.Ink)) { Text(stringResource(R.string.workout_skip), maxLines = 1) }
+                FilledTonalButton(onPause, ButtonDefaults.shapes(), button, colors = tonal, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(stringResource(if (rest.isPaused) R.string.workout_resume else R.string.workout_pause), maxLines = 1) }
+                FilledTonalButton(onExtend, ButtonDefaults.shapes(), button, colors = tonal, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("+15s", maxLines = 1) }
+                Button(onSkip, ButtonDefaults.shapes(), button, colors = ButtonDefaults.buttonColors(Pwo.Cyan, Pwo.Ink), contentPadding = PaddingValues(horizontal = 12.dp)) { Text(stringResource(R.string.workout_skip), maxLines = 1) }
             }
         }
     }
