@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Exercise catalogue, the starter Programs and Home. -->
+<resources>
+    <!-- Not shown: the asset with the Catalogue in this language. -->
+    <string name="catalogue_file">catalogue/italian.json</string>
+    <string name="catalogue_title">Catalogo esercizi</string>
+    <string name="catalogue_search_hint">Panca piana, femorali, elastico…</string>
+    <string name="catalogue_no_match">Nessun risultato</string>
+    <string name="catalogue_no_match_hint">Prova con meno parole o un altro filtro.</string>
+    <string name="catalogue_new_exercise">Nuovo esercizio</string>
+    <string name="catalogue_added">Tra i tuoi esercizi</string>
+    <string name="catalogue_add_named">Aggiungi %1$s</string>
+    <string name="catalogue_add">Aggiungi ai miei esercizi</string>
+    <string name="catalogue_target">Allena</string>
+    <string name="catalogue_secondary">Anche</string>
+    <string name="catalogue_equipment">Attrezzo</string>
+    <string name="catalogue_instructions">Come si fa</string>
+    <string name="catalogue_source">Testi di openGym · Licenze</string>
+    <string name="catalogue_licences">Licenze del catalogo</string>
+    <string name="catalogue_morning">Buongiorno, %1$s</string>
+    <string name="catalogue_afternoon">Buongiorno, %1$s</string>
+    <string name="catalogue_evening">Buonasera, %1$s</string>
+    <string name="catalogue_pick_program">Scegli un programma per iniziare</string>
+    <string name="catalogue_pick_program_hint">Dai un\'occhiata, aggiungilo e cambia quello che vuoi.</string>
+    <string name="catalogue_create_program">Creane uno tuo</string>
+    <string name="catalogue_restore_backup">Ripristina un backup</string>
+    <string name="catalogue_in_progress">IN CORSO</string>
+    <string name="catalogue_last_used">ULTIMO USATO</string>
+    <string name="catalogue_ready">PRONTO PER INIZIARE</string>
+    <string name="catalogue_minutes_this_week">min questa settimana</string>
+    <string name="catalogue_start_another">Oppure iniziane un altro</string>
+    <string name="catalogue_your_programs">I tuoi programmi</string>
+    <string name="catalogue_last_seven_days">Ultimi 7 giorni</string>
+    <string name="catalogue_day_without_workout">%1$s, nessun allenamento</string>
+    <string name="catalogue_starter_barbell">Full body con bilanciere</string>
+    <string name="catalogue_starter_barbell_hint">Gli esercizi fondamentali, per una palestra con rack e panca.</string>
+    <string name="catalogue_starter_dumbbells">Full body con manubri</string>
+    <string name="catalogue_starter_dumbbells_hint">Tutto con manubri e una panca.</string>
+    <string name="catalogue_starter_no_equipment">Senza attrezzi</string>
+    <string name="catalogue_starter_no_equipment_hint">A casa, basta un po\' di pavimento.</string>
+    <plurals name="catalogue_found">
+        <item quantity="one">%1$,d esercizio</item>
+        <item quantity="many">%1$,d esercizi</item>
+        <item quantity="other">%1$,d esercizi</item>
+    </plurals>
+    <plurals name="catalogue_sets_done">
+        <item quantity="one">%1$d serie su %2$d</item>
+        <item quantity="many">%1$d serie su %2$d</item>
+        <item quantity="other">%1$d serie su %2$d</item>
+    </plurals>
+    <plurals name="catalogue_workouts">
+        <item quantity="one">allenamento</item>
+        <item quantity="many">allenamenti</item>
+        <item quantity="other">allenamenti</item>
+    </plurals>
+    <plurals name="catalogue_streak">
+        <item quantity="one">giorno di fila</item>
+        <item quantity="many">giorni di fila</item>
+        <item quantity="other">giorni di fila</item>
+    </plurals>
+    <plurals name="catalogue_day_minutes">
+        <item quantity="one">%1$s, %2$d minuto</item>
+        <item quantity="many">%1$s, %2$d minuti</item>
+        <item quantity="other">%1$s, %2$d minuti</item>
+    </plurals>
+</resources>

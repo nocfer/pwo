@@ -3,15 +3,17 @@ package dev.nocfer.pwo
 import dev.nocfer.pwo.data.Data
 import dev.nocfer.pwo.domain.*
 import java.io.File
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
 import org.junit.Test
 
 /** Against the bundled file itself, so a changed file that breaks search or storage fails here. */
 class CatalogueTest {
     private val catalogue = Catalogue.read(File("src/main/assets/catalogue/english.json").readText())
-    private fun top(query: String, n: Int = 5) = catalogue.search(query).take(n).map { it.title }
+    private val italian = Catalogue.read(File("src/main/assets/catalogue/italian.json").readText())
+    private fun top(query: String, n: Int = 5, from: Catalogue = catalogue) = from.search(query).take(n).map { it.title }
 
-    @Test fun everyEntryCanBecomeAnExercise() {
+    @Test fun everyEntryCanBecomeAnExercise() = listOf(catalogue, italian).forEach { catalogue ->
         assertEquals(5632, catalogue.entries.size)
         assertEquals(5632, catalogue.entries.distinctBy { it.exerciseId }.size)
         for (e in catalogue.entries) {
@@ -23,12 +25,71 @@ class CatalogueTest {
     }
 
     @Test fun startersMatchTheCatalogue() {
-        for (program in STARTERS) for (block in program.blocks) {
-            val entry = catalogue[block.exerciseId]
-            assertEquals(entry?.title, block.exerciseName)
-            assertEquals(entry?.isTimed, block.isTimed)
-            assertEquals(program.blocks.size, decodeShare(encodeShare(program, program.blocks.associate { it.exerciseId to it.exerciseName!! })).blocks.size)
+        assertEquals(listOf(
+            "Barbell Full Squat", "Barbell Bench Press", "Barbell Bent Over Row", "Barbell Romanian Deadlift", "Front Plank",
+            "Dumbbell Goblet Squat", "Dumbbell Bench Press", "Dumbbell Bent Over Row", "Dumbbell Romanian Deadlift", "Dumbbell Seated Shoulder Press",
+            "Air Squat", "Push-Up", "Lunge", "Superman"
+        ), COMMON_LIFTS.map { catalogue[it]?.title })
+        for (catalogue in listOf(catalogue, italian)) for (starter in STARTERS) {
+            for (block in starter.blocks) assertEquals(catalogue[block.exerciseId]?.isTimed, block.isTimed)
+            val program = Program(name = "P", blocks = starter.blocks)
+            assertEquals(starter.blocks.map { catalogue[it.exerciseId]!!.title }, decodeShare(encodeShare(program, catalogue.names(program))).blocks.map { it.exerciseName })
         }
+    }
+
+    @Test fun italianCoversEverything() {
+        for ((en, it) in catalogue.entries.zip(italian.entries)) {
+            assertEquals(en.copy(description = "", instructions = emptyList()).toString().substringBefore(", localName"),
+                it.copy(description = "", instructions = emptyList()).toString().substringBefore(", localName"))
+            assertEquals(en.title, it.englishTitle)
+            assertEquals(en.instructions.size, it.instructions.size)
+            assertNotEquals(en.description, it.description)
+        }
+        val vocabulary = json.parseToJsonElement(File("src/main/assets/catalogue/italian.json").readText()).jsonObject["words"]!!.jsonObject
+        val used = italian.entries.flatMap { listOf(it.category, it.bodyPart, it.equipment, it.target) + it.secondaryMuscles } + Area.entries.map { it.label } + Gear.entries.map { it.label }
+        assertEquals(emptySet<String>(), used.toSet() - vocabulary.keys)
+        assertEquals("Petto", italian.say(Area.Chest.label))
+        assertEquals("Chest", catalogue.say(Area.Chest.label))
+        assertEquals("Curl con bilanciere EZ", italian["opengym:0447"]?.title)
+    }
+
+    @Test fun italianSearchFindsWhatPeopleType() {
+        for ((query, expected) in listOf(
+            "panca piana" to "Panca piana con bilanciere", "stacco" to "Stacco da terra con bilanciere", "stacchi" to "Stacco da terra con bilanciere",
+            "squat" to "Squat", "trazioni" to "Trazioni alla sbarra", "curl con i manubri" to "Curl bicipiti con manubri", "curl manubrio" to "Curl bicipiti con manubri",
+            "flessioni" to "Piegamenti", "piegamento" to "Piegamenti", "rematore bilanciere" to "Rematore a busto piegato con bilanciere", "affondi" to "Affondo",
+            "bench press" to "Panca piana con bilanciere", "deadlift" to "Stacco da terra con bilanciere", "rdl" to "Stacco rumeno con bilanciere",
+            "push ups" to "Piegamenti", "pressa" to "Leg press multipower", "lento avanti" to "Military press in piedi con bilanciere", "pullup" to "Trazioni alla sbarra"
+        )) assertTrue("$query -> ${top(query, from = italian)}", expected in top(query, from = italian))
+        assertEquals("Squat", top("squat", from = italian).first())
+        for (word in listOf("flessioni", "croci", "spinte", "pressa", "rematore", "rdl")) {
+            val named = italian.entries.filter { Regex("\\b$word\\b") in it.title.lowercase() }
+            assertTrue(word, named.isNotEmpty() && italian.search(word).containsAll(named))
+        }
+        assertTrue(italian.search("manubri").take(50).all { it.gear == Gear.Dumbbell })
+        // The one other muscle of that name is the "retto femorale", in the quads.
+        assertTrue(italian.search("femorali").all { "hamstrings" in it.secondaryMuscles + it.target || "hamstring" in it.englishTitle.lowercase() || "retto femorale" in it.title })
+        assertTrue(italian.search("leg curl femorali").isNotEmpty())
+        assertEquals(top("più", from = italian), top("piu", from = italian))
+        assertTrue(top("più", from = italian).isNotEmpty())
+        assertTrue("part of another word", italian.search("anca").none { it.title == "Panca piana con bilanciere" })
+        assertTrue(italian.search("zzz").isEmpty())
+        assertEquals(5632, italian.search(" ").size)
+        assertEquals(5632, Gear.entries.sumOf { italian.search("", gear = it).size })
+    }
+
+    @Test fun oneExercisePerNameInBothLanguages() {
+        val bench = italian["opengym:0025"]!!
+        val added = bench.toExercise(0)
+        assertEquals("Panca piana con bilanciere", added.name)
+        for (name in listOf("panca piana con bilanciere", "Barbell Bench-Press")) {
+            val mine = added.copy(id = "abc", name = name)
+            assertEquals(mine, listOf(mine).own(bench))
+            assertEquals(bench, italian.of(mine))
+        }
+        assertEquals("added in the other language", added, listOf(added).own(catalogue["opengym:0025"]!!))
+        assertNull(listOf(added.copy(id = "abc", name = "Barbell Squat")).own(bench))
+        for (e in italian.entries) assertEquals(nameKey(e.title), italian.of(e.toExercise(0).copy(id = "abc"))?.let { nameKey(it.title) })
     }
 
     @Test fun searchFindsWhatPeopleType() {
