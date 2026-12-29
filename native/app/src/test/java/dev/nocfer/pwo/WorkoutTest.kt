@@ -4,6 +4,7 @@ import dev.nocfer.pwo.domain.*
 import dev.nocfer.pwo.domain.SetStatus.*
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.Locale
 
 class WorkoutTest {
     private fun set(status: SetStatus = Pending, reps: Int = 10, weight: Double = 60.0, hold: Int? = null) =
@@ -195,7 +196,8 @@ class WorkoutTest {
         assertEquals("1:01:01", formatClock(3_661_000))
         assertEquals("0:01", formatCountdown(1))
         assertEquals("0:00", formatCountdown(-5))
-        assertEquals("62.5", formatKg(62.5))
+        assertEquals("62.5", formatKg(62.5, Locale.ENGLISH))
+        assertEquals("62,5", formatKg(62.5, Locale.ITALIAN))
         assertEquals("100", formatKg(100.0))
     }
 }

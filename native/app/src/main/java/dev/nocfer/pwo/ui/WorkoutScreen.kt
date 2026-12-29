@@ -338,12 +338,12 @@ private fun NumberField(value: Double, label: String, editable: Boolean, decimal
     BasicTextField(
         if (focused) text else TextFieldValue(formatKg(value)),
         { next ->
-            val clean = next.text.replace(',', '.')
-            val valid = if (decimal) Regex("\\d{0,4}(\\.\\d{0,2})?") else Regex("\\d{0,4}")
+            val clean = next.text.replace(Regex("[.,]"), decimalMark().toString())
+            val valid = if (decimal) Regex("\\d{0,4}([.,]\\d{0,2})?") else Regex("\\d{0,4}")
             if (focused && valid.matches(clean)) {
                 val changed = clean != text.text
                 text = next.copy(text = clean)
-                if (changed) clean.toDoubleOrNull()?.let(onChange)
+                if (changed) clean.replace(',', '.').toDoubleOrNull()?.let(onChange)
             }
         },
         box.onFocusChanged {
