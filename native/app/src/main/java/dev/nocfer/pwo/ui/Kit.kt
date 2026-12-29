@@ -13,6 +13,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -62,6 +64,7 @@ fun Screen(
     bottomBar: @Composable () -> Unit = {},
     floating: @Composable () -> Unit = {},
     spacing: Dp = 12.dp,
+    list: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
@@ -79,7 +82,7 @@ fun Screen(
         floatingActionButton = floating
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding(),
+            Modifier.fillMaxSize().consumeWindowInsets(padding).imePadding(), list,
             contentPadding = PaddingValues(16.dp, padding.calculateTopPadding() + 4.dp, 16.dp, padding.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content

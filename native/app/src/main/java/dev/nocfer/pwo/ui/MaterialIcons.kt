@@ -553,6 +553,36 @@ val Icons.Rounded.ChevronRight: ImageVector
 
 private var _chevronRight: ImageVector? = null
 
+val Icons.Rounded.DragHandle: ImageVector
+    get() {
+        if (_dragHandle != null) {
+            return _dragHandle!!
+        }
+        _dragHandle = materialIcon(name = "Rounded.DragHandle") {
+            materialPath {
+                moveTo(19.0f, 9.0f)
+                horizontalLineTo(5.0f)
+                curveToRelative(-0.55f, 0.0f, -1.0f, 0.45f, -1.0f, 1.0f)
+                reflectiveCurveToRelative(0.45f, 1.0f, 1.0f, 1.0f)
+                horizontalLineToRelative(14.0f)
+                curveToRelative(0.55f, 0.0f, 1.0f, -0.45f, 1.0f, -1.0f)
+                reflectiveCurveToRelative(-0.45f, -1.0f, -1.0f, -1.0f)
+                close()
+                moveTo(5.0f, 15.0f)
+                horizontalLineToRelative(14.0f)
+                curveToRelative(0.55f, 0.0f, 1.0f, -0.45f, 1.0f, -1.0f)
+                reflectiveCurveToRelative(-0.45f, -1.0f, -1.0f, -1.0f)
+                horizontalLineTo(5.0f)
+                curveToRelative(-0.55f, 0.0f, -1.0f, 0.45f, -1.0f, 1.0f)
+                reflectiveCurveToRelative(0.45f, 1.0f, 1.0f, 1.0f)
+                close()
+            }
+        }
+        return _dragHandle!!
+    }
+
+private var _dragHandle: ImageVector? = null
+
 val Icons.Rounded.EmojiEvents: ImageVector
     get() {
         if (_emojiEvents != null) {

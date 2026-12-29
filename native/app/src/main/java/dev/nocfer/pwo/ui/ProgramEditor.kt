@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -39,6 +40,8 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
     val app = rememberApp()
     val res = LocalResources.current
     var draft by rememberSaveable(saver = programSaver) { mutableStateOf(original) }
+    /** One for each Block, because the same Exercise can be in a Program twice. */
+    var keys by rememberSaveable { mutableStateOf(List(original.blocks.size) { it }) }
     var open by rememberSaveable { mutableIntStateOf(-1) }
     // A new Program starts from its Exercises; the form waits behind.
     var picking by rememberSaveable { mutableStateOf(original.id.isEmpty()) }
@@ -48,7 +51,12 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
     val leave = { if (dirty) discarding = true else nav.back() }
     BackHandler(dirty) { discarding = true }
     fun change(i: Int, block: Block) { draft = draft.copy(blocks = draft.blocks.toMutableList().also { it[i] = block }) }
-    fun move(from: Int, to: Int) { draft = draft.copy(blocks = draft.blocks.toMutableList().also { it.add(to, it.removeAt(from)) }); open = to }
+    fun <T> List<T>.moved(from: Int, to: Int) = toMutableList().also { it.add(to, it.removeAt(from)) }
+    fun move(from: Int, to: Int) { draft = draft.copy(blocks = draft.blocks.moved(from, to)); keys = keys.moved(from, to) }
+    val haptics = rememberHaptics()
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val reorder = remember { Reorder(list, scope, { keys }) { from, to -> haptics.tick(); move(from, to) } }
 
     Screen(
         if (original.id.isEmpty()) stringResource(R.string.library_new_program) else stringResource(R.string.library_edit_program), onBack = leave,
@@ -63,7 +71,8 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
                     nav.save(onEnd = { saving = false }) { app.store.save(ready); nav.back() }
                 }
             }, ButtonDefaults.shapes(), Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.save)) }
-        }
+        },
+        list = list
     ) {
         item {
             OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.library_name)) }, placeholder = { Text(stringResource(R.string.library_program_example)) }, singleLine = true,
@@ -83,17 +92,21 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
             }
         }
         item { GroupLabel(if (draft.blocks.isEmpty()) stringResource(R.string.library_exercises) else res.size(draft)) }
-        itemsIndexed(draft.blocks) { i, block ->
+        itemsIndexed(draft.blocks, key = { i, _ -> keys[i] }) { i, block ->
+            val key = keys[i]
             BlockEditor(
-                data.names[block.exerciseId] ?: stringResource(R.string.library_unknown_exercise), block, open == i, { open = if (open == i) -1 else i }, { change(i, it) },
+                data.names[block.exerciseId] ?: stringResource(R.string.library_unknown_exercise), block, open == key, { open = if (open == key) -1 else key }, { change(i, it) },
                 onUp = if (i > 0) ({ move(i, i - 1) }) else null, onDown = if (i < draft.blocks.lastIndex) ({ move(i, i + 1) }) else null,
-                onRemove = { draft = draft.copy(blocks = draft.blocks.filterIndexed { j, _ -> j != i }); open = -1 }
+                onRemove = { draft = draft.copy(blocks = draft.blocks.filterIndexed { j, _ -> j != i }); keys = keys - key; open = -1 },
+                with(reorder) { row(key) }, reorder.handle(key), lifted = reorder.dragged == key
             )
         }
         item { QuietButton(stringResource(R.string.library_add_exercises), { picking = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), Icons.Rounded.Add) }
     }
     if (picking) ExercisePicker(data, nav, { picking = false }) { added ->
+        val next = (keys.maxOrNull() ?: -1) + 1
         draft = draft.copy(blocks = draft.blocks + added)
+        keys = keys + added.indices.map { next + it }
         picking = false
     }
     if (discarding) Confirm(stringResource(R.string.library_discard_title), stringResource(R.string.library_discard_hint), stringResource(R.string.discard), onConfirm = nav::back, onDismiss = { discarding = false })
@@ -111,17 +124,19 @@ private fun PerSet.varying(on: Boolean, n: Int) = if (on) PerSet(List(n) { this[
 internal fun Block.withSets(n: Int) = copy(sets = n, targetReps = targetReps?.sized(n), restBetweenSets = restBetweenSets?.sized(n - 1))
 
 @Composable
-private fun BlockEditor(name: String, block: Block, open: Boolean, onToggle: () -> Unit, onChange: (Block) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onRemove: () -> Unit) {
+private fun BlockEditor(name: String, block: Block, open: Boolean, onToggle: () -> Unit, onChange: (Block) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onRemove: () -> Unit, modifier: Modifier, handle: Modifier, lifted: Boolean) {
     val res = LocalResources.current
     val n = block.setCount
     val rest = block.restBetweenSets ?: PerSet(60)
-    Surface(shape = MaterialTheme.shapes.large, color = Pwo.Surface) {
+    Surface(modifier, MaterialTheme.shapes.large, if (lifted) Pwo.Raised else Pwo.Surface, Pwo.Text) {
         Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
             Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) stringResource(R.string.close) else stringResource(R.string.edit), onClick = onToggle).heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleMedium)
                     Text("${res.summary(block)} · ${if (rest.varies) stringResource(R.string.rest_varies) else stringResource(R.string.rest_length, formatClock(rest[0] * 1000L))}", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
                 }
+                // An open card has buttons for this, which also work with a screen reader.
+                if (!open) Box(handle.size(48.dp), Alignment.Center) { Icon(Icons.Rounded.DragHandle, null, tint = Pwo.Muted) }
                 Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = Pwo.Muted)
             }
             if (open) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
