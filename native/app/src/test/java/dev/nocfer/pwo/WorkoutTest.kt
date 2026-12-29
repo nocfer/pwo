@@ -178,9 +178,9 @@ class WorkoutTest {
             LogSet("a", "A", 1, 150.0, 5), LogSet("p", "P", 1, durationSeconds = 60))))
         val rows = done.recap(old.prs())
         assertEquals(listOf(true, false, true, false), rows.map { it.isPR })
-        assertEquals("1 set · top 160 kg · 1 skipped", rows[0].detail)
-        assertEquals("1 set · top 1:10", rows[2].detail)
-        assertEquals("2 sets skipped", rows[3].detail)
+        assertEquals(RecapRow("A", done = 1, skipped = 1, top = "160 kg", isPR = true), rows[0])
+        assertEquals(RecapRow("P", done = 1, skipped = 0, top = "1:10", isPR = true), rows[2])
+        assertEquals(listOf(0, 2), listOf(rows[3].done, rows[3].skipped))
         assertEquals(2300.0, done.volume, 0.0)
     }
 

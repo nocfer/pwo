@@ -1,5 +1,6 @@
 package dev.nocfer.pwo.ui
 
+import android.content.res.Resources
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -23,73 +24,90 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.nocfer.pwo.R
 import dev.nocfer.pwo.domain.*
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 
-private val dayMonth = DateTimeFormatter.ofPattern("MMM d")
+/** Read each time, so it follows a change of language. */
+private val dayMonth get() = dateFormat("MMMd")
 
 @Composable
 fun StatisticsScreen() {
     val data = rememberData()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     var allRecords by rememberSaveable { mutableStateOf(false) }
     val logs = data?.logs.orEmpty()
     val week = logs.inWeekOf(today, zone)
 
-    Screen("Statistics", spacing = 16.dp, actions = {
+    Screen(stringResource(R.string.workout_tab_statistics), spacing = 16.dp, actions = {
         if (logs.isNotEmpty()) IconButton({
             shareText(context, buildString {
-                appendLine("My training, ${today.format(DateTimeFormatter.ofPattern("MMMM d, yyyy"))}")
-                appendLine("This week: ${count(week.size, "workout")}, ${formatMinutes(week.sumOf { it.seconds })}")
-                appendLine("All time: ${count(logs.size, "workout")}, ${"%,d".format(logs.sumOf { it.reps })} reps, ${"%,.0f".format(logs.sumOf { it.volume })} kg")
-                data!!.prs.take(5).forEach { appendLine("★ ${it.exerciseName}: ${it.kind.label.lowercase()} ${prValue(it)}") }
+                appendLine(resources.getString(R.string.workout_share_title, today.format(dateFormat("yMMMMd"))))
+                appendLine(resources.getString(R.string.workout_share_week, resources.count(R.plurals.workouts, week.size), resources.minutes(week.sumOf { it.seconds })))
+                appendLine(resources.getString(R.string.workout_share_all, resources.count(R.plurals.workouts, logs.size), "%,d".format(logs.sumOf { it.reps }), "%,.0f".format(logs.sumOf { it.volume })))
+                data!!.prs.take(5).forEach { appendLine("★ ${it.exerciseName}: ${resources.getString(it.kind.label).lowercase()} ${resources.prValue(it)}") }
             }.trim())
-        }) { Icon(Icons.Rounded.Share, "Share report") }
+        }) { Icon(Icons.Rounded.Share, stringResource(R.string.workout_share_report)) }
     }) {
         if (data == null) return@Screen
-        if (logs.isEmpty()) { item { Empty(Icons.Rounded.BarChart, "Nothing to show yet", "Finish a workout and your progress starts here.") }; return@Screen }
+        if (logs.isEmpty()) { item { Empty(Icons.Rounded.BarChart, stringResource(R.string.workout_empty_title), stringResource(R.string.workout_empty_text)) }; return@Screen }
         item { WeekPanel(logs, today, zone) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
-                    StatTile(Icons.Rounded.MonitorHeart, Pwo.Lime, "${logs.size}", "total workouts", Modifier.weight(1f))
-                    StatTile(Icons.Rounded.LocalFireDepartment, Pwo.Amber, "${logs.streak(today, zone)}", "day streak", Modifier.weight(1f))
+                    val streak = logs.streak(today, zone)
+                    StatTile(Icons.Rounded.MonitorHeart, Pwo.Lime, "${logs.size}", pluralStringResource(R.plurals.workout_total_workouts, logs.size), Modifier.weight(1f))
+                    StatTile(Icons.Rounded.LocalFireDepartment, Pwo.Amber, "$streak", pluralStringResource(R.plurals.workout_day_streak, streak), Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
-                    StatTile(Icons.Rounded.Repeat, Pwo.Green, "%,d".format(logs.sumOf { it.reps }), "total reps", Modifier.weight(1f))
-                    StatTile(Icons.Rounded.FitnessCenter, Pwo.Cyan, "%,.0f".format(logs.sumOf { it.volume }), "kg lifted", Modifier.weight(1f))
+                    val reps = logs.sumOf { it.reps }
+                    StatTile(Icons.Rounded.Repeat, Pwo.Green, "%,d".format(reps), pluralStringResource(R.plurals.workout_total_reps, reps), Modifier.weight(1f))
+                    StatTile(Icons.Rounded.FitnessCenter, Pwo.Cyan, "%,.0f".format(logs.sumOf { it.volume }), stringResource(R.string.workout_kg_lifted), Modifier.weight(1f))
                 }
             }
         }
         item { Progression(logs, today, zone) }
         item { Consistency(logs, today, zone) }
         if (data.prs.isNotEmpty()) {
-            item { SectionTitle("Records", "${data.prs.size} in all") }
+            item { SectionTitle(stringResource(R.string.workout_records), stringResource(R.string.workout_records_in_all, data.prs.size)) }
             item {
                 val shown = if (allRecords) data.prs else data.prs.take(4)
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     shown.forEachIndexed { i, pr ->
-                        GroupedRow(i, shown.size, pr.exerciseName, subtitle = "${pr.kind.label} · ${shortDate(pr.achievedAt)}",
-                            leading = { IconTile(Icons.Rounded.EmojiEvents, Pwo.Amber) }, trailing = { Text(prValue(pr), style = Numerals) })
+                        GroupedRow(i, shown.size, pr.exerciseName, subtitle = "${stringResource(pr.kind.label)} · ${shortDate(pr.achievedAt)}",
+                            leading = { IconTile(Icons.Rounded.EmojiEvents, Pwo.Amber) }, trailing = { Text(resources.prValue(pr), style = Numerals) })
                     }
-                    if (data.prs.size > 4) TextButton({ allRecords = !allRecords }, Modifier.fillMaxWidth()) { Text(if (allRecords) "Show fewer" else "Show all") }
+                    if (data.prs.size > 4) TextButton({ allRecords = !allRecords }, Modifier.fillMaxWidth()) { Text(stringResource(if (allRecords) R.string.workout_show_fewer else R.string.workout_show_all)) }
                 }
             }
         }
     }
 }
 
-private fun prValue(pr: PR) = when (pr.kind) {
+private val PRKind.label get() = when (this) {
+    PRKind.Weight -> R.string.workout_pr_weight
+    PRKind.OneRepMax -> R.string.workout_pr_one_rep_max
+    PRKind.Volume -> R.string.workout_pr_volume
+    PRKind.Reps -> R.string.workout_pr_reps
+    PRKind.LongestHold -> R.string.workout_pr_hold
+}
+
+private fun Resources.prValue(pr: PR) = when (pr.kind) {
     PRKind.LongestHold -> formatClock(pr.value.toLong() * 1000)
-    PRKind.Reps -> "${pr.value.toInt()} reps"
+    PRKind.Reps -> getString(R.string.workout_reps_short, pr.value.toInt())
     else -> "${formatKg(pr.value)} kg"
 }
 
@@ -99,13 +117,14 @@ private fun WeekPanel(logs: List<Log>, today: LocalDate, zone: ZoneId) {
     val change = counts[4] - counts[3]
     val start = today.weekStart()
     Panel {
-        SectionTitle("This week", "${start.format(dayMonth)} – ${start.plusDays(6).format(dayMonth)}")
+        SectionTitle(stringResource(R.string.workout_this_week), "${start.format(dayMonth)} – ${start.plusDays(6).format(dayMonth)}")
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text("${counts[4]}", style = MaterialTheme.typography.displayMedium)
-                Text(if (change == 0) "Same as last week" else if (change > 0) "$change more than last week" else "${-change} fewer than last week", color = if (change > 0) Pwo.Green else Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+                Text(if (change == 0) stringResource(R.string.workout_same_as_last_week) else if (change > 0) stringResource(R.string.workout_more_than_last_week, change) else stringResource(R.string.workout_fewer_than_last_week, -change), color = if (change > 0) Pwo.Green else Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
             }
-            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = "Workouts in the last five weeks: ${counts.joinToString()}" }, Arrangement.spacedBy(6.dp), Alignment.Bottom) {
+            val spoken = stringResource(R.string.workout_five_weeks, counts.joinToString())
+            Row(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }, Arrangement.spacedBy(6.dp), Alignment.Bottom) {
                 counts.forEachIndexed { i, n ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("$n", color = Pwo.Subtext, style = MaterialTheme.typography.labelSmall)
@@ -123,10 +142,12 @@ private fun Consistency(logs: List<Log>, today: LocalDate, zone: ZoneId) {
     val first = today.weekStart().minusWeeks(11)
     val active = perDay.keys.count { it >= first }
     Panel {
-        SectionTitle("Consistency", "${count(active, "active day")} in 12 weeks")
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp).semantics(mergeDescendants = true) { contentDescription = "Trained on $active days in the last 12 weeks" }, Arrangement.spacedBy(4.dp)) {
+        SectionTitle(stringResource(R.string.workout_consistency), stringResource(R.string.workout_in_12_weeks, pluralStringResource(R.plurals.active_days, active, active)))
+        val spoken = pluralStringResource(R.plurals.workout_trained_on, active, active)
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp).semantics(mergeDescendants = true) { contentDescription = spoken }, Arrangement.spacedBy(4.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                "MTWTFSS".forEach { Box(Modifier.width(16.dp).aspectRatio(16f / 22f), Alignment.Center) { Text("$it", color = Pwo.Muted, style = MaterialTheme.typography.labelSmall) } }
+                val locale = LocalLocale.current.platformLocale
+                java.time.DayOfWeek.entries.forEach { Box(Modifier.width(16.dp).aspectRatio(16f / 22f), Alignment.Center) { Text(it.getDisplayName(TextStyle.NARROW_STANDALONE, locale), color = Pwo.Muted, style = MaterialTheme.typography.labelSmall) } }
             }
             repeat(12) { w ->
                 Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
@@ -139,7 +160,7 @@ private fun Consistency(logs: List<Log>, today: LocalDate, zone: ZoneId) {
             }
         }
         Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            Text("Workouts a day", Modifier.weight(1f), color = Pwo.Muted, style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.workout_workouts_a_day), Modifier.weight(1f), color = Pwo.Muted, style = MaterialTheme.typography.labelSmall)
             Pwo.Heat.forEachIndexed { i, c ->
                 Box(Modifier.size(12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(c))
                 Text(if (i == 3) "3+" else "$i", color = Pwo.Muted, style = MaterialTheme.typography.labelSmall)
@@ -162,17 +183,17 @@ private fun Progression(logs: List<Log>, today: LocalDate, zone: ZoneId) {
         Box {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(trained.first { it.first == id }.second, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton({ choosing = true }) { Text("Change"); Icon(Icons.Rounded.ArrowDropDown, null) }
+                TextButton({ choosing = true }) { Text(stringResource(R.string.workout_change)); Icon(Icons.Rounded.ArrowDropDown, null) }
             }
             DropdownMenu(choosing, { choosing = false }) { trained.forEach { (eid, name) -> DropdownMenuItem({ Text(name) }, { picked = eid; choosing = false }) } }
         }
         // Side by side, their labels are cut off on narrow phones and with larger text.
         Column(Modifier.padding(vertical = 8.dp)) {
-            Choice(listOf(true to "Weight", false to "Reps"), byWeight) { byWeight = it }
-            Choice(listOf(7 to "7 days", 30 to "30 days", 90 to "90 days"), days) { days = it }
+            Choice(listOf(true to stringResource(R.string.workout_weight), false to stringResource(R.string.workout_reps)), byWeight) { byWeight = it }
+            Choice(listOf(7, 30, 90).map { it to stringResource(R.string.workout_days, it) }, days) { days = it }
         }
-        if (points.isEmpty()) Text("No ${if (byWeight) "weight" else "reps"} logged in the last $days days.", Modifier.padding(vertical = 32.dp), color = Pwo.Subtext)
-        else key(id, byWeight, days) { LineChart(points, if (byWeight) "kg" else "reps") }
+        if (points.isEmpty()) Text(stringResource(if (byWeight) R.string.workout_no_weight else R.string.workout_no_reps, days), Modifier.padding(vertical = 32.dp), color = Pwo.Subtext)
+        else key(id, byWeight, days) { LineChart(points, if (byWeight) "kg" else stringResource(R.string.workout_reps_unit)) }
     }
 }
 
@@ -196,12 +217,13 @@ private fun LineChart(points: List<Pair<LocalDate, Double>>, unit: String) {
         Text(formatKg(points[at].second), style = MaterialTheme.typography.headlineLarge)
         Text(" $unit", Modifier.padding(bottom = 4.dp), color = Pwo.Subtext)
         Spacer(Modifier.weight(1f))
-        Text(if (touched != null) points[at].first.format(dayMonth) else change?.let { "%+.1f%% over the period".format(it) } ?: points[at].first.format(dayMonth), Modifier.padding(bottom = 4.dp), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+        Text(if (touched != null) points[at].first.format(dayMonth) else change?.let { stringResource(R.string.workout_over_period, "%+.1f%%".format(it)) } ?: points[at].first.format(dayMonth), Modifier.padding(bottom = 4.dp), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
     }
     fun nearest(x: Float, width: Int) = points.indices.minBy { kotlin.math.abs(fx(it) * width - x) }
+    val spoken = stringResource(R.string.workout_chart, formatKg(points.first().second), formatKg(points.last().second), unit, formatKg(high))
     Canvas(
         Modifier.fillMaxWidth().height(170.dp).padding(horizontal = 6.dp, vertical = 8.dp)
-            .semantics { contentDescription = "From ${formatKg(points.first().second)} to ${formatKg(points.last().second)} $unit, best ${formatKg(high)}" }
+            .semantics { contentDescription = spoken }
             .pointerInput(points) { detectTapGestures(onPress = { touched = nearest(it.x, size.width); tryAwaitRelease(); touched = null }) }
             .pointerInput(points) { detectHorizontalDragGestures(onDragEnd = { touched = null }, onDragCancel = { touched = null }) { change, _ -> touched = nearest(change.position.x, size.width) } }
     ) {

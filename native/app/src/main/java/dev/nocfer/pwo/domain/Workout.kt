@@ -341,7 +341,8 @@ fun WorkoutState.toLog(): Log? {
     return if (sets.isEmpty()) null else Log(id, programId, programName, startedAt, finishedAt, sets)
 }
 
-data class RecapRow(val name: String, val detail: String, val isPR: Boolean)
+/** [top] is the best weight or hold, ready to show: "160 kg" or "1:10". */
+data class RecapRow(val name: String, val done: Int, val skipped: Int, val top: String, val isPR: Boolean)
 
 /** One line per Exercise. An Exercise with no earlier best scores no PR. */
 fun WorkoutState.recap(bests: List<PR>): List<RecapRow> = exercises.map { exercise ->
@@ -351,10 +352,5 @@ fun WorkoutState.recap(bests: List<PR>): List<RecapRow> = exercises.map { exerci
     val top = if (exercise.isTimed) formatClock(exercise.topHold * 1000L) else "${formatKg(exercise.topWeight)} kg"
     val isPR = if (exercise.isTimed) best(PRKind.LongestHold)?.let { exercise.topHold > it } ?: false
     else best(PRKind.Weight)?.let { exercise.topWeight > it } ?: false
-    RecapRow(
-        exercise.name,
-        if (done == 0) "${count(skipped, "set")} skipped"
-        else "${count(done, "set")} · top $top" + if (skipped > 0) " · $skipped skipped" else "",
-        isPR
-    )
+    RecapRow(exercise.name, done, skipped, top, isPR)
 }

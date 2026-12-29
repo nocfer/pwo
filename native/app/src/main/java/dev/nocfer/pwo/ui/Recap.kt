@@ -1,6 +1,7 @@
 package dev.nocfer.pwo.ui
 
 import android.content.Intent
+import android.content.res.Resources
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -20,8 +21,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.nocfer.pwo.R
 import dev.nocfer.pwo.data.Data
 import dev.nocfer.pwo.domain.*
 import kotlin.random.Random
@@ -30,6 +35,7 @@ import kotlin.random.Random
 @Composable
 fun Recap(workout: WorkoutState, data: Data?, onDone: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     // Compared with every earlier Workout; this one's own Log would hide its PRs.
     val rows = remember(workout.id, data == null) { workout.recap(data?.logs.orEmpty().filter { it.id != workout.id }.prs()) }
     val prs = rows.count { it.isPR }
@@ -38,12 +44,12 @@ fun Recap(workout: WorkoutState, data: Data?, onDone: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Pwo.Ink)) {
         Screen("", onBack = onDone, bottomBar = {
             Row(Modifier.background(Pwo.Ink).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp)) {
-                QuietButton("Share", {
-                    val text = (listOf("${workout.programName}: ${formatMinutes(seconds)}, ${count(workout.doneSets, "set")}, ${"%,.0f".format(workout.volume)} kg") +
-                        rows.map { (if (it.isPR) "★ " else "• ") + "${it.name}: ${it.detail}" }).joinToString("\n")
+                QuietButton(stringResource(R.string.share), {
+                    val text = (listOf("${workout.programName}: ${resources.minutes(seconds)}, ${resources.count(R.plurals.sets, workout.doneSets)}, ${"%,.0f".format(workout.volume)} kg") +
+                        rows.map { (if (it.isPR) "★ " else "• ") + "${it.name}: ${resources.detail(it)}" }).joinToString("\n")
                     shareText(context, text)
                 }, Modifier.heightIn(min = 56.dp), Icons.Rounded.Share)
-                BigButton("Done", onDone, Modifier.weight(1f))
+                BigButton(stringResource(R.string.done), onDone, Modifier.weight(1f))
             }
         }) {
             item {
@@ -56,21 +62,21 @@ fun Recap(workout: WorkoutState, data: Data?, onDone: () -> Unit) {
                         Icon(if (prs > 0) Icons.Rounded.EmojiEvents else Icons.Rounded.Check, null, Modifier.size(64.dp), Pwo.Ink)
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text(if (prs > 0) count(prs, "new record") else "Workout done", style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+                    Text(if (prs > 0) resources.count(R.plurals.workout_new_records, prs) else stringResource(R.string.workout_finished), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
                     Text(workout.programName, color = Pwo.Subtext, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
-                    StatTile(Icons.Rounded.Schedule, Pwo.Cyan, formatMinutes(seconds), "time", Modifier.weight(1f))
-                    StatTile(Icons.Rounded.FitnessCenter, Pwo.Lime, "%,.0f".format(workout.volume), "kg lifted", Modifier.weight(1f))
-                    StatTile(Icons.Rounded.Check, Pwo.Green, "${workout.doneSets}", if (workout.doneSets == 1) "set" else "sets", Modifier.weight(1f))
+                    StatTile(Icons.Rounded.Schedule, Pwo.Cyan, resources.minutes(seconds), stringResource(R.string.workout_time), Modifier.weight(1f))
+                    StatTile(Icons.Rounded.FitnessCenter, Pwo.Lime, "%,.0f".format(workout.volume), stringResource(R.string.workout_kg_lifted), Modifier.weight(1f))
+                    StatTile(Icons.Rounded.Check, Pwo.Green, "${workout.doneSets}", pluralStringResource(R.plurals.workout_sets_label, workout.doneSets), Modifier.weight(1f))
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     rows.forEachIndexed { i, row ->
-                        GroupedRow(i, rows.size, row.name, subtitle = row.detail, trailing = if (row.isPR) ({ PRBadge() }) else null)
+                        GroupedRow(i, rows.size, row.name, subtitle = resources.detail(row), trailing = if (row.isPR) ({ PRBadge() }) else null)
                     }
                 }
             }
@@ -78,6 +84,14 @@ fun Recap(workout: WorkoutState, data: Data?, onDone: () -> Unit) {
         if (prs > 0) Confetti()
     }
 }
+
+/** "3 sets · top 100 kg · 1 skipped" */
+private fun Resources.detail(row: RecapRow): String =
+    if (row.done == 0) count(R.plurals.workout_sets_skipped, row.skipped)
+    else listOfNotNull(
+        count(R.plurals.sets, row.done), getString(R.string.workout_top, row.top),
+        if (row.skipped > 0) count(R.plurals.workout_skipped, row.skipped) else null
+    ).joinToString(" · ")
 
 @Composable
 fun PRBadge() = Surface(shape = MaterialTheme.shapes.small, color = Pwo.Lime, contentColor = Pwo.Ink) {
