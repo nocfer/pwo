@@ -8,11 +8,13 @@ import androidx.compose.runtime.setValue
 import dev.nocfer.pwo.data.Data
 import dev.nocfer.pwo.data.MediaFiles
 import dev.nocfer.pwo.data.Store
+import dev.nocfer.pwo.domain.Catalogue
 import dev.nocfer.pwo.workout.RestAlerts
 import dev.nocfer.pwo.workout.WorkoutOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,6 +31,11 @@ class App : Application() {
     val prefs by lazy { getSharedPreferences("pwo", Context.MODE_PRIVATE) }
     val alerts by lazy { RestAlerts(this) }
     val workout by lazy { WorkoutOwner(store, alerts, scope) }
+
+    /** Read once, when a screen first asks for it, so starting the app never waits for it. */
+    val catalogue by lazy {
+        scope.async(Dispatchers.Default) { Catalogue.read(assets.open("catalogue/english.json").bufferedReader().use { it.readText() }) }
+    }
 
     /** Null only until the first read. */
     val data: StateFlow<Data?> by lazy {

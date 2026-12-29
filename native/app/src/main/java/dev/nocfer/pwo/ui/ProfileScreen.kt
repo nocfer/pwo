@@ -74,6 +74,7 @@ fun ProfileScreen(nav: Nav) {
             }
         }
         item { Text("PWO ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}. No account, no server. Your phone's own Google backup may include your training data.", color = Pwo.Muted, style = MaterialTheme.typography.bodySmall) }
+        item { TextButton({ nav.open(CatalogueLicences) }) { Text("Exercise catalogue licences") } }
     }
     if (naming) {
         var name by remember { mutableStateOf(app.prefs.getString("displayName", "").orEmpty()) }

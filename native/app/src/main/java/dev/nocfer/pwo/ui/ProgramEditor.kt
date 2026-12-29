@@ -86,8 +86,8 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
         }
         item { QuietButton("Add exercises", { picking = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), Icons.Rounded.Add) }
     }
-    if (picking) ExercisePicker(data, nav, { picking = false }) { ids ->
-        draft = draft.copy(blocks = draft.blocks + ids.map { Block(it, 3, PerSet(10), PerSet(60)) })
+    if (picking) ExercisePicker(data, nav, { picking = false }) { added ->
+        draft = draft.copy(blocks = draft.blocks + added)
         picking = false
     }
     if (discarding) Confirm("Discard changes?", "What you changed here won't be saved.", "Discard", onConfirm = nav::back, onDismiss = { discarding = false })
@@ -155,14 +155,19 @@ private fun BlockEditor(name: String, block: Block, open: Boolean, onToggle: () 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: (List<String>) -> Unit) {
+private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: (List<Block>) -> Unit) {
     val app = rememberApp()
     val haptics = rememberHaptics()
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf<Category?>(null) }
     var picked by remember { mutableStateOf(emptyList<String>()) }
+    var saving by remember { mutableStateOf(false) }
     val name = query.trim()
     val shown = data.exercises.filter { it.name.contains(name, ignoreCase = true) && (category == null || it.category == category) }
+    val catalogue = rememberCatalogue()
+    // Enough to choose from; a longer word narrows it. The whole Catalogue has its own screen.
+    val more = catalogue.rememberSearch(name, kind = category).orEmpty().asSequence().filter { data.own(it) == null }.take(30).toList()
+    fun toggle(id: String) { haptics.tick(); picked = if (id in picked) picked - id else picked + id }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Pwo.Ink) {
         Column(Modifier.fillMaxHeight(0.92f).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
             Text("Add exercises", style = MaterialTheme.typography.headlineSmall)
@@ -171,7 +176,7 @@ private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: 
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 itemsIndexed(shown, key = { _, e -> e.id }) { i, e ->
                     val order = picked.indexOf(e.id)
-                    GroupedRow(i, shown.size, e.name, subtitle = e.category?.name, onClick = { haptics.tick(); picked = if (order >= 0) picked - e.id else picked + e.id },
+                    GroupedRow(i, shown.size, e.name, subtitle = e.category?.name, onClick = { toggle(e.id) },
                         leading = { ExerciseTile(e) }, trailing = { Checkbox(order >= 0, null) })
                 }
                 if (name.isNotEmpty() && data.exercises.none { it.name.equals(name, ignoreCase = true) }) item {
@@ -181,8 +186,21 @@ private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: 
                         nav.save({ picked = picked + new.id; query = "" }) { app.store.save(new) }
                     }, Modifier.fillMaxWidth().padding(top = 8.dp), Icons.Rounded.Add)
                 }
+                if (more.isNotEmpty()) item { GroupLabel("From the catalogue") }
+                itemsIndexed(more, key = { _, e -> e.exerciseId }) { i, e ->
+                    GroupedRow(i, more.size, e.title, subtitle = e.line, onClick = { toggle(e.exerciseId) }, leading = { CatalogueTile(e) }, trailing = { Checkbox(e.exerciseId in picked, null) })
+                }
             }
-            BigButton(if (picked.isEmpty()) "Pick exercises" else "Add ${count(picked.size, "exercise")}", { onPick(picked) }, Modifier.fillMaxWidth().padding(bottom = 12.dp), enabled = picked.isNotEmpty())
+            BigButton(if (picked.isEmpty()) "Pick exercises" else "Add ${count(picked.size, "exercise")}", {
+                saving = true
+                app.scope.launchSave(nav, { saving = false }) {
+                    onPick(picked.map { id ->
+                        val own = data.exerciseById[id]
+                        val entry = if (own != null) catalogue?.of(own) else catalogue?.get(id)
+                        newBlock(own?.id ?: entry?.let { app.store.add(it, System.currentTimeMillis()).id } ?: id, entry?.isTimed == true)
+                    })
+                }
+            }, Modifier.fillMaxWidth().padding(bottom = 12.dp), enabled = picked.isNotEmpty() && !saving)
         }
     }
 }

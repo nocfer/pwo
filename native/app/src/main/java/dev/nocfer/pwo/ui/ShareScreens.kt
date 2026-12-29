@@ -73,12 +73,13 @@ fun ProgramImportScreen(code: String, nav: Nav) {
     val program = remember(code) { try { decodeShare(code) } catch (_: BackupError) { null } }
     LaunchedEffect(program) { if (program == null) nav.back() }
     if (program == null) return
-    val missing = program.blocks.filter { b -> b.exerciseId !in data.exerciseById && data.exercises.none { it.name.equals(b.exerciseName, ignoreCase = true) } }.distinctBy { it.exerciseName?.lowercase() }.size
+    val catalogue = rememberCatalogue()
+    val missing = program.blocks.filter { b -> b.exerciseId !in data.exerciseById && data.exercises.none { it.name.equals(b.exerciseName, ignoreCase = true) } && catalogue?.get(b.exerciseId)?.let(data::own) == null }.distinctBy { it.exerciseName?.lowercase() }.size
     var saving by remember { mutableStateOf(false) }
     Screen(program.name, onBack = nav::back, bottomBar = {
         BigButton("Add to library", {
             saving = true
-            app.scope.launchSave(nav, { saving = false }) { nav.replace(ProgramDetail(app.store.importShared(program, System.currentTimeMillis()))) }
+            app.scope.launchSave(nav, { saving = false }) { nav.replace(ProgramDetail(app.store.importShared(program, app.catalogue.await(), System.currentTimeMillis()))) }
         }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), Icons.Rounded.Add, enabled = !saving)
     }) {
         program.description?.let { item { Text(it, color = Pwo.Subtext) } }

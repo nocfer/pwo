@@ -26,9 +26,14 @@ A prescribed pause: between the Sets of a Block, or between one Block and the ne
 _Avoid_: Break, recovery
 
 **Exercise**:
-A named movement that can be prescribed and performed. The user authors every Exercise;
-there are no built-in ones.
+A named movement that can be prescribed and performed. Every Exercise
+belongs to the user, who writes it or adds it from the Catalogue.
 _Avoid_: Movement, lift
+
+**Catalogue**:
+The read-only collection of movements bundled with the app, with instructions. An entry
+becomes an Exercise when the user adds it.
+_Avoid_: Exercise database, library (the Library holds the user's own)
 
 **Media**:
 A photo or short video the user took of an Exercise, to remember how to perform it. An
