@@ -11,6 +11,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
@@ -44,19 +45,23 @@ class RestAlerts(private val context: Context) {
     private var shown: List<Any?>? = null
 
     init {
-        val sound = Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/rest_over")
-        val manager = context.getSystemService(NotificationManager::class.java)
         // A channel's importance is fixed once made. The first one was too low for the lock screen.
-        manager.deleteNotificationChannel("workout")
-        manager.createNotificationChannels(listOf(
-            NotificationChannel(ONGOING, "Workout in progress", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "The current set and the rest countdown. Silent."
+        context.getSystemService(NotificationManager::class.java).deleteNotificationChannel("workout")
+        createChannels()
+    }
+
+    /** Again after a language change: Android then only updates the names and descriptions. */
+    fun createChannels() {
+        val sound = Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/rest_over")
+        context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(
+            NotificationChannel(ONGOING, context.getString(R.string.workout_channel_ongoing), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.workout_channel_ongoing_about)
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
             },
-            NotificationChannel(REST_OVER, "Rest over", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Sound and vibration when a rest ends"
+            NotificationChannel(REST_OVER, context.getString(R.string.workout_channel_rest_over), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.workout_channel_rest_over_about)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 350, 150, 350, 150, 600)
                 setSound(sound, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
@@ -102,8 +107,8 @@ class RestAlerts(private val context: Context) {
         NotificationCompat.Builder(context, REST_OVER)
             .setSmallIcon(R.drawable.ic_barbell)
             .setColor(LIME)
-            .setContentTitle(if (wasWarmup) "Warm-up over" else "Rest over")
-            .setContentText(state.nextUp())
+            .setContentTitle(context.getString(if (wasWarmup) R.string.workout_warmup_over else R.string.workout_rest_over))
+            .setContentText(state.nextUp(context.resources))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp())
@@ -126,25 +131,24 @@ class RestAlerts(private val context: Context) {
 
     private fun NotificationCompat.Builder.resting(rest: RestTimer, state: WorkoutState) {
         val left = rest.leftMs(System.currentTimeMillis())
-        val name = if (rest.isWarmup) "Warm-up" else "Rest"
         setColor(CYAN)
-        setContentText("Next: " + state.nextUp())
+        setContentText(context.getString(R.string.workout_next, state.nextUp(context.resources)))
         if (rest.isPaused) {
-            setContentTitle("$name paused · ${formatCountdown(left)}")
+            setContentTitle(context.getString(if (rest.isWarmup) R.string.workout_warmup_paused_at else R.string.workout_rest_paused_at, formatCountdown(left)))
             setShortCriticalText(formatCountdown(left))
             setShowWhen(false)
-            addAction(0, "Resume", button(RESUME))
+            addAction(0, context.getString(R.string.workout_resume), button(RESUME))
         } else {
-            setContentTitle(name)
+            setContentTitle(context.getString(if (rest.isWarmup) R.string.workout_warmup else R.string.workout_rest))
             // The system's own clock counts down. It rounds down and the app rounds up.
             setUsesChronometer(true)
             setChronometerCountDown(true)
             setShowWhen(true)
             setWhen(System.currentTimeMillis() + left + 999)
-            addAction(0, "Pause", button(PAUSE))
+            addAction(0, context.getString(R.string.workout_pause), button(PAUSE))
         }
         addAction(0, "+15s", button(EXTEND))
-        addAction(0, "Skip", button(SKIP))
+        addAction(0, context.getString(R.string.workout_skip), button(SKIP))
         // An extended Rest can have more left than it started with.
         val total = (maxOf(rest.durationMs, left) / 1000).toInt()
         bar(listOf(total), total - (left / 1000).toInt(), CYAN)
@@ -159,17 +163,17 @@ class RestAlerts(private val context: Context) {
         setWhen(state.startedAt)
         if (at != null && set != null) {
             setContentTitle(state.exercise?.name)
-            setContentText("Set ${at.set + 1} of ${state.exercise?.sets?.size} · ${set.target()}")
+            setContentText(context.getString(R.string.workout_set_of, at.set + 1, state.exercise?.sets?.size, set.target(context.resources)))
             setSubText(state.programName)
             val shown = ShownSet(state.id, at)
             // The last Set ends the Workout, and only an activity can show its recap.
-            if (state.openSets == 1) addAction(0, "Log and finish", openApp(LOG_AND_FINISH, shown.toUri()))
-            else addAction(0, "Log set", button(LOG, shown.toUri()))
+            if (state.openSets == 1) addAction(0, context.getString(R.string.workout_log_and_finish), openApp(LOG_AND_FINISH, shown.toUri()))
+            else addAction(0, context.getString(R.string.workout_log_set), button(LOG, shown.toUri()))
         } else {
             setContentTitle(state.programName)
-            setContentText(if (state.openSets > 0) "Pick the next exercise" else "All sets done")
+            setContentText(context.getString(if (state.openSets > 0) R.string.workout_pick_next else R.string.workout_all_sets_done))
         }
-        if (state.nextExercise != null) addAction(0, "Next exercise", button(NEXT))
+        if (state.nextExercise != null) addAction(0, context.getString(R.string.workout_next_exercise), button(NEXT))
         val resolved = state.totalSets - state.openSets
         // The chip has room for about seven characters.
         setShortCriticalText("$resolved/${state.totalSets}")
@@ -230,13 +234,13 @@ class RestAlerts(private val context: Context) {
 }
 
 /** "Set 2 · Squat · 100 kg × 5" */
-fun WorkoutState.nextUp(): String {
+fun WorkoutState.nextUp(resources: Resources): String {
     val set = set ?: return programName
-    return "Set ${setIndex + 1} · ${exercise?.name} · ${set.target()}"
+    return resources.getString(R.string.workout_next_up, setIndex + 1, exercise?.name, set.target(resources))
 }
 
-private fun WorkoutSet.target() =
-    durationSeconds?.let { "Hold ${formatClock(it * 1000L)}" } ?: "${formatKg(weight)}\u00A0kg\u00A0×\u00A0$reps"
+private fun WorkoutSet.target(resources: Resources) =
+    durationSeconds?.let { resources.getString(R.string.workout_hold_target, formatClock(it * 1000L)) } ?: "${formatKg(weight)}\u00A0kg\u00A0×\u00A0$reps"
 
 /** The alarm and the notification buttons. Runs in a fresh process if the app was killed. */
 class RestReceiver : BroadcastReceiver() {

@@ -13,9 +13,7 @@ import kotlin.math.roundToInt
  * into SQL if Statistics ever feels slow.
  */
 
-enum class PRKind(val label: String) {
-    Weight("Heaviest weight"), OneRepMax("Estimated 1RM"), Volume("Best set volume"), Reps("Most reps"), LongestHold("Longest hold")
-}
+enum class PRKind { Weight, OneRepMax, Volume, Reps, LongestHold }
 
 data class PR(val exerciseId: String, val exerciseName: String, val kind: PRKind, val value: Double, val achievedAt: Long, val set: LogSet)
 

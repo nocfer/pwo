@@ -2,6 +2,7 @@ package dev.nocfer.pwo.ui
 
 import android.Manifest
 import android.content.Intent
+import android.content.res.Resources
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
@@ -37,7 +38,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -90,10 +94,11 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
         topBar = {
             TopAppBar(
                 title = { Text(state.programName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(nav::back) { Icon(Icons.Rounded.KeyboardArrowDown, "Leave it running") } },
+                navigationIcon = { IconButton(nav::back) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.workout_leave_running)) } },
                 actions = {
-                    Text(formatClock(rememberNow(1000, state.startedAt) - state.startedAt), Modifier.padding(horizontal = 12.dp).semantics { contentDescription = "Elapsed time" }, color = Pwo.Subtext, style = Numerals)
-                    FilledTonalButton({ ending = true }, ButtonDefaults.shapes(), Modifier.padding(end = 12.dp), colors = ButtonDefaults.filledTonalButtonColors(Pwo.RoseTint, Pwo.Rose)) { Text("End") }
+                    val elapsed = stringResource(R.string.workout_elapsed)
+                    Text(formatClock(rememberNow(1000, state.startedAt) - state.startedAt), Modifier.padding(horizontal = 12.dp).semantics { contentDescription = elapsed }, color = Pwo.Subtext, style = Numerals)
+                    FilledTonalButton({ ending = true }, ButtonDefaults.shapes(), Modifier.padding(end = 12.dp), colors = ButtonDefaults.filledTonalButtonColors(Pwo.RoseTint, Pwo.Rose)) { Text(stringResource(R.string.workout_end)) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Pwo.Ink, scrolledContainerColor = Pwo.Ink)
             )
@@ -127,13 +132,13 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
     }
 
     if (ending) Confirm(
-        "End workout?",
+        stringResource(R.string.workout_end_question),
         when {
-            state.doneSets == 0 -> "Nothing is logged yet, so this workout won't be saved."
-            state.openSets > 0 -> "${count(state.openSets, "set")} still to do. Only what you logged is saved."
-            else -> "Everything you logged is saved."
+            state.doneSets == 0 -> stringResource(R.string.workout_end_nothing)
+            state.openSets > 0 -> pluralStringResource(R.plurals.workout_end_sets_left, state.openSets, state.openSets)
+            else -> stringResource(R.string.workout_end_all_done)
         },
-        if (state.doneSets == 0) "Discard" else "End",
+        stringResource(if (state.doneSets == 0) R.string.discard else R.string.workout_end),
         onConfirm = { dispatch(Action.Finish(System.currentTimeMillis())) }, onDismiss = { ending = false }
     )
 }
@@ -144,8 +149,8 @@ private fun Progress(state: WorkoutState) = Column(Modifier.padding(start = 4.dp
     val done by animateFloatAsState(1f - state.openSets / maxOf(1, state.totalSets).toFloat(), MaterialTheme.motionScheme.slowSpatialSpec(), label = "progress")
     LinearWavyProgressIndicator({ done.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), trackColor = Pwo.Raised)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Text("${count(state.doneSets, "set")} of ${state.totalSets}", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
-        Text("${"%,.0f".format(state.volume)} kg lifted", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+        Text(pluralStringResource(R.plurals.workout_done_of, state.doneSets, state.doneSets, state.totalSets), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.workout_lifted, "%,.0f".format(state.volume)), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -170,8 +175,8 @@ private fun AlertWarning(state: WorkoutState) {
         Panel(Modifier.padding(bottom = 12.dp), color = Pwo.RoseTint, padding = 12.dp) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Icon(Icons.Rounded.NotificationsOff, null, tint = Pwo.Rose)
-                Text("Rest alerts are off. You won't be told when a rest ends.", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                TextButton({ context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }) { Text("Turn on") }
+                Text(stringResource(R.string.workout_alerts_off), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton({ context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }) { Text(stringResource(R.string.workout_turn_on)) }
             }
         }
     }
@@ -186,14 +191,19 @@ private fun RestBar(rest: RestTimer, state: WorkoutState, onPause: () -> Unit, o
             LinearWavyProgressIndicator({ (left / rest.durationMs.toFloat()).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Pwo.Cyan, trackColor = Pwo.CyanTint)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatCountdown(left), color = if (rest.isPaused) Pwo.Subtext else Pwo.Cyan, style = MaterialTheme.typography.displaySmall)
-                Text((if (rest.isPaused) "Paused. " else "") + (if (rest.isWarmup) "Warm-up, then " else "") + state.nextUp(), Modifier.weight(1f), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val next = state.nextUp(LocalResources.current)
+                Text(when {
+                    rest.isPaused -> stringResource(if (rest.isWarmup) R.string.workout_bar_warmup_paused else R.string.workout_bar_paused, next)
+                    rest.isWarmup -> stringResource(R.string.workout_bar_warmup, next)
+                    else -> next
+                }, Modifier.weight(1f), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val button = Modifier.weight(1f).heightIn(min = 52.dp)
                 val tonal = ButtonDefaults.filledTonalButtonColors(Pwo.CyanTint, Pwo.Cyan)
-                FilledTonalButton(onPause, ButtonDefaults.shapes(), button, colors = tonal) { Text(if (rest.isPaused) "Resume" else "Pause", maxLines = 1) }
+                FilledTonalButton(onPause, ButtonDefaults.shapes(), button, colors = tonal) { Text(stringResource(if (rest.isPaused) R.string.workout_resume else R.string.workout_pause), maxLines = 1) }
                 FilledTonalButton(onExtend, ButtonDefaults.shapes(), button, colors = tonal) { Text("+15s", maxLines = 1) }
-                Button(onSkip, ButtonDefaults.shapes(), button, colors = ButtonDefaults.buttonColors(Pwo.Cyan, Pwo.Ink)) { Text("Skip", maxLines = 1) }
+                Button(onSkip, ButtonDefaults.shapes(), button, colors = ButtonDefaults.buttonColors(Pwo.Cyan, Pwo.Ink)) { Text(stringResource(R.string.workout_skip), maxLines = 1) }
             }
         }
     }
@@ -217,18 +227,18 @@ private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutSt
                 data?.exerciseById?.get(exercise.exerciseId)?.media?.let { MediaThumbnail(it, 44.dp) }
                 Column(Modifier.weight(1f)) {
                     Text(exercise.name, style = if (open) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = if (open || !allDone) Pwo.Text else Pwo.Subtext, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (!open) Text(collapsedLine(exercise), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+                    if (!open) Text(LocalResources.current.collapsedLine(exercise), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
                     else exercise.note?.let { Text(it, color = Pwo.Subtext, style = MaterialTheme.typography.bodyMedium) }
                 }
-                if (!open && allDone) Icon(Icons.Rounded.CheckCircle, "Done", tint = Pwo.Green)
+                if (!open && allDone) Icon(Icons.Rounded.CheckCircle, stringResource(R.string.done), tint = Pwo.Green)
                 val current = if (open && state.set?.isOpen == true) SetRef(index, state.setIndex) else null
                 if (current != null || onHowTo != null || canMove(index - 1) || canMove(index + 1)) Box {
-                    IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "More for ${exercise.name}", tint = Pwo.Subtext) }
+                    IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.workout_more_for, exercise.name), tint = Pwo.Subtext) }
                     DropdownMenu(menu, { menu = false }) {
-                        if (onHowTo != null) DropdownMenuItem({ Text("How to do it") }, { menu = false; onHowTo() })
-                        if (current != null) DropdownMenuItem({ Text("Skip set ${current.set + 1}") }, { menu = false; dispatch(Action.Skip(current, System.currentTimeMillis())) })
-                        if (canMove(index - 1)) DropdownMenuItem({ Text("Move up") }, { menu = false; dispatch(Action.Move(index, index - 1)) })
-                        if (canMove(index + 1)) DropdownMenuItem({ Text("Move down") }, { menu = false; dispatch(Action.Move(index, index + 1)) })
+                        if (onHowTo != null) DropdownMenuItem({ Text(stringResource(R.string.workout_how_to)) }, { menu = false; onHowTo() })
+                        if (current != null) DropdownMenuItem({ Text(stringResource(R.string.workout_skip_set, current.set + 1)) }, { menu = false; dispatch(Action.Skip(current, System.currentTimeMillis())) })
+                        if (canMove(index - 1)) DropdownMenuItem({ Text(stringResource(R.string.workout_move_up)) }, { menu = false; dispatch(Action.Move(index, index - 1)) })
+                        if (canMove(index + 1)) DropdownMenuItem({ Text(stringResource(R.string.workout_move_down)) }, { menu = false; dispatch(Action.Move(index, index + 1)) })
                     }
                 } else Spacer(Modifier.width(12.dp))
             }
@@ -237,14 +247,14 @@ private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutSt
     }
 }
 
-private fun collapsedLine(exercise: WorkoutExercise): String {
+private fun Resources.collapsedLine(exercise: WorkoutExercise): String {
     val done = exercise.completed.size
     val top = when {
-        done > 0 && exercise.isTimed -> "top ${formatClock(exercise.topHold * 1000L)}"
-        done > 0 -> "top ${formatKg(exercise.topWeight)} kg"
-        else -> exercise.sets.firstOrNull()?.let { s -> s.durationSeconds?.let { "${formatClock(it * 1000L)} hold" } ?: "${formatKg(s.weight)} kg × ${s.reps}" }
+        done > 0 && exercise.isTimed -> getString(R.string.workout_top, formatClock(exercise.topHold * 1000L))
+        done > 0 -> getString(R.string.workout_top, "${formatKg(exercise.topWeight)} kg")
+        else -> exercise.sets.firstOrNull()?.let { s -> s.durationSeconds?.let { getString(R.string.hold_length, formatClock(it * 1000L)) } ?: "${formatKg(s.weight)} kg × ${s.reps}" }
     }
-    return listOfNotNull("$done of ${count(exercise.sets.size, "set")}", top).joinToString(" · ")
+    return listOfNotNull(getQuantityString(R.plurals.workout_of_sets, exercise.sets.size, done, exercise.sets.size), top).joinToString(" · ")
 }
 
 @Composable
@@ -254,9 +264,9 @@ private fun Sets(index: Int, exercise: WorkoutExercise, state: WorkoutState, las
     Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             @Composable fun Label(text: String, modifier: Modifier) = Text(text, modifier, color = Pwo.Muted, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-            Label("SET", Modifier.width(32.dp))
-            Label("PREVIOUS", Modifier.weight(1f))
-            if (timed) Label("SECONDS", Modifier.width(96.dp)) else { Label("KG", Modifier.width(80.dp)); Label("REPS", Modifier.width(64.dp)) }
+            Label(stringResource(R.string.workout_col_set), Modifier.width(32.dp))
+            Label(stringResource(R.string.workout_col_previous), Modifier.weight(1f))
+            if (timed) Label(stringResource(R.string.workout_col_seconds), Modifier.width(96.dp)) else { Label(stringResource(R.string.workout_col_kg), Modifier.width(80.dp)); Label(stringResource(R.string.workout_col_reps), Modifier.width(64.dp)) }
             Spacer(Modifier.width(52.dp))
         }
         Spacer(Modifier.height(4.dp))
@@ -275,7 +285,7 @@ private fun Sets(index: Int, exercise: WorkoutExercise, state: WorkoutState, las
             HoldTimer(active.durationSeconds ?: 0) { held -> haptics.confirm(); dispatch(Action.Confirm(SetRef(index, state.setIndex), System.currentTimeMillis(), held)) }
         }
         TextButton({ haptics.tick(); dispatch(Action.AddSet(index)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Icon(Icons.Rounded.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text("Add set")
+            Icon(Icons.Rounded.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.workout_add_set))
         }
     }
 }
@@ -289,7 +299,7 @@ private fun SetRow(i: Int, set: WorkoutSet, last: LogSet?, dispatch: (Action) ->
         Modifier.fillMaxWidth().height(52.dp).clip(shape).background(tint)
             .then(if (current) Modifier.border(1.5.dp, Pwo.Lime, shape) else Modifier)
             // A logged Set opens for correction; the numbers become fields.
-            .then(if (set.status == SetStatus.Completed) Modifier.clickable(onClickLabel = "Correct set ${i + 1}") {
+            .then(if (set.status == SetStatus.Completed) Modifier.clickable(onClickLabel = stringResource(R.string.workout_correct_set, i + 1)) {
                 dispatch(Action.Edit(at)); set.confirmedDurationSeconds?.let { dispatch(Action.ChangeHold(at, it)) }
             } else Modifier),
         verticalAlignment = Alignment.CenterVertically
@@ -303,10 +313,10 @@ private fun SetRow(i: Int, set: WorkoutSet, last: LogSet?, dispatch: (Action) ->
         val focus = { if (set.status == SetStatus.Pending) dispatch(Action.Expand(at.exercise, at.set)) }
         val shown = set.status == SetStatus.Completed
         if (set.isTimed) {
-            NumberField(((if (shown) set.confirmedDurationSeconds else null) ?: set.durationSeconds ?: 0).toDouble(), "Set ${i + 1} seconds", !set.isLocked, false, 96, focus) { if (it >= 1) dispatch(Action.ChangeHold(at, it.toInt())) }
+            NumberField(((if (shown) set.confirmedDurationSeconds else null) ?: set.durationSeconds ?: 0).toDouble(), stringResource(R.string.workout_set_seconds, i + 1), !set.isLocked, false, 96, focus) { if (it >= 1) dispatch(Action.ChangeHold(at, it.toInt())) }
         } else {
-            NumberField((if (shown) set.confirmedWeight else null) ?: set.weight, "Set ${i + 1} weight in kg", !set.isLocked, true, 80, focus) { dispatch(Action.Change(at, set.reps, it)) }
-            NumberField(((if (shown) set.confirmedReps else null) ?: set.reps).toDouble(), "Set ${i + 1} reps", !set.isLocked, false, 64, focus) { dispatch(Action.Change(at, it.toInt(), set.weight)) }
+            NumberField((if (shown) set.confirmedWeight else null) ?: set.weight, stringResource(R.string.workout_set_weight, i + 1), !set.isLocked, true, 80, focus) { dispatch(Action.Change(at, set.reps, it)) }
+            NumberField(((if (shown) set.confirmedReps else null) ?: set.reps).toDouble(), stringResource(R.string.workout_set_reps, i + 1), !set.isLocked, false, 64, focus) { dispatch(Action.Change(at, it.toInt(), set.weight)) }
         }
         Check(set.status, i + 1, onCheck)
     }
@@ -356,11 +366,11 @@ private fun Check(status: SetStatus, number: Int, onClick: () -> Unit) {
     val done = status == SetStatus.Completed
     val scale by animateFloatAsState(if (done) 1f else 0.86f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "check")
     IconButton(onClick, Modifier.padding(horizontal = 2.dp).size(48.dp)) {
-        val label = when (status) {
-            SetStatus.Completed -> "Set $number done. Undo"
-            SetStatus.Skipped -> "Set $number skipped. Restore"
-            else -> "Log set $number"
-        }
+        val label = stringResource(when (status) {
+            SetStatus.Completed -> R.string.workout_set_done_undo
+            SetStatus.Skipped -> R.string.workout_set_skipped_restore
+            else -> R.string.workout_log_set_number
+        }, number)
         val current = status == SetStatus.Active || status == SetStatus.Editing
         Box(
             Modifier.size(32.dp).scale(scale).clip(CircleShape).background(if (done) Pwo.Green else Color.Transparent)
@@ -401,13 +411,13 @@ private fun HoldTimer(target: Int, onDone: (Int) -> Unit) {
             CircularWavyProgressIndicator({ (held / (maxOf(1, target) * 1000f)).coerceIn(0f, 1f) }, Modifier.size(168.dp), trackColor = Pwo.Raised)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (held > 0) formatClock(held) else formatClock(target * 1000L), style = MaterialTheme.typography.displaySmall)
-                Text(if (held > 0) "of ${formatClock(target * 1000L)}" else "to hold", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+                Text(if (held > 0) stringResource(R.string.workout_hold_of, formatClock(target * 1000L)) else stringResource(R.string.workout_to_hold), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (since == null) BigButton(if (banked > 0) "Resume" else "Start hold", { haptics.tick(); since = System.currentTimeMillis() }, icon = Icons.Rounded.PlayArrow)
-            else BigButton("Pause", { haptics.tick(); banked += System.currentTimeMillis() - since!!; since = null }, icon = Icons.Rounded.Pause)
-            if (held >= 1000) QuietButton("Done", { finish((held / 1000.0).let(Math::round).toInt()) }, Modifier.heightIn(min = 56.dp))
+            if (since == null) BigButton(stringResource(if (banked > 0) R.string.workout_resume else R.string.workout_start_hold), { haptics.tick(); since = System.currentTimeMillis() }, icon = Icons.Rounded.PlayArrow)
+            else BigButton(stringResource(R.string.workout_pause), { haptics.tick(); banked += System.currentTimeMillis() - since!!; since = null }, icon = Icons.Rounded.Pause)
+            if (held >= 1000) QuietButton(stringResource(R.string.done), { finish((held / 1000.0).let(Math::round).toInt()) }, Modifier.heightIn(min = 56.dp))
         }
     }
 }

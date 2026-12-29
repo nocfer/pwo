@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Workout, its notifications and recap, Statistics, and the tab bar. -->
+<resources>
+    <!-- Tabs and the bar of the Workout in progress -->
+    <string name="workout_tab_home">Home</string>
+    <string name="workout_tab_library">Libreria</string>
+    <string name="workout_tab_statistics">Statistiche</string>
+    <string name="workout_tab_profile">Profilo</string>
+    <string name="workout_finish_first">Finisci questo allenamento prima di iniziarne un altro</string>
+    <string name="workout_warmup">Riscaldamento</string>
+    <string name="workout_warmup_paused">Riscaldamento · in pausa</string>
+    <string name="workout_resting">Recupero</string>
+    <string name="workout_resting_paused">Recupero · in pausa</string>
+    <!-- The Set to do next: number, Exercise, target -->
+    <string name="workout_next_up">Serie %1$d · %2$s · %3$s</string>
+    <string name="workout_hold_target">Tenuta %1$s</string>
+    <!-- Notifications. The buttons have little room. -->
+    <string name="workout_channel_ongoing">Allenamento in corso</string>
+    <string name="workout_channel_ongoing_about">La serie attuale e il conto alla rovescia del recupero. Senza suono.</string>
+    <string name="workout_channel_rest_over">Recupero finito</string>
+    <string name="workout_channel_rest_over_about">Suono e vibrazione quando finisce un recupero</string>
+    <string name="workout_rest_over">Recupero finito</string>
+    <string name="workout_warmup_over">Riscaldamento finito</string>
+    <string name="workout_rest">Recupero</string>
+    <string name="workout_rest_paused_at">Recupero in pausa · %1$s</string>
+    <string name="workout_warmup_paused_at">Riscaldamento in pausa · %1$s</string>
+    <string name="workout_next">Poi: %1$s</string>
+    <string name="workout_set_of">Serie %1$d di %2$d · %3$s</string>
+    <string name="workout_log_set">Segna serie</string>
+    <string name="workout_log_and_finish">Segna e termina</string>
+    <string name="workout_next_exercise">Prossimo esercizio</string>
+    <string name="workout_pick_next">Scegli il prossimo esercizio</string>
+    <string name="workout_all_sets_done">Tutte le serie fatte</string>
+    <string name="workout_pause">Pausa</string>
+    <string name="workout_resume">Riprendi</string>
+    <string name="workout_skip">Salta</string>
+    <!-- Workout screen -->
+    <string name="workout_leave_running">Lascialo in corso</string>
+    <string name="workout_elapsed">Tempo trascorso</string>
+    <string name="workout_end">Termina</string>
+    <string name="workout_end_question">Terminare l\'allenamento?</string>
+    <string name="workout_end_nothing">Non hai ancora segnato niente, quindi questo allenamento non verrà salvato.</string>
+    <string name="workout_end_all_done">Tutto quello che hai segnato viene salvato.</string>
+    <plurals name="workout_end_sets_left">
+        <item quantity="one">Manca ancora %1$d serie. Viene salvato solo quello che hai segnato.</item>
+        <item quantity="many">Mancano ancora %1$d serie. Viene salvato solo quello che hai segnato.</item>
+        <item quantity="other">Mancano ancora %1$d serie. Viene salvato solo quello che hai segnato.</item>
+    </plurals>
+    <plurals name="workout_done_of">
+        <item quantity="one">%1$d serie su %2$d</item>
+        <item quantity="many">%1$d serie su %2$d</item>
+        <item quantity="other">%1$d serie su %2$d</item>
+    </plurals>
+    <plurals name="workout_of_sets">
+        <item quantity="one">%1$d su %2$d serie</item>
+        <item quantity="many">%1$d su %2$d serie</item>
+        <item quantity="other">%1$d su %2$d serie</item>
+    </plurals>
+    <string name="workout_lifted">%1$s kg sollevati</string>
+    <string name="workout_alerts_off">Gli avvisi di recupero sono disattivati. Non saprai quando finisce un recupero.</string>
+    <string name="workout_turn_on">Attiva</string>
+    <string name="workout_bar_paused">In pausa. %1$s</string>
+    <string name="workout_bar_warmup">Riscaldamento, poi: %1$s</string>
+    <string name="workout_bar_warmup_paused">In pausa. Riscaldamento, poi: %1$s</string>
+    <string name="workout_more_for">Altro per %1$s</string>
+    <string name="workout_how_to">Come si fa</string>
+    <string name="workout_skip_set">Salta la serie %1$d</string>
+    <string name="workout_move_up">Sposta su</string>
+    <string name="workout_move_down">Sposta giù</string>
+    <string name="workout_add_set">Aggiungi serie</string>
+    <string name="workout_top">max %1$s</string>
+    <!-- Table headers sit in narrow columns; the first is 32 dp wide -->
+    <string name="workout_col_set">N°</string>
+    <string name="workout_col_previous">PREC.</string>
+    <string name="workout_col_kg">KG</string>
+    <string name="workout_col_reps">RIP.</string>
+    <string name="workout_col_seconds">SECONDI</string>
+    <string name="workout_correct_set">Correggi la serie %1$d</string>
+    <string name="workout_set_seconds">Serie %1$d, secondi</string>
+    <string name="workout_set_weight">Serie %1$d, carico in kg</string>
+    <string name="workout_set_reps">Serie %1$d, ripetizioni</string>
+    <string name="workout_set_done_undo">Serie %1$d fatta. Annulla</string>
+    <string name="workout_set_skipped_restore">Serie %1$d saltata. Ripristina</string>
+    <string name="workout_log_set_number">Segna la serie %1$d</string>
+    <string name="workout_hold_of">di %1$s</string>
+    <string name="workout_to_hold">da tenere</string>
+    <string name="workout_start_hold">Inizia tenuta</string>
+    <!-- Recap -->
+    <plurals name="workout_new_records">
+        <item quantity="one">%1$d nuovo record</item>
+        <item quantity="many">%1$d nuovi record</item>
+        <item quantity="other">%1$d nuovi record</item>
+    </plurals>
+    <string name="workout_finished">Allenamento finito</string>
+    <string name="workout_time">durata</string>
+    <string name="workout_kg_lifted">kg sollevati</string>
+    <plurals name="workout_sets_label">
+        <item quantity="one">serie</item>
+        <item quantity="many">serie</item>
+        <item quantity="other">serie</item>
+    </plurals>
+    <plurals name="workout_skipped">
+        <item quantity="one">%1$d saltata</item>
+        <item quantity="many">%1$d saltate</item>
+        <item quantity="other">%1$d saltate</item>
+    </plurals>
+    <plurals name="workout_sets_skipped">
+        <item quantity="one">%1$d serie saltata</item>
+        <item quantity="many">%1$d serie saltate</item>
+        <item quantity="other">%1$d serie saltate</item>
+    </plurals>
+    <!-- Statistics -->
+    <string name="workout_share_title">I miei allenamenti, %1$s</string>
+    <string name="workout_share_week">Questa settimana: %1$s, %2$s</string>
+    <string name="workout_share_all">In totale: %1$s, %2$s rip., %3$s kg</string>
+    <string name="workout_share_report">Condividi il riepilogo</string>
+    <string name="workout_empty_title">Ancora niente da mostrare</string>
+    <string name="workout_empty_text">Finisci un allenamento e i tuoi progressi partono da qui.</string>
+    <plurals name="workout_total_workouts">
+        <item quantity="one">allenamento totale</item>
+        <item quantity="many">allenamenti totali</item>
+        <item quantity="other">allenamenti totali</item>
+    </plurals>
+    <plurals name="workout_day_streak">
+        <item quantity="one">giorno di fila</item>
+        <item quantity="many">giorni di fila</item>
+        <item quantity="other">giorni di fila</item>
+    </plurals>
+    <plurals name="workout_total_reps">
+        <item quantity="one">ripetizione totale</item>
+        <item quantity="many">ripetizioni totali</item>
+        <item quantity="other">ripetizioni totali</item>
+    </plurals>
+    <string name="workout_records">Record</string>
+    <string name="workout_records_in_all">%1$d in tutto</string>
+    <string name="workout_show_all">Mostra tutti</string>
+    <string name="workout_show_fewer">Mostra meno</string>
+    <string name="workout_pr_weight">Carico massimo</string>
+    <string name="workout_pr_one_rep_max">1RM stimato</string>
+    <string name="workout_pr_volume">Miglior volume in una serie</string>
+    <string name="workout_pr_reps">Più ripetizioni</string>
+    <string name="workout_pr_hold">Tenuta più lunga</string>
+    <string name="workout_reps_short">%1$d rip.</string>
+    <string name="workout_this_week">Questa settimana</string>
+    <string name="workout_same_as_last_week">Come la settimana scorsa</string>
+    <string name="workout_more_than_last_week">%1$d in più della settimana scorsa</string>
+    <string name="workout_fewer_than_last_week">%1$d in meno della settimana scorsa</string>
+    <string name="workout_five_weeks">Allenamenti nelle ultime cinque settimane: %1$s</string>
+    <string name="workout_consistency">Costanza</string>
+    <string name="workout_in_12_weeks">%1$s in 12 settimane</string>
+    <plurals name="workout_trained_on">
+        <item quantity="one">%1$d giorno di allenamento nelle ultime 12 settimane</item>
+        <item quantity="many">%1$d giorni di allenamento nelle ultime 12 settimane</item>
+        <item quantity="other">%1$d giorni di allenamento nelle ultime 12 settimane</item>
+    </plurals>
+    <string name="workout_workouts_a_day">Allenamenti al giorno</string>
+    <string name="workout_change">Cambia</string>
+    <string name="workout_weight">Carico</string>
+    <string name="workout_reps">Ripetizioni</string>
+    <string name="workout_days">%1$d giorni</string>
+    <string name="workout_no_weight">Nessun carico segnato negli ultimi %1$d giorni.</string>
+    <string name="workout_no_reps">Nessuna ripetizione segnata negli ultimi %1$d giorni.</string>
+    <string name="workout_reps_unit">rip.</string>
+    <string name="workout_over_period">%1$s nel periodo</string>
+    <string name="workout_chart">Da %1$s a %2$s %3$s, massimo %4$s</string>
+</resources>
