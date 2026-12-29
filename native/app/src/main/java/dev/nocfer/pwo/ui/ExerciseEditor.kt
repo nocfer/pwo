@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
+import dev.nocfer.pwo.R
 import dev.nocfer.pwo.data.VIDEO_MAX_SECONDS
 import dev.nocfer.pwo.domain.*
 import java.io.File
@@ -58,9 +60,9 @@ fun ExerciseEditor(id: String?, nav: Nav) {
     BackHandler(dirty) { discarding = true }
 
     Screen(
-        if (original == null) "New exercise" else "Edit exercise", onBack = { if (dirty) discarding = true else nav.back() },
+        if (original == null) stringResource(R.string.library_new_exercise) else stringResource(R.string.library_edit_exercise), onBack = { if (dirty) discarding = true else nav.back() },
         actions = {
-            if (original != null) IconButton({ deleting = true }) { Icon(Icons.Rounded.Delete, "Delete", tint = Pwo.Rose) }
+            if (original != null) IconButton({ deleting = true }) { Icon(Icons.Rounded.Delete, stringResource(R.string.delete), tint = Pwo.Rose) }
             Button({
                 val problem = exerciseProblem(name.trim(), icon)
                 if (problem != null) nav.say(problem) else if (!saving) {
@@ -71,38 +73,38 @@ fun ExerciseEditor(id: String?, nav: Nav) {
                         nav.back()
                     }
                 }
-            }, ButtonDefaults.shapes(), Modifier.padding(end = 8.dp)) { Text("Save") }
+            }, ButtonDefaults.shapes(), Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.save)) }
         },
         spacing = 16.dp
     ) {
         item {
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, placeholder = { Text("Barbell Back Squat") }, singleLine = true, shape = MaterialTheme.shapes.medium,
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.library_name)) }, placeholder = { Text(stringResource(R.string.library_exercise_example)) }, singleLine = true, shape = MaterialTheme.shapes.medium,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = KeyboardCapitalization.Words))
         }
         item { MediaField(media, nav) { media = it } }
         if (entry != null) item {
-            GroupedRow(0, 1, "How to do it", subtitle = "From the exercise catalogue", onClick = { nav.open(CatalogueDetail(entry.exerciseId)) },
+            GroupedRow(0, 1, stringResource(R.string.library_how_to), subtitle = stringResource(R.string.library_how_to_hint), onClick = { nav.open(CatalogueDetail(entry.exerciseId)) },
                 leading = { IconTile(Icons.Rounded.MenuBook, Pwo.Lime) }, trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = Pwo.Muted) })
         }
         item {
-            GroupLabel("Category")
+            GroupLabel(stringResource(R.string.library_category))
             FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
-                Category.entries.forEach { c -> FilterChip(category == c, { category = if (category == c) null else c }, { Text(c.name) }) }
+                Category.entries.forEach { c -> FilterChip(category == c, { category = if (category == c) null else c }, { Text(stringResource(c.label)) }) }
             }
         }
         item {
-            GroupLabel("Icon")
+            GroupLabel(stringResource(R.string.library_icon))
             FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 EXERCISE_ICONS.forEach { i ->
                     IconToggleButton(icon == i, { icon = i }, Modifier.size(52.dp), colors = IconButtonDefaults.iconToggleButtonColors(containerColor = Pwo.Surface, contentColor = Pwo.Subtext, checkedContainerColor = category.color, checkedContentColor = Pwo.Ink), shape = MaterialTheme.shapes.medium) {
-                        Icon(exerciseIcon(i), i.replace('-', ' '))
+                        Icon(exerciseIcon(i), stringResource(exerciseIconLabel(i)))
                     }
                 }
             }
         }
     }
-    if (discarding) Confirm("Discard changes?", "What you changed here won't be saved.", "Discard", onConfirm = nav::back, onDismiss = { discarding = false })
-    if (deleting) Confirm("Delete ${original?.name}?", "This can't be undone. Your workout history is kept.", "Delete", onDismiss = { deleting = false }, onConfirm = { nav.save(nav::back) { app.store.deleteExercises(setOf(original!!.id)) } })
+    if (discarding) Confirm(stringResource(R.string.library_discard_title), stringResource(R.string.library_discard_hint), stringResource(R.string.discard), onConfirm = nav::back, onDismiss = { discarding = false })
+    if (deleting) Confirm(stringResource(R.string.library_delete_named, original?.name.orEmpty()), stringResource(R.string.library_delete_hint), stringResource(R.string.delete), onDismiss = { deleting = false }, onConfirm = { nav.save(nav::back) { app.store.deleteExercises(setOf(original!!.id)) } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,31 +120,31 @@ private fun MediaField(media: Media?, nav: Nav, onChange: (Media?) -> Unit) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(add) }
     val photo = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it) add(capture("photo.jpg")) }
     val video = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (it.resultCode == android.app.Activity.RESULT_OK) add(capture("video.mp4")) }
-    fun open(launch: () -> Unit) { choosing = false; try { launch() } catch (_: android.content.ActivityNotFoundException) { nav.say("No camera app found") } }
+    fun open(launch: () -> Unit) { choosing = false; try { launch() } catch (_: android.content.ActivityNotFoundException) { nav.say(Message(R.string.library_no_camera)) } }
 
     Panel(onClick = if (media == null) ({ choosing = true }) else null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (media != null) MediaThumbnail(media, 64.dp) else IconTile(Icons.Rounded.AddAPhoto, Pwo.Lime, 64.dp)
             Column(Modifier.weight(1f)) {
-                Text(if (busy) "Adding…" else if (media == null) "Add a photo or video" else if (media.isVideo) "Video" else "Photo", style = MaterialTheme.typography.titleSmall)
-                Text(if (media == null) "Videos up to $VIDEO_MAX_SECONDS s. Stays on this phone." else "Tap it to view", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+                Text(if (busy) stringResource(R.string.library_adding) else if (media == null) stringResource(R.string.library_add_media) else if (media.isVideo) stringResource(R.string.library_video) else stringResource(R.string.library_photo), style = MaterialTheme.typography.titleSmall)
+                Text(if (media == null) stringResource(R.string.library_media_hint, VIDEO_MAX_SECONDS) else stringResource(R.string.library_tap_to_view), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
             }
             if (media != null) {
-                IconButton({ choosing = true }) { Icon(Icons.Rounded.Cameraswitch, "Replace") }
-                IconButton({ onChange(null) }) { Icon(Icons.Rounded.Delete, "Remove", tint = Pwo.Rose) }
+                IconButton({ choosing = true }) { Icon(Icons.Rounded.Cameraswitch, stringResource(R.string.library_replace)) }
+                IconButton({ onChange(null) }) { Icon(Icons.Rounded.Delete, stringResource(R.string.library_remove), tint = Pwo.Rose) }
             }
         }
     }
     if (choosing) ModalBottomSheet({ choosing = false }, containerColor = Pwo.Ink) {
         Column(Modifier.padding(16.dp).navigationBarsPadding(), Arrangement.spacedBy(3.dp)) {
-            GroupedRow(0, 3, "Take a photo", onClick = { open { photo.launch(capture("photo.jpg")) } }, leading = { IconTile(Icons.Rounded.PhotoCamera, Pwo.Lime) })
-            GroupedRow(1, 3, "Record a video", subtitle = "Up to $VIDEO_MAX_SECONDS s, plays muted", leading = { IconTile(Icons.Rounded.Videocam, Pwo.Lime) }, onClick = {
+            GroupedRow(0, 3, stringResource(R.string.library_take_photo), onClick = { open { photo.launch(capture("photo.jpg")) } }, leading = { IconTile(Icons.Rounded.PhotoCamera, Pwo.Lime) })
+            GroupedRow(1, 3, stringResource(R.string.library_record_video), subtitle = stringResource(R.string.library_record_video_hint, VIDEO_MAX_SECONDS), leading = { IconTile(Icons.Rounded.Videocam, Pwo.Lime) }, onClick = {
                 open {
                     video.launch(Intent(MediaStore.ACTION_VIDEO_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, capture("video.mp4")).putExtra(MediaStore.EXTRA_DURATION_LIMIT, VIDEO_MAX_SECONDS)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION))
                 }
             })
-            GroupedRow(2, 3, "Choose from your photos", onClick = { open { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) } }, leading = { IconTile(Icons.Rounded.PhotoLibrary, Pwo.Lime) })
+            GroupedRow(2, 3, stringResource(R.string.library_choose_photo), onClick = { open { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) } }, leading = { IconTile(Icons.Rounded.PhotoLibrary, Pwo.Lime) })
         }
     }
 }
@@ -153,12 +155,12 @@ fun MediaThumbnail(media: Media, size: Dp) {
     val app = rememberApp()
     var viewing by remember { mutableStateOf(false) }
     val bitmap by produceState<android.graphics.Bitmap?>(null, media) { value = app.media.bitmap(media, 256) }
-    Box(Modifier.size(size).clip(MaterialTheme.shapes.small).background(Pwo.Raised).clickable(onClickLabel = "View") { viewing = true }, Alignment.Center) {
-        bitmap?.let { Image(it.asImageBitmap(), if (media.isVideo) "Video" else "Photo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    Box(Modifier.size(size).clip(MaterialTheme.shapes.small).background(Pwo.Raised).clickable(onClickLabel = stringResource(R.string.library_view)) { viewing = true }, Alignment.Center) {
+        bitmap?.let { Image(it.asImageBitmap(), if (media.isVideo) stringResource(R.string.library_video) else stringResource(R.string.library_photo), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         if (media.isVideo) Icon(Icons.Rounded.PlayArrow, null, tint = Color.White)
     }
     if (viewing) Dialog({ viewing = false }, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClickLabel = "Close") { viewing = false }, Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClickLabel = stringResource(R.string.close)) { viewing = false }, Alignment.Center) {
             if (media.isVideo) AndroidView({ context ->
                 VideoView(context).apply {
                     // Leaves the user's music alone.
@@ -169,7 +171,7 @@ fun MediaThumbnail(media: Media, size: Dp) {
                 }
             }) else {
                 val full by produceState(bitmap, media) { value = app.media.bitmap(media, 1080) ?: value }
-                full?.let { Image(it.asImageBitmap(), "Photo", Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
+                full?.let { Image(it.asImageBitmap(), stringResource(R.string.library_photo), Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
             }
         }
     }

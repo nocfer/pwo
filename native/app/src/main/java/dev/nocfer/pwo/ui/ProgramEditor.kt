@@ -16,8 +16,12 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import dev.nocfer.pwo.R
 import dev.nocfer.pwo.data.Data
 import dev.nocfer.pwo.domain.*
 
@@ -33,6 +37,7 @@ fun ProgramEditor(id: String?, nav: Nav) {
 @Composable
 private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
     val app = rememberApp()
+    val res = LocalResources.current
     var draft by rememberSaveable(saver = programSaver) { mutableStateOf(original) }
     var open by rememberSaveable { mutableIntStateOf(-1) }
     // A new Program starts from its Exercises; the form waits behind.
@@ -46,7 +51,7 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
     fun move(from: Int, to: Int) { draft = draft.copy(blocks = draft.blocks.toMutableList().also { it.add(to, it.removeAt(from)) }); open = to }
 
     Screen(
-        if (original.id.isEmpty()) "New program" else "Edit program", onBack = leave,
+        if (original.id.isEmpty()) stringResource(R.string.library_new_program) else stringResource(R.string.library_edit_program), onBack = leave,
         actions = {
             Button({
                 val now = System.currentTimeMillis()
@@ -57,41 +62,41 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
                     saving = true
                     nav.save(onEnd = { saving = false }) { app.store.save(ready); nav.back() }
                 }
-            }, ButtonDefaults.shapes(), Modifier.padding(end = 8.dp)) { Text("Save") }
+            }, ButtonDefaults.shapes(), Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.save)) }
         }
     ) {
         item {
-            OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(), label = { Text("Name") }, placeholder = { Text("Upper Body Strength") }, singleLine = true,
+            OutlinedTextField(draft.name, { draft = draft.copy(name = it) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.library_name)) }, placeholder = { Text(stringResource(R.string.library_program_example)) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words), shape = MaterialTheme.shapes.medium)
         }
         item {
             Panel {
-                SwitchRow("Warm-up", draft.initialWarmup != null, "A timer before the first set") { draft = draft.copy(initialWarmup = if (it) Warmup(300) else null) }
+                SwitchRow(stringResource(R.string.library_warmup), draft.initialWarmup != null, stringResource(R.string.library_warmup_hint)) { draft = draft.copy(initialWarmup = if (it) Warmup(300) else null) }
                 AnimatedVisibility(draft.initialWarmup != null) {
                     val s = draft.initialWarmup?.seconds ?: 300
-                    TimeStepper("Length", s, 30, 30) { draft = draft.copy(initialWarmup = Warmup(it)) }
+                    TimeStepper(stringResource(R.string.library_length), s, 30, 30) { draft = draft.copy(initialWarmup = Warmup(it)) }
                 }
-                SwitchRow("Own rest between exercises", draft.defaultRestBetweenExercises != null, "Otherwise the next exercise's rest is used") { draft = draft.copy(defaultRestBetweenExercises = if (it) 60 else null) }
+                SwitchRow(stringResource(R.string.library_own_rest), draft.defaultRestBetweenExercises != null, stringResource(R.string.library_own_rest_hint)) { draft = draft.copy(defaultRestBetweenExercises = if (it) 60 else null) }
                 AnimatedVisibility(draft.defaultRestBetweenExercises != null) {
-                    TimeStepper("Rest", draft.defaultRestBetweenExercises ?: 60, 15) { draft = draft.copy(defaultRestBetweenExercises = it) }
+                    TimeStepper(stringResource(R.string.library_rest), draft.defaultRestBetweenExercises ?: 60, 15) { draft = draft.copy(defaultRestBetweenExercises = it) }
                 }
             }
         }
-        item { GroupLabel(if (draft.blocks.isEmpty()) "Exercises" else "${count(draft.blocks.size, "exercise")} · about ${draft.estimatedMinutes()} min") }
+        item { GroupLabel(if (draft.blocks.isEmpty()) stringResource(R.string.library_exercises) else res.size(draft)) }
         itemsIndexed(draft.blocks) { i, block ->
             BlockEditor(
-                data.names[block.exerciseId] ?: "Unknown exercise", block, open == i, { open = if (open == i) -1 else i }, { change(i, it) },
+                data.names[block.exerciseId] ?: stringResource(R.string.library_unknown_exercise), block, open == i, { open = if (open == i) -1 else i }, { change(i, it) },
                 onUp = if (i > 0) ({ move(i, i - 1) }) else null, onDown = if (i < draft.blocks.lastIndex) ({ move(i, i + 1) }) else null,
                 onRemove = { draft = draft.copy(blocks = draft.blocks.filterIndexed { j, _ -> j != i }); open = -1 }
             )
         }
-        item { QuietButton("Add exercises", { picking = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), Icons.Rounded.Add) }
+        item { QuietButton(stringResource(R.string.library_add_exercises), { picking = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), Icons.Rounded.Add) }
     }
     if (picking) ExercisePicker(data, nav, { picking = false }) { added ->
         draft = draft.copy(blocks = draft.blocks + added)
         picking = false
     }
-    if (discarding) Confirm("Discard changes?", "What you changed here won't be saved.", "Discard", onConfirm = nav::back, onDismiss = { discarding = false })
+    if (discarding) Confirm(stringResource(R.string.library_discard_title), stringResource(R.string.library_discard_hint), stringResource(R.string.discard), onConfirm = nav::back, onDismiss = { discarding = false })
 }
 
 @Composable
@@ -107,44 +112,45 @@ internal fun Block.withSets(n: Int) = copy(sets = n, targetReps = targetReps?.si
 
 @Composable
 private fun BlockEditor(name: String, block: Block, open: Boolean, onToggle: () -> Unit, onChange: (Block) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onRemove: () -> Unit) {
+    val res = LocalResources.current
     val n = block.setCount
     val rest = block.restBetweenSets ?: PerSet(60)
     Surface(shape = MaterialTheme.shapes.large, color = Pwo.Surface) {
         Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
-            Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close" else "Edit", onClick = onToggle).heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) stringResource(R.string.close) else stringResource(R.string.edit), onClick = onToggle).heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleMedium)
-                    Text("${block.summary()} · ${if (rest.varies) "rest varies" else "${formatClock(rest[0] * 1000L)} rest"}", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+                    Text("${res.summary(block)} · ${if (rest.varies) stringResource(R.string.rest_varies) else stringResource(R.string.rest_length, formatClock(rest[0] * 1000L))}", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
                 }
                 Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = Pwo.Muted)
             }
             if (open) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                Choice(listOf(false to "Reps", true to "Timed hold"), block.isTimed) { timed ->
+                Choice(listOf(false to stringResource(R.string.library_reps), true to stringResource(R.string.library_timed_hold)), block.isTimed) { timed ->
                     onChange(if (timed) block.copy(durationSeconds = 30, targetReps = null) else block.copy(durationSeconds = null, targetReps = PerSet(10)))
                 }
                 Spacer(Modifier.height(8.dp))
-                Stepper("Sets", "$n", n.toDouble(), { onChange(block.withSets(n - 1)) }, { onChange(block.withSets(n + 1)) }, canLess = n > 1)
+                Stepper(stringResource(R.string.library_sets), "$n", n.toDouble(), { onChange(block.withSets(n - 1)) }, { onChange(block.withSets(n + 1)) }, canLess = n > 1)
                 val hold = block.durationSeconds
                 val reps = block.targetReps
-                if (hold != null) TimeStepper("Hold", hold, 5, 5) { onChange(block.copy(durationSeconds = it)) }
+                if (hold != null) TimeStepper(stringResource(R.string.library_hold), hold, 5, 5) { onChange(block.copy(durationSeconds = it)) }
                 else {
                     val r = reps ?: PerSet(10)
-                    if (r.varies) repeat(n) { i -> Stepper("Set ${i + 1} reps", "${r[i]}", r[i].toDouble(), { onChange(block.copy(targetReps = r.sized(n).with(i, r[i] - 1))) }, { onChange(block.copy(targetReps = r.sized(n).with(i, r[i] + 1))) }, canLess = r[i] > 1) }
-                    else Stepper("Reps", "${r[0]}", r[0].toDouble(), { onChange(block.copy(targetReps = PerSet(r[0] - 1))) }, { onChange(block.copy(targetReps = PerSet(r[0] + 1))) }, canLess = r[0] > 1)
+                    if (r.varies) repeat(n) { i -> Stepper(stringResource(R.string.library_set_reps, i + 1), "${r[i]}", r[i].toDouble(), { onChange(block.copy(targetReps = r.sized(n).with(i, r[i] - 1))) }, { onChange(block.copy(targetReps = r.sized(n).with(i, r[i] + 1))) }, canLess = r[i] > 1) }
+                    else Stepper(stringResource(R.string.library_reps), "${r[0]}", r[0].toDouble(), { onChange(block.copy(targetReps = PerSet(r[0] - 1))) }, { onChange(block.copy(targetReps = PerSet(r[0] + 1))) }, canLess = r[0] > 1)
                 }
-                if (rest.varies) repeat(n - 1) { i -> TimeStepper("Rest after set ${i + 1}", rest[i], 15) { onChange(block.copy(restBetweenSets = rest.sized(n - 1).with(i, it))) } }
-                else TimeStepper("Rest", rest[0], 15) { onChange(block.copy(restBetweenSets = PerSet(it))) }
+                if (rest.varies) repeat(n - 1) { i -> TimeStepper(stringResource(R.string.library_rest_after_set, i + 1), rest[i], 15) { onChange(block.copy(restBetweenSets = rest.sized(n - 1).with(i, it))) } }
+                else TimeStepper(stringResource(R.string.library_rest), rest[0], 15) { onChange(block.copy(restBetweenSets = PerSet(it))) }
                 if (n > 1) {
-                    if (hold == null) SwitchRow("Different reps per set", reps?.varies == true) { onChange(block.copy(targetReps = (reps ?: PerSet(10)).varying(it, n))) }
-                    SwitchRow("Different rest per set", rest.varies) { onChange(block.copy(restBetweenSets = rest.varying(it, n - 1))) }
+                    if (hold == null) SwitchRow(stringResource(R.string.library_reps_per_set), reps?.varies == true) { onChange(block.copy(targetReps = (reps ?: PerSet(10)).varying(it, n))) }
+                    SwitchRow(stringResource(R.string.library_rest_per_set), rest.varies) { onChange(block.copy(restBetweenSets = rest.varying(it, n - 1))) }
                 }
-                OutlinedTextField(block.note.orEmpty(), { onChange(block.copy(note = it)) }, Modifier.fillMaxWidth().padding(vertical = 8.dp), label = { Text("Note") }, placeholder = { Text("Pause at the bottom") }, shape = MaterialTheme.shapes.medium,
+                OutlinedTextField(block.note.orEmpty(), { onChange(block.copy(note = it)) }, Modifier.fillMaxWidth().padding(vertical = 8.dp), label = { Text(stringResource(R.string.library_note)) }, placeholder = { Text(stringResource(R.string.library_note_example)) }, shape = MaterialTheme.shapes.medium,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 Row {
-                    IconButton({ onUp?.invoke() }, enabled = onUp != null) { Icon(Icons.Rounded.ArrowUpward, "Move up") }
-                    IconButton({ onDown?.invoke() }, enabled = onDown != null) { Icon(Icons.Rounded.ArrowDownward, "Move down") }
+                    IconButton({ onUp?.invoke() }, enabled = onUp != null) { Icon(Icons.Rounded.ArrowUpward, stringResource(R.string.library_move_up)) }
+                    IconButton({ onDown?.invoke() }, enabled = onDown != null) { Icon(Icons.Rounded.ArrowDownward, stringResource(R.string.library_move_down)) }
                     Spacer(Modifier.weight(1f))
-                    TextButton(onRemove) { Text("Remove", color = Pwo.Rose) }
+                    TextButton(onRemove) { Text(stringResource(R.string.library_remove), color = Pwo.Rose) }
                 }
             }
         }
@@ -171,28 +177,28 @@ private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: 
     fun toggle(id: String) { haptics.tick(); picked = if (id in picked) picked - id else picked + id }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Pwo.Ink) {
         Column(Modifier.fillMaxHeight(0.92f).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
-            Text("Add exercises", style = MaterialTheme.typography.headlineSmall)
-            SearchField(query, "Search exercises") { query = it }
+            Text(stringResource(R.string.library_add_exercises), style = MaterialTheme.typography.headlineSmall)
+            SearchField(query, stringResource(R.string.library_search_exercises)) { query = it }
             CategoryFilter(category) { category = it }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 itemsIndexed(shown, key = { _, e -> e.id }) { i, e ->
                     val order = picked.indexOf(e.id)
-                    GroupedRow(i, shown.size, e.name, subtitle = e.category?.name, onClick = { toggle(e.id) },
+                    GroupedRow(i, shown.size, e.name, subtitle = e.category?.let { stringResource(it.label) }, onClick = { toggle(e.id) },
                         leading = { ExerciseTile(e) }, trailing = { Checkbox(order >= 0, null) })
                 }
                 if (name.isNotEmpty() && data.exercises.none { it.name.equals(name, ignoreCase = true) }) item {
-                    QuietButton("Create \"$name\"", {
+                    QuietButton(stringResource(R.string.library_create_named, name), {
                         val now = System.currentTimeMillis()
                         val new = Exercise(newId(), name, category, createdAt = now, updatedAt = now)
                         nav.save({ picked = picked + new.id; query = "" }) { app.store.save(new) }
                     }, Modifier.fillMaxWidth().padding(top = 8.dp), Icons.Rounded.Add)
                 }
-                if (more.isNotEmpty()) item { GroupLabel("From the catalogue") }
+                if (more.isNotEmpty()) item { GroupLabel(stringResource(R.string.library_from_catalogue)) }
                 itemsIndexed(more, key = { _, e -> e.exerciseId }) { i, e ->
                     GroupedRow(i, more.size, e.title, subtitle = e.line, onClick = { toggle(e.exerciseId) }, leading = { CatalogueTile(e) }, trailing = { Checkbox(e.exerciseId in picked, null) })
                 }
             }
-            BigButton(if (picked.isEmpty()) "Pick exercises" else "Add ${count(picked.size, "exercise")}", {
+            BigButton(if (picked.isEmpty()) stringResource(R.string.library_pick_exercises) else stringResource(R.string.library_add_count, pluralStringResource(R.plurals.exercises, picked.size, picked.size)), {
                 saving = true
                 nav.save(onEnd = { saving = false }) {
                     onPick(picked.map { id ->

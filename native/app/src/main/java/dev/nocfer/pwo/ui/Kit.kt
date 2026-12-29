@@ -2,6 +2,7 @@ package dev.nocfer.pwo.ui
 
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.slideInVertically
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nocfer.pwo.App
+import dev.nocfer.pwo.R
 import dev.nocfer.pwo.app
 import dev.nocfer.pwo.domain.Category
 
@@ -85,7 +88,7 @@ fun Screen(
 }
 
 @Composable
-fun BackButton(onBack: () -> Unit) = IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+fun BackButton(onBack: () -> Unit) = IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
 
 @Composable
 fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, color: Color = Pwo.Surface, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
@@ -137,7 +140,7 @@ fun GroupedRow(
     val color = if (selected) Pwo.LimeTint else Pwo.Surface
     if (onClick == null) Surface(modifier, shape, color, content = body)
     else if (onLongClick == null) Surface(onClick, modifier, shape = shape, color = color, content = body)
-    else Surface(modifier.clip(shape).combinedClickable(onLongClickLabel = "Select", onLongClick = onLongClick, onClick = onClick), color = color, content = body)
+    else Surface(modifier.clip(shape).combinedClickable(onLongClickLabel = stringResource(R.string.library_select), onLongClick = onLongClick, onClick = onClick), color = color, content = body)
 }
 
 /** The app's one big action per screen. Its corners tighten while pressed. */
@@ -171,9 +174,9 @@ fun Stepper(label: String, value: String, order: Double, onLess: () -> Unit, onM
     val haptics = rememberHaptics()
     Row(modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        FilledTonalIconButton({ haptics.tick(); onLess() }, IconButtonDefaults.shapes(), enabled = canLess) { Icon(Icons.Rounded.Remove, "Less, $label") }
+        FilledTonalIconButton({ haptics.tick(); onLess() }, IconButtonDefaults.shapes(), enabled = canLess) { Icon(Icons.Rounded.Remove, stringResource(R.string.library_less, label)) }
         Box(Modifier.widthIn(min = 64.dp), Alignment.Center) { RollingNumber(value, order, Numerals.copy(textAlign = TextAlign.Center)) }
-        FilledTonalIconButton({ haptics.tick(); onMore() }, IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Add, "More, $label") }
+        FilledTonalIconButton({ haptics.tick(); onMore() }, IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Add, stringResource(R.string.library_more, label)) }
     }
 }
 
@@ -214,7 +217,7 @@ fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, 
     title = { Text(title) },
     text = { Text(text) },
     confirmButton = { TextButton({ onDismiss(); onConfirm() }) { Text(action, color = if (destructive) Pwo.Rose else Pwo.Lime) } },
-    dismissButton = { TextButton(onDismiss) { Text("Cancel") } }
+    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }
 )
 
 /** Stored Ionicons names, drawn with Material's icons. */
@@ -235,6 +238,27 @@ fun exerciseIcon(name: String?): ImageVector = when (name) {
     "pause-circle" -> Icons.Rounded.PauseCircle
     "stop-circle" -> Icons.Rounded.StopCircle
     else -> Icons.Rounded.FitnessCenter
+}
+
+/** What [exerciseIcon] draws, for a screen reader. */
+@StringRes
+fun exerciseIconLabel(name: String): Int = when (name) {
+    "fitness" -> R.string.library_icon_fitness
+    "walk" -> R.string.library_icon_walk
+    "bicycle" -> R.string.library_icon_bicycle
+    "body" -> R.string.library_icon_body
+    "heart" -> R.string.library_icon_heart
+    "timer" -> R.string.library_icon_timer
+    "flash" -> R.string.library_icon_flash
+    "trending-up" -> R.string.library_icon_trending_up
+    "medal" -> R.string.library_icon_medal
+    "trophy" -> R.string.library_icon_trophy
+    "star" -> R.string.library_icon_star
+    "checkmark-circle" -> R.string.library_icon_checkmark
+    "play-circle" -> R.string.library_icon_play
+    "pause-circle" -> R.string.library_icon_pause
+    "stop-circle" -> R.string.library_icon_stop
+    else -> R.string.library_icon_barbell
 }
 
 val Category?.color get() = when (this) {

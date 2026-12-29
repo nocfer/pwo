@@ -65,23 +65,27 @@ class BackupTest {
     }
 
     @Test fun refusesDamagedFiles() {
+        val exercise1 = listOf(R.string.library_backup_exercise, 1)
+        val log1 = listOf(R.string.library_backup_log, 1)
         val cases = mapOf(
-            "{\"format\": \"pwo-ba" to "not a PWO backup",
-            "[{\"name\":\"x\"}]" to "not a PWO backup",
-            file.replace("\"version\":1", "\"version\":2") to "newer version",
-            file.replace("\"logs\":", "\"nope\":") to "logs are missing",
-            file.replace("\"name\":\"Squat\"", "\"name\":\"\"") to "exercise 1",
-            file.replace("\"name\":\"Squat\"", "\"name\":{}") to "exercise 1",
-            file.replace("\"id\":\"plank\"", "\"id\":\"squat\"") to "repeat an id",
-            file.replace("\"id\":\"plank\"", "\"id\":\"other\"") to "missing from the backup",
-            file.replace(",\"reps\":5", "") to "log 1",
-            file.replace("1970-01-01T00:00:02.000Z", "yesterday") to "log 1"
+            "{\"format\": \"pwo-ba" to listOf(R.string.library_backup_not_ours),
+            "[{\"name\":\"x\"}]" to listOf(R.string.library_backup_not_ours),
+            file.replace("\"version\":1", "\"version\":0") to listOf(R.string.library_backup_no_version),
+            file.replace("\"version\":1", "\"version\":2") to listOf(R.string.library_backup_newer),
+            file.replace("\"logs\":", "\"nope\":") to listOf(R.string.library_backup_missing, R.string.library_backup_logs),
+            file.replace("\"name\":\"Squat\"", "\"name\":\"\"") to listOf(R.string.library_backup_invalid) + exercise1 + R.string.library_name_missing,
+            file.replace("\"name\":\"Squat\"", "\"name\":{}") to listOf(R.string.library_backup_unreadable) + exercise1,
+            file.replace("\"id\":\"plank\"", "\"id\":\"\"") to listOf(R.string.library_backup_no_id, R.string.library_backup_exercise, 2),
+            file.replace("\"id\":\"plank\"", "\"id\":\"squat\"") to listOf(R.string.library_backup_repeated, R.string.library_backup_exercises),
+            file.replace("\"id\":\"plank\"", "\"id\":\"other\"") to listOf(R.string.library_backup_invalid, R.string.library_backup_program, 1, R.string.library_backup_unknown_exercise, "Leg Day"),
+            file.replace(",\"reps\":5", "") to listOf(R.string.library_backup_invalid) + log1 + R.string.library_backup_bad_set,
+            file.replace("1970-01-01T00:00:02.000Z", "yesterday") to listOf(R.string.library_backup_unreadable) + log1
         )
-        for ((contents, reason) in cases) {
-            val error = assertThrows(reason, BackupError::class.java) { readBackup(contents) }
-            assertTrue("${error.message} should mention $reason", reason in error.message!!)
-        }
+        for ((contents, reason) in cases) assertEquals(reason, assertThrows(BackupError::class.java) { readBackup(contents) }.text.flat())
     }
+
+    /** The ids and arguments of a Message, in order, with the Messages inside it opened up. */
+    private fun Message.flat(): List<Any> = listOf(id) + args.flatMap { if (it is Message) it.flat() else listOf(it) }
 
     @Test fun sharesAProgramWithExerciseNames() {
         val text = encodeShare(legDay, mapOf("squat" to "Squat"))
