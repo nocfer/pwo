@@ -37,9 +37,22 @@ fun HomeScreen(nav: Nav) {
         if (data == null) return@Screen
         if (data.programs.isEmpty()) {
             item {
-                Empty(Icons.Rounded.FitnessCenter, "Build your first program", "Pick the exercises, sets and rest once. Then every workout is a tap away.", "Create a program") { nav.open(ProgramEdit()) }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Pick a program to start", style = MaterialTheme.typography.headlineSmall)
+                    Text("Have a look inside, add it, and change anything you like.", color = Pwo.Subtext, style = MaterialTheme.typography.bodyLarge)
+                }
             }
-            item { TextButton({ nav.tab(Profile) }, Modifier.fillMaxWidth()) { Text("Coming from the old app? Restore a backup") } }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    STARTERS.forEachIndexed { i, p ->
+                        GroupedRow(i, STARTERS.size, p.name, subtitle = "${p.description}\n${count(p.blocks.size, "exercise")} · about ${p.estimatedMinutes()} min",
+                            onClick = { nav.open(ProgramImport(encodeShare(p, p.blocks.associate { it.exerciseId to it.exerciseName!! }))) },
+                            leading = { IconTile(Icons.Rounded.FitnessCenter, Pwo.Lime) }, trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = Pwo.Muted) })
+                    }
+                }
+            }
+            item { QuietButton("Create your own", { nav.open(ProgramEdit()) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), Icons.Rounded.Add) }
+            item { TextButton({ nav.tab(Profile) }, Modifier.fillMaxWidth()) { Text("Restore a backup") } }
             return@Screen
         }
         val first = data.byUse.first()

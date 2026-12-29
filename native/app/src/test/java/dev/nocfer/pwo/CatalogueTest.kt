@@ -22,6 +22,15 @@ class CatalogueTest {
         }
     }
 
+    @Test fun startersMatchTheCatalogue() {
+        for (program in STARTERS) for (block in program.blocks) {
+            val entry = catalogue[block.exerciseId]
+            assertEquals(entry?.title, block.exerciseName)
+            assertEquals(entry?.isTimed, block.isTimed)
+            assertEquals(program.blocks.size, decodeShare(encodeShare(program, program.blocks.associate { it.exerciseId to it.exerciseName!! })).blocks.size)
+        }
+    }
+
     @Test fun searchFindsWhatPeopleType() {
         for ((query, expected) in listOf(
             "bench press" to "Barbell Bench Press", "press bench barbell" to "Barbell Bench Press",

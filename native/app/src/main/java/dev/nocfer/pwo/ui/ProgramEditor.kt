@@ -35,7 +35,8 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
     val app = rememberApp()
     var draft by rememberSaveable(saver = programSaver) { mutableStateOf(original) }
     var open by rememberSaveable { mutableIntStateOf(-1) }
-    var picking by rememberSaveable { mutableStateOf(false) }
+    // A new Program starts from its Exercises; the form waits behind.
+    var picking by rememberSaveable { mutableStateOf(original.id.isEmpty()) }
     var discarding by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val dirty = draft != original
@@ -163,7 +164,10 @@ private fun ExercisePicker(data: Data, nav: Nav, onDismiss: () -> Unit, onPick: 
     val shown = data.exercises.filter { it.name.contains(name, ignoreCase = true) && (category == null || it.category == category) }
     val catalogue = rememberCatalogue()
     // Enough to choose from; a longer word narrows it. The whole Catalogue has its own screen.
-    val more = catalogue.rememberSearch(name, kind = category).orEmpty().asSequence().filter { data.own(it) == null }.take(30).toList()
+    val found = catalogue.rememberSearch(name, kind = category).orEmpty()
+    // Before any search the shortest names would lead, which nobody has heard of.
+    val suggested = if (name.isEmpty() && category == null) COMMON_LIFTS.mapNotNull { catalogue?.get(it) } else found
+    val more = suggested.asSequence().filter { data.own(it) == null }.take(30).toList()
     fun toggle(id: String) { haptics.tick(); picked = if (id in picked) picked - id else picked + id }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Pwo.Ink) {
         Column(Modifier.fillMaxHeight(0.92f).padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp)) {
