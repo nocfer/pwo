@@ -1,6 +1,8 @@
 package dev.nocfer.pwo.ui
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -17,7 +19,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import dev.nocfer.pwo.R
 import dev.nocfer.pwo.data.Data
 import dev.nocfer.pwo.domain.*
@@ -45,6 +49,9 @@ private val tabs = listOf<Triple<NavKey, Int, ImageVector>>(
     Triple(Home, R.string.workout_tab_home, Icons.Rounded.Home), Triple(Library, R.string.workout_tab_library, Icons.AutoMirrored.Rounded.LibraryBooks),
     Triple(Statistics, R.string.workout_tab_statistics, Icons.Rounded.BarChart), Triple(Profile, R.string.workout_tab_profile, Icons.Rounded.Person)
 )
+
+private val isTab = mapOf<String, Any>("tab" to true)
+private val AnimatedContentTransitionScope<Scene<NavKey>>.betweenTabs get() = listOf(initialState, targetState).all { "tab" in it.entries.last().metadata }
 
 /** What screens can do beyond themselves. */
 class Nav(private val stack: MutableList<NavKey>, private val message: (String) -> Unit, private val app: dev.nocfer.pwo.App) {
@@ -115,6 +122,10 @@ fun Root(openWorkout: Boolean, onOpened: () -> Unit) {
     }
     val current = stack.lastOrNull()
     val onTab = tabs.any { it.first == current }
+    // The last tab and its bar's height stay as they were while a screen covers them, so nothing moves on the way there and back.
+    var tab by remember { mutableStateOf<NavKey?>(Home) }
+    if (onTab) tab = current
+    var barHeight by remember { mutableStateOf(0.dp) }
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
@@ -122,30 +133,42 @@ fun Root(openWorkout: Boolean, onOpened: () -> Unit) {
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar, if (onTab) Modifier else Modifier.navigationBarsPadding().padding(bottom = 72.dp)) },
         bottomBar = {
-            AnimatedVisibility(onTab, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            AnimatedVisibility(onTab, enter = slideInVertically(spatial) { it }, exit = slideOutVertically(spatial) { it }) {
                 Column {
                     // Home already leads with it, so there it only adds the countdown.
-                    AnimatedVisibility(workout != null && (current != Home || workout.rest != null)) { workout?.let { ActiveWorkoutBar(it) { nav.open(Workout) } } }
+                    AnimatedVisibility(workout != null && (tab != Home || workout.rest != null), enter = slideInVertically(spatial) { it } + fadeIn(effects)) { workout?.let { ActiveWorkoutBar(it) { nav.open(Workout) } } }
                     ShortNavigationBar(containerColor = Pwo.Surface) {
                         tabs.forEach { (key, label, icon) ->
-                            ShortNavigationBarItem(current == key, { nav.tab(key) }, { Icon(icon, null) }, { Text(stringResource(label)) })
+                            ShortNavigationBarItem(tab == key, { nav.tab(key) }, { Icon(icon, null) }, { Text(stringResource(label)) })
                         }
                     }
                 }
             }
         }
     ) { padding ->
+        if (onTab) barHeight = padding.calculateBottomPadding()
+        // Only the tabs make room for the bar; it slides away over the other screens. A tab on its way out keeps the room it had.
+        val aboveBar: @Composable (NavKey, @Composable () -> Unit) -> Unit = { key, screen ->
+            var height by remember { mutableStateOf(barHeight) }
+            if (tab == key) height = barHeight
+            val room = PaddingValues(bottom = height)
+            Box(Modifier.padding(room).consumeWindowInsets(room)) { screen() }
+        }
         NavDisplay(
             backStack = stack,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             onBack = { nav.back() },
-            transitionSpec = { (slideInHorizontally(spatial) { it / 8 } + fadeIn(effects)) togetherWith fadeOut(effects) },
-            popTransitionSpec = { fadeIn(effects) togetherWith (slideOutHorizontally(spatial) { it / 8 } + fadeOut(effects)) },
+            // The tabs are side by side, not one inside another, so between them nothing slides.
+            transitionSpec = { (if (betweenTabs) fadeIn(effects) else slideInHorizontally(spatial) { it / 8 } + fadeIn(effects)) togetherWith fadeOut(effects) },
+            popTransitionSpec = { fadeIn(effects) togetherWith (if (betweenTabs) fadeOut(effects) else slideOutHorizontally(spatial) { it / 8 } + fadeOut(effects)) },
+            // The finger can hold this one anywhere, so it never shows two screens through each other.
+            predictivePopTransitionSpec = { edge ->
+                EnterTransition.None togetherWith slideOutHorizontally(tween(300, easing = LinearEasing)) { if (edge == NavigationEvent.EDGE_RIGHT) -it else it }
+            },
             entryProvider = entryProvider {
-                entry<Home> { HomeScreen(nav) }
-                entry<Library> { LibraryScreen(nav) }
-                entry<Statistics> { StatisticsScreen() }
-                entry<Profile> { ProfileScreen(nav) }
+                entry<Home>(metadata = isTab) { aboveBar(it) { HomeScreen(nav) } }
+                entry<Library>(metadata = isTab) { aboveBar(it) { LibraryScreen(nav) } }
+                entry<Statistics>(metadata = isTab) { aboveBar(it) { StatisticsScreen() } }
+                entry<Profile>(metadata = isTab) { aboveBar(it) { ProfileScreen(nav) } }
                 entry<Workout> { WorkoutScreen(nav) }
                 entry<ProgramDetail> { ProgramDetailScreen(it.id, nav) }
                 entry<ProgramEdit> { ProgramEditor(it.id, nav) }

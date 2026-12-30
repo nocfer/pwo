@@ -70,12 +70,14 @@ fun WorkoutScreen(nav: Nav) {
         app.workout.load().join()
         if (app.workout.state.value == null && app.workout.finished.value == null) nav.close(Workout)
     }
-    // The last Workout stays drawn while the screen leaves.
-    var shown by remember { mutableStateOf(state) }
-    if (state != null) shown = state
-    AnimatedContent(finished, transitionSpec = { fadeIn() + scaleIn(initialScale = 0.94f) togetherWith fadeOut() }, label = "recap") { done ->
+    // The last Workout, with the history it was compared to, and its recap stay drawn while the screen leaves.
+    var shown by remember { mutableStateOf(state to data) }
+    if (state != null) shown = state to data
+    var recap by remember { mutableStateOf(finished) }
+    if (finished != null) recap = finished else if (state != null) recap = null
+    AnimatedContent(recap, transitionSpec = { fadeIn() + scaleIn(initialScale = 0.94f) togetherWith fadeOut() }, label = "recap") { done ->
         if (done != null) Recap(done, data) { nav.close(Workout); app.workout.closeRecap() }
-        else shown?.let { InWorkout(it, data, nav) } ?: Box(Modifier.fillMaxSize())
+        else shown.first?.let { InWorkout(it, shown.second, nav) } ?: Box(Modifier.fillMaxSize())
     }
 }
 

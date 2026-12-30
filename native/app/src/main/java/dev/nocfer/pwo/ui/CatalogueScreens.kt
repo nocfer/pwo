@@ -19,13 +19,17 @@ import androidx.compose.ui.unit.dp
 import dev.nocfer.pwo.R
 import dev.nocfer.pwo.domain.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 
 /** Null while it is read, which happens once, when a screen first needs it. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 fun rememberCatalogue(): Catalogue? {
     val app = rememberApp()
-    return produceState<Catalogue?>(null) { value = app.catalogue.await() }.value
+    // There from the first frame once it's been read: a screen that starts empty has no width to slide in by.
+    val read = remember { app.catalogue }
+    return produceState(if (read.isCompleted) read.getCompleted() else null) { value = read.await() }.value
 }
 
 /** Searches off the main thread. Null until the first result; a later one replaces it in place. */

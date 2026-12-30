@@ -128,8 +128,12 @@ fun ProgramDetailScreen(id: String, nav: Nav) {
     val app = rememberApp()
     val data = rememberData()
     val workout = rememberWorkout()
-    val program = data?.programs?.find { it.id == id }
-    LaunchedEffect(data != null && program == null) { if (data != null && program == null) nav.back() }
+    val found = data?.programs?.find { it.id == id }
+    LaunchedEffect(data != null && found == null) { if (data != null && found == null) nav.back() }
+    // A deleted Program stays drawn while the screen leaves.
+    var last by remember { mutableStateOf(found) }
+    if (found != null) last = found
+    val program = last
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     if (data == null || program == null) return
