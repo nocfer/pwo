@@ -94,11 +94,29 @@ class WorkoutTest {
         assertSame(two, two.on(Action.Edit(SetRef(0, 0))))
     }
 
-    @Test fun loggingTheLastSetFinishes() {
-        val done = state(exercise("a", set(Completed), set(Active)), set = 1).on(Action.Confirm(SetRef(0, 1), 9999))
-        assertEquals(9999L, done.completedAt)
-        assertNull(done.rest)
-        assertEquals(listOf(Completed, Completed), done.statuses()[0])
+    @Test fun theLastSetWaitsForTheUserToFinish() {
+        val last = state(exercise("a", set(Completed), set(Active)), set = 1)
+        for (done in listOf(last.on(Action.Confirm(SetRef(0, 1), 9999)), last.on(Action.Skip(SetRef(0, 1))))) {
+            assertFalse(done.isCompleted)
+            assertTrue(done.isAllDone)
+            assertNull(done.current)
+            assertNull(done.rest)
+        }
+        val done = last.on(Action.Confirm(SetRef(0, 1), 9999))
+        assertEquals("the wait doesn't count as training", 9999L, done.on(Action.Finish(500_000)).completedAt)
+        val more = done.on(Action.AddSet(0))
+        assertEquals(listOf(Completed, Completed, Active), more.statuses()[0])
+        assertEquals(SetRef(0, 2), more.current)
+    }
+
+    @Test fun lookingBackKeepsTheNextSetInSight() {
+        val s = state(exercise("a", set(Completed), set(Completed)), exercise("b", set(Completed), set(Active)), exercise("c", set()), exercise = 1, set = 1)
+        for (back in listOf(s.on(Action.Expand(0)), s.on(Action.Edit(SetRef(0, 1))), s.on(Action.Edit(SetRef(1, 0))))) {
+            assertEquals(SetRef(1, 1), back.current)
+            assertEquals(2, back.nextExercise)
+            val logged = back.on(Action.Confirm(SetRef(1, 1), 5000))
+            assertEquals(listOf(listOf(Completed, Completed), listOf(Completed, Completed), listOf(Active)), logged.statuses())
+        }
     }
 
     @Test fun finishSkipsWhatIsLeftAndRevertsEdits() {
@@ -108,7 +126,7 @@ class WorkoutTest {
     }
 
     @Test fun skippingADifferentSetKeepsTheActiveOne() {
-        val next = two.on(Action.Skip(SetRef(1, 0), 0))
+        val next = two.on(Action.Skip(SetRef(1, 0)))
         assertEquals(listOf(listOf(Active, Pending, Pending), listOf(Skipped, Pending)), next.statuses())
         assertEquals(0, next.exerciseIndex)
     }
@@ -166,10 +184,10 @@ class WorkoutTest {
         assertNull(state(exercise("a", set(Active))).nextExercise)
     }
 
-    @Test fun startFillsSetsFromTheLastTimeThenTheProgram() {
+    @Test fun startTakesRepsFromTheProgramAndWeightFromTheLastTime() {
         val program = Program("p", "Push", blocks = listOf(
             Block("bench", sets = 3, targetReps = PerSet(listOf(12, 10), true), restBetweenSets = PerSet(listOf(90, 60), true)),
-            Block("fly", sets = 2, targetReps = PerSet(15)), Block("plank", durationSeconds = 45)
+            Block("fly", sets = 2, targetReps = PerSet(15)), Block("plank", durationSeconds = 45), Block("free", sets = 1)
         ), initialWarmup = Warmup(300))
         val fresh = startWorkout(program, mapOf("bench" to "Bench"), emptyMap(), 1000)
         assertEquals(listOf(12, 10, 10), fresh.exercises[0].sets.map { it.reps })
@@ -178,8 +196,35 @@ class WorkoutTest {
         assertEquals(listOf("Bench", "fly"), fresh.exercises.take(2).map { it.name })
         assertEquals(45, fresh.exercises[2].sets.single().durationSeconds)
         assertEquals(RestTimer(1000, 300_000, isWarmup = true), fresh.rest)
-        val again = startWorkout(program, emptyMap(), mapOf("bench" to Prefill(8, 185.0)), 0)
-        assertTrue(again.exercises[0].sets.all { it.reps == 8 && it.weight == 185.0 })
+        val again = startWorkout(program, emptyMap(), mapOf("bench" to Prefill(8, 185.0), "free" to Prefill(7, 0.0)), 0)
+        assertEquals(listOf(12, 10, 10), again.exercises[0].sets.map { it.reps })
+        assertTrue(again.exercises[0].sets.all { it.weight == 185.0 })
+        assertEquals(7, again.exercises[3].sets.single().reps)
+    }
+
+    @Test fun theProgramCanTakeTheRepsThatWereDone() {
+        val program = Program("p", "Pull", blocks = listOf(
+            Block("a", sets = 2, targetReps = PerSet(10)), Block("b", sets = 3, targetReps = PerSet(10)),
+            Block("a", sets = 1, targetReps = PerSet(5)), Block("free", sets = 1), Block("plank", durationSeconds = 45)))
+        val start = startWorkout(program, emptyMap(), emptyMap(), 0)
+        fun WorkoutState.log(e: Int, s: Int, reps: Int) = on(Action.Change(SetRef(e, s), reps, 0.0), Action.Confirm(SetRef(e, s), 1))
+        val same = start.log(0, 0, 10).log(0, 1, 10).log(1, 0, 0).log(3, 0, 20).on(Action.Confirm(SetRef(4, 0), 1), Action.Finish(9))
+        assertNull("skipped, zero, free and held Sets change nothing", program.withRepsOf(same))
+        // The second "a" moves up before it is done.
+        val done = start.on(Action.Move(1, 2)).log(0, 0, 12).log(0, 1, 12).log(1, 0, 6).log(2, 0, 11).on(Action.AddSet(2), Action.Finish(9))
+        val updated = program.withRepsOf(done)!!
+        assertEquals(listOf(PerSet(12), PerSet(listOf(11, 10, 10), true), PerSet(6), null, null), updated.blocks.map { it.targetReps })
+        assertNull(updated.withRepsOf(done))
+        val saved = start.copy(exercises = start.exercises.map { it.copy(block = null) }).log(0, 0, 12).on(Action.Finish(9))
+        assertEquals("started before Workouts knew their Blocks", PerSet(listOf(12, 10), true), program.withRepsOf(saved)!!.blocks[0].targetReps)
+        assertNull("another Exercise is there now", program.copy(blocks = listOf(Block("z", targetReps = PerSet(1)))).withRepsOf(done))
+    }
+
+    @Test fun atBodyweightTheBestIsTheReps() {
+        val old = listOf(Log("l", "p", "P", 0, 1, listOf(LogSet("a", "A", 1, 0.0, 10))))
+        fun row(reps: Int) = state(exercise("a", set(Completed, reps, 0.0))).recap(old.prs()).single()
+        assertEquals(12, row(12).exercise.topReps)
+        assertEquals(listOf(true, false), listOf(row(12).isPR, row(10).isPR))
     }
 
     @Test fun recapFlagsOnlyRealPRs() {
@@ -191,8 +236,8 @@ class WorkoutTest {
             LogSet("a", "A", 1, 150.0, 5), LogSet("p", "P", 1, durationSeconds = 60))))
         val rows = done.recap(old.prs())
         assertEquals(listOf(true, false, true, false), rows.map { it.isPR })
-        assertEquals(RecapRow("A", done = 1, skipped = 1, top = "160 kg", isPR = true), rows[0])
-        assertEquals(RecapRow("P", done = 1, skipped = 0, top = "1:10", isPR = true), rows[2])
+        assertEquals(RecapRow(done.exercises[0], done = 1, skipped = 1, isPR = true), rows[0])
+        assertEquals(RecapRow(done.exercises[2], done = 1, skipped = 0, isPR = true), rows[2])
         assertEquals(listOf(0, 2), listOf(rows[3].done, rows[3].skipped))
         assertEquals(2300.0, done.volume, 0.0)
     }

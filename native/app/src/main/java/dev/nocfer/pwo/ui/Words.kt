@@ -37,6 +37,17 @@ fun Resources.summary(block: Block): String {
     return if (block.setCount > 1) "${block.setCount} × $work" else work.replaceFirstChar { it.uppercase() }
 }
 
+/** "100 kg × 5", or "5 reps" at bodyweight. */
+fun Resources.effort(weight: Double, reps: Int): String =
+    if (weight > 0) "${formatKg(weight)}\u00A0kg\u00A0×\u00A0$reps" else getString(R.string.workout_reps_short, reps)
+
+/** The best of what was done: "top 100 kg", "top 12 reps" at bodyweight, or "top 1:10". */
+fun Resources.top(exercise: WorkoutExercise): String = getString(R.string.workout_top, when {
+    exercise.isTimed -> formatClock(exercise.topHold * 1000L)
+    exercise.topWeight > 0 -> "${formatKg(exercise.topWeight)} kg"
+    else -> getString(R.string.workout_reps_short, exercise.topReps)
+})
+
 /** "5 exercises · about 34 min" */
 fun Resources.size(program: Program): String =
     getString(R.string.exercises_and_minutes, count(R.plurals.exercises, program.blocks.size), program.estimatedMinutes())

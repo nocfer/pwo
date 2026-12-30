@@ -231,6 +231,8 @@ class Store(context: Context, private val media: MediaFiles) {
     suspend fun activeWorkout(): WorkoutState? = dao.activeWorkout()?.let { json.decodeFromString<WorkoutState>(it) }
     suspend fun saveActive(state: WorkoutState) = dao.put(ActiveWorkoutRow(json = json.encodeToString(WorkoutState.serializer(), state)))
 
+    suspend fun discardActive() = dao.clearActiveWorkout()
+
     /** Writes the Log and clears the in-flight Workout together, so neither can be lost alone. */
     suspend fun finish(state: WorkoutState) = db.withTransaction {
         state.toLog()?.let { add(it) }

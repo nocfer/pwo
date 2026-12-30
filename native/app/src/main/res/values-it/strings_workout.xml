@@ -27,9 +27,8 @@
     <string name="workout_next">Poi: %1$s</string>
     <string name="workout_set_of">Serie %1$d di %2$d · %3$s</string>
     <string name="workout_log_set">Segna serie</string>
-    <string name="workout_log_and_finish">Segna e termina</string>
     <string name="workout_next_exercise">Prossimo esercizio</string>
-    <string name="workout_pick_next">Scegli il prossimo esercizio</string>
+    <string name="workout_finish">Termina allenamento</string>
     <string name="workout_all_sets_done">Tutte le serie fatte</string>
     <string name="workout_pause">Pausa</string>
     <string name="workout_resume">Riprendi</string>
@@ -41,6 +40,13 @@
     <string name="workout_end_question">Terminare l\'allenamento?</string>
     <string name="workout_end_nothing">Non hai ancora segnato niente, quindi questo allenamento non verrà salvato.</string>
     <string name="workout_end_all_done">Tutto quello che hai segnato viene salvato.</string>
+    <string name="workout_keep_going">Continua</string>
+    <string name="workout_discard_question">Scartare l\'allenamento?</string>
+    <plurals name="workout_discard_sets">
+        <item quantity="one">La serie che hai segnato andrà persa.</item>
+        <item quantity="many">Le %1$d serie che hai segnato andranno perse.</item>
+        <item quantity="other">Le %1$d serie che hai segnato andranno perse.</item>
+    </plurals>
     <plurals name="workout_end_sets_left">
         <item quantity="one">Manca ancora %1$d serie. Viene salvato solo quello che hai segnato.</item>
         <item quantity="many">Mancano ancora %1$d serie. Viene salvato solo quello che hai segnato.</item>
@@ -109,10 +115,14 @@
         <item quantity="many">%1$d serie saltate</item>
         <item quantity="other">%1$d serie saltate</item>
     </plurals>
+    <string name="workout_update_program">Aggiornare il programma?</string>
+    <string name="workout_update_program_text">Hai fatto ripetizioni diverse da quelle di %1$s. Vuoi usarle dalla prossima volta?</string>
+    <string name="workout_update">Aggiorna</string>
+    <string name="workout_leave_program">Lascia così</string>
     <!-- Statistics -->
     <string name="workout_share_title">I miei allenamenti, %1$s</string>
     <string name="workout_share_week">Questa settimana: %1$s, %2$s</string>
-    <string name="workout_share_all">In totale: %1$s, %2$s rip., %3$s kg</string>
+    <string name="workout_share_all">In totale: %1$s, %2$s rip.</string>
     <string name="workout_share_report">Condividi il riepilogo</string>
     <string name="workout_empty_title">Ancora niente da mostrare</string>
     <string name="workout_empty_text">Finisci un allenamento e i tuoi progressi partono da qui.</string>

@@ -26,7 +26,7 @@ import dev.nocfer.pwo.domain.WorkoutSet
 import dev.nocfer.pwo.domain.WorkoutState
 import dev.nocfer.pwo.domain.formatClock
 import dev.nocfer.pwo.domain.formatCountdown
-import dev.nocfer.pwo.domain.formatKg
+import dev.nocfer.pwo.ui.effort
 import kotlinx.coroutines.launch
 
 /**
@@ -84,7 +84,7 @@ class RestAlerts(private val context: Context) {
             notifications.cancel(REST_OVER_ID)
             return
         }
-        val showing = listOf(state.id, state.rest, state.current, state.set, state.openSets, state.totalSets, state.nextExercise)
+        val showing = listOf(state.id, state.rest, state.current, state.current?.let(state::setAt), state.openSets, state.totalSets, state.nextExercise)
         if (showing != shown) {
             shown = showing
             // Whatever changed, "Rest over" is old news.
@@ -155,23 +155,23 @@ class RestAlerts(private val context: Context) {
     }
 
     private fun NotificationCompat.Builder.working(state: WorkoutState) {
-        val set = state.set
         val at = state.current
+        val set = at?.let(state::setAt)
         setColor(LIME)
         setUsesChronometer(true)
         setShowWhen(true)
         setWhen(state.startedAt)
         if (at != null && set != null) {
-            setContentTitle(state.exercise?.name)
-            setContentText(context.getString(R.string.workout_set_of, at.set + 1, state.exercise?.sets?.size, set.target(context.resources)))
+            val exercise = state.exercises[at.exercise]
+            setContentTitle(exercise.name)
+            setContentText(context.getString(R.string.workout_set_of, at.set + 1, exercise.sets.size, set.target(context.resources)))
             setSubText(state.programName)
-            val shown = ShownSet(state.id, at)
-            // The last Set ends the Workout, and only an activity can show its recap.
-            if (state.openSets == 1) addAction(0, context.getString(R.string.workout_log_and_finish), openApp(LOG_AND_FINISH, shown.toUri()))
-            else addAction(0, context.getString(R.string.workout_log_set), button(LOG, shown.toUri()))
+            addAction(0, context.getString(R.string.workout_log_set), button(LOG, ShownSet(state.id, at).toUri()))
         } else {
             setContentTitle(state.programName)
-            setContentText(context.getString(if (state.openSets > 0) R.string.workout_pick_next else R.string.workout_all_sets_done))
+            setContentText(context.getString(R.string.workout_all_sets_done))
+            // The app asks whether to finish, keep going or discard.
+            addAction(0, context.getString(R.string.workout_finish), openApp())
         }
         if (state.nextExercise != null) addAction(0, context.getString(R.string.workout_next_exercise), button(NEXT))
         val resolved = state.totalSets - state.openSets
@@ -193,9 +193,9 @@ class RestAlerts(private val context: Context) {
         if (canNotify(context)) notifications.notify(id, notification)
     }
 
-    private fun openApp(action: String = OPEN_WORKOUT, data: Uri? = null) = PendingIntent.getActivity(
+    private fun openApp() = PendingIntent.getActivity(
         context, 0,
-        Intent(context, MainActivity::class.java).setAction(action).setData(data).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        Intent(context, MainActivity::class.java).setAction(OPEN_WORKOUT).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
@@ -210,7 +210,6 @@ class RestAlerts(private val context: Context) {
         const val ONGOING = "workout_live"
         const val REST_OVER = "rest_over"
         const val OPEN_WORKOUT = "dev.nocfer.pwo.OPEN_WORKOUT"
-        const val LOG_AND_FINISH = "dev.nocfer.pwo.LOG_AND_FINISH"
         const val LOG = "dev.nocfer.pwo.LOG_SET"
         const val NEXT = "dev.nocfer.pwo.NEXT_EXERCISE"
         const val PAUSE = "dev.nocfer.pwo.PAUSE_REST"
@@ -235,12 +234,13 @@ class RestAlerts(private val context: Context) {
 
 /** "Set 2 · Squat · 100 kg × 5" */
 fun WorkoutState.nextUp(resources: Resources): String {
-    val set = set ?: return programName
-    return resources.getString(R.string.workout_next_up, setIndex + 1, exercise?.name, set.target(resources))
+    val at = current ?: return resources.getString(R.string.workout_all_sets_done)
+    val exercise = exercises[at.exercise]
+    return resources.getString(R.string.workout_next_up, at.set + 1, exercise.name, exercise.sets[at.set].target(resources))
 }
 
 private fun WorkoutSet.target(resources: Resources) =
-    durationSeconds?.let { resources.getString(R.string.workout_hold_target, formatClock(it * 1000L)) } ?: "${formatKg(weight)}\u00A0kg\u00A0×\u00A0$reps"
+    durationSeconds?.let { resources.getString(R.string.workout_hold_target, formatClock(it * 1000L)) } ?: resources.effort(weight, reps)
 
 /** The alarm and the notification buttons. Runs in a fresh process if the app was killed. */
 class RestReceiver : BroadcastReceiver() {

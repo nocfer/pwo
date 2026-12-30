@@ -76,7 +76,7 @@ fun WorkoutScreen(nav: Nav) {
     var recap by remember { mutableStateOf(finished) }
     if (finished != null) recap = finished else if (state != null) recap = null
     AnimatedContent(recap, transitionSpec = { fadeIn() + scaleIn(initialScale = 0.94f) togetherWith fadeOut() }, label = "recap") { done ->
-        if (done != null) Recap(done, data) { nav.close(Workout); app.workout.closeRecap() }
+        if (done != null) Recap(done, data, nav) { nav.close(Workout); app.workout.closeRecap() }
         else shown.first?.let { InWorkout(it, shown.second, nav) } ?: Box(Modifier.fillMaxSize())
     }
 }
@@ -89,6 +89,9 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
     val haptics = rememberHaptics()
     val dispatch: (Action) -> Unit = { app.workout.dispatch(it) }
     var ending by rememberSaveable { mutableStateOf(false) }
+    var discarding by rememberSaveable { mutableStateOf(false) }
+    // The last Set never ends the Workout by itself: it asks, and asks again on the way back in.
+    LifecycleResumeEffect(state.isAllDone) { if (state.isAllDone) ending = true; onPauseOrDispose {} }
     val list = rememberLazyListState()
     LaunchedEffect(state.exerciseIndex) { list.animateScrollToItem(if (state.exerciseIndex == 0) 0 else state.exerciseIndex + 1) }
 
@@ -130,18 +133,31 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
                 val entry = data?.exerciseById?.get(exercise.exerciseId)?.let { catalogue?.of(it) }
                 ExerciseCard(i, exercise, state, data, dispatch, entry?.let { { nav.open(CatalogueDetail(it.exerciseId)) } }, Modifier.animateItem())
             }
+            if (state.isAllDone) item(key = "finish") { BigButton(stringResource(R.string.workout_finish), { ending = true }, Modifier.fillMaxWidth().animateItem()) }
         }
     }
 
-    if (ending) Confirm(
-        stringResource(R.string.workout_end_question),
-        when {
-            state.doneSets == 0 -> stringResource(R.string.workout_end_nothing)
-            state.openSets > 0 -> pluralStringResource(R.plurals.workout_end_sets_left, state.openSets, state.openSets)
-            else -> stringResource(R.string.workout_end_all_done)
+    if (ending) AlertDialog(
+        onDismissRequest = { ending = false },
+        title = { Text(stringResource(R.string.workout_end_question)) },
+        text = {
+            Text(when {
+                state.doneSets == 0 -> stringResource(R.string.workout_end_nothing)
+                state.openSets > 0 -> pluralStringResource(R.plurals.workout_end_sets_left, state.openSets, state.openSets)
+                else -> stringResource(R.string.workout_end_all_done)
+            })
         },
-        stringResource(if (state.doneSets == 0) R.string.discard else R.string.workout_end),
-        onConfirm = { dispatch(Action.Finish(System.currentTimeMillis())) }, onDismiss = { ending = false }
+        confirmButton = {
+            if (state.doneSets > 0) TextButton({ ending = false; dispatch(Action.Finish(System.currentTimeMillis())) }) { Text(stringResource(R.string.workout_end)) }
+        },
+        dismissButton = {
+            TextButton({ ending = false; if (state.doneSets > 0) discarding = true else app.workout.discard() }) { Text(stringResource(R.string.discard), color = Pwo.Rose) }
+            TextButton({ ending = false }) { Text(stringResource(R.string.workout_keep_going)) }
+        }
+    )
+    if (discarding) Confirm(
+        stringResource(R.string.workout_discard_question), pluralStringResource(R.plurals.workout_discard_sets, state.doneSets, state.doneSets), stringResource(R.string.discard),
+        onConfirm = { app.workout.discard() }, onDismiss = { discarding = false }
     )
 }
 
@@ -152,7 +168,7 @@ private fun Progress(state: WorkoutState) = Column(Modifier.padding(start = 4.dp
     LinearWavyProgressIndicator({ done.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), trackColor = Pwo.Raised)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         Text(pluralStringResource(R.plurals.workout_done_of, state.doneSets, state.doneSets, state.totalSets), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.workout_lifted, "%,.0f".format(state.volume)), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+        if (state.volume > 0) Text(stringResource(R.string.workout_lifted, "%,.0f".format(state.volume)), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -238,7 +254,7 @@ private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutSt
                     IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.workout_more_for, exercise.name), tint = Pwo.Subtext) }
                     DropdownMenu(menu, { menu = false }) {
                         if (onHowTo != null) DropdownMenuItem({ Text(stringResource(R.string.workout_how_to)) }, { menu = false; onHowTo() })
-                        if (current != null) DropdownMenuItem({ Text(stringResource(R.string.workout_skip_set, current.set + 1)) }, { menu = false; dispatch(Action.Skip(current, System.currentTimeMillis())) })
+                        if (current != null) DropdownMenuItem({ Text(stringResource(R.string.workout_skip_set, current.set + 1)) }, { menu = false; dispatch(Action.Skip(current)) })
                         if (canMove(index - 1)) DropdownMenuItem({ Text(stringResource(R.string.workout_move_up)) }, { menu = false; dispatch(Action.Move(index, index - 1)) })
                         if (canMove(index + 1)) DropdownMenuItem({ Text(stringResource(R.string.workout_move_down)) }, { menu = false; dispatch(Action.Move(index, index + 1)) })
                     }
@@ -252,9 +268,8 @@ private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutSt
 private fun Resources.collapsedLine(exercise: WorkoutExercise): String {
     val done = exercise.completed.size
     val top = when {
-        done > 0 && exercise.isTimed -> getString(R.string.workout_top, formatClock(exercise.topHold * 1000L))
-        done > 0 -> getString(R.string.workout_top, "${formatKg(exercise.topWeight)} kg")
-        else -> exercise.sets.firstOrNull()?.let { s -> s.durationSeconds?.let { getString(R.string.hold_length, formatClock(it * 1000L)) } ?: "${formatKg(s.weight)} kg × ${s.reps}" }
+        done > 0 -> top(exercise)
+        else -> exercise.sets.firstOrNull()?.let { s -> s.durationSeconds?.let { getString(R.string.hold_length, formatClock(it * 1000L)) } ?: effort(s.weight, s.reps) }
     }
     return listOfNotNull(getQuantityString(R.plurals.workout_of_sets, exercise.sets.size, done, exercise.sets.size), top).joinToString(" · ")
 }
@@ -289,6 +304,9 @@ private fun Sets(index: Int, exercise: WorkoutExercise, state: WorkoutState, las
         TextButton({ haptics.tick(); dispatch(Action.AddSet(index)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Icon(Icons.Rounded.Add, null, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.workout_add_set))
         }
+        // Looking back at a finished Exercise must not be a dead end.
+        val next = state.current?.exercise
+        if (next != null && next != index && exercise.sets.all { it.isLocked }) QuietButton(stringResource(R.string.workout_next_exercise), { haptics.tick(); dispatch(Action.Expand(next)) }, Modifier.fillMaxWidth().heightIn(min = 48.dp))
     }
 }
 
@@ -309,7 +327,7 @@ private fun SetRow(i: Int, set: WorkoutSet, last: LogSet?, dispatch: (Action) ->
         Box(Modifier.width(4.dp).fillMaxHeight().background(if (current) Pwo.Lime else Color.Transparent))
         Text("${i + 1}", Modifier.width(36.dp), color = if (current) Pwo.Lime else Pwo.Muted, style = Numerals, textAlign = TextAlign.Center)
         Text(
-            last?.let { l -> l.durationSeconds?.let { formatClock(it * 1000L) } ?: "${formatKg(l.weight ?: 0.0)} × ${l.reps}" } ?: "–",
+            last?.let { l -> l.durationSeconds?.let { formatClock(it * 1000L) } ?: l.weight?.takeIf { it > 0 }?.let { "${formatKg(it)} × ${l.reps}" } ?: LocalResources.current.effort(0.0, l.reps ?: 0) } ?: "–",
             Modifier.weight(1f), color = Pwo.Muted, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, maxLines = 1
         )
         val focus = { if (set.status == SetStatus.Pending) dispatch(Action.Expand(at.exercise, at.set)) }
@@ -327,9 +345,11 @@ private fun SetRow(i: Int, set: WorkoutSet, last: LogSet?, dispatch: (Action) ->
 /** A number edited in place. An empty field keeps the last value. */
 @Composable
 private fun NumberField(value: Double, label: String, editable: Boolean, decimal: Boolean, width: Int, onFocus: () -> Unit, onChange: (Double) -> Unit) {
+    // No weight reads as none, not as a lift of 0 kg.
+    val resting = if (decimal && value == 0.0) "–" else formatKg(value)
     val box = Modifier.width(width.dp).padding(horizontal = 4.dp).height(44.dp)
     if (!editable) {
-        Box(box, Alignment.Center) { Text(formatKg(value), color = Pwo.Subtext, style = Numerals, maxLines = 1) }
+        Box(box, Alignment.Center) { Text(resting, color = Pwo.Subtext, style = Numerals, maxLines = 1) }
         return
     }
     val focusManager = LocalFocusManager.current
@@ -338,7 +358,7 @@ private fun NumberField(value: Double, label: String, editable: Boolean, decimal
     // Selected whole on focus, so typing replaces it. After a frame, or the tap's own cursor wins.
     LaunchedEffect(focused) { if (focused) { withFrameNanos {}; text = text.copy(selection = TextRange(0, text.text.length)) } }
     BasicTextField(
-        if (focused) text else TextFieldValue(formatKg(value)),
+        if (focused) text else TextFieldValue(resting),
         { next ->
             val clean = next.text.replace(Regex("[.,]"), decimalMark().toString())
             val valid = if (decimal) Regex("\\d{0,4}([.,]\\d{0,2})?") else Regex("\\d{0,4}")

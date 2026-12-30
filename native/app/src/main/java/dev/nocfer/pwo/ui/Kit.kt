@@ -10,11 +10,13 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -215,12 +217,12 @@ fun Empty(icon: ImageVector, title: String, text: String, action: String? = null
     }
 
 @Composable
-fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit, destructive: Boolean = true) = AlertDialog(
+fun Confirm(title: String, text: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit, destructive: Boolean = true, dismiss: String = stringResource(R.string.cancel)) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title) },
-    text = { Text(text) },
+    text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
     confirmButton = { TextButton({ onDismiss(); onConfirm() }) { Text(action, color = if (destructive) Pwo.Rose else Pwo.Lime) } },
-    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } }
+    dismissButton = { TextButton(onDismiss) { Text(dismiss) } }
 )
 
 /** Stored Ionicons names, drawn with Material's icons. */

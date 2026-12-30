@@ -35,12 +35,15 @@ data class WorkoutExercise(
     val name: String,
     val sets: List<WorkoutSet>,
     val restMs: Long? = null,
-    val note: String? = null
+    val note: String? = null,
+    /** Its Block's place in the Program, which moving it within the Workout doesn't change. */
+    val block: Int? = null
 ) {
     val isTimed get() = sets.any { it.isTimed }
     val isUntouched get() = sets.all { it.status == SetStatus.Pending }
     val completed get() = sets.filter { it.status == SetStatus.Completed }
     val topWeight get() = completed.maxOfOrNull { it.confirmedWeight ?: it.weight } ?: 0.0
+    val topReps get() = completed.maxOfOrNull { it.confirmedReps ?: it.reps } ?: 0
     val topHold get() = completed.maxOfOrNull { it.confirmedDurationSeconds ?: it.durationSeconds ?: 0 } ?: 0
 }
 
@@ -75,18 +78,26 @@ data class WorkoutState(
     val isCompleted get() = completedAt != null
     val exercise get() = exercises.getOrNull(exerciseIndex)
     val set get() = exercise?.sets?.getOrNull(setIndex)
-    /** The Set to do now, or null when the open Exercise has none left. */
-    val current get() = SetRef(exerciseIndex, setIndex).takeIf { set?.isOpen == true }
-    /** The next Exercise with something left to do, wrapping round. */
-    val nextExercise get() = (1 until exercises.size).map { (exerciseIndex + it) % exercises.size }
+    /**
+     * The Set to do now, or null when none is left. While a finished Exercise is open or a logged
+     * Set is being corrected, it is the one that comes after.
+     */
+    val current get() = SetRef(exerciseIndex, setIndex).let { if (set?.isOpen == true) it else nextPending(exercises, it) }
+    /** The Exercise after the current one with something left to do, wrapping round. */
+    val nextExercise get() = (current?.exercise ?: exerciseIndex).let { from -> (1 until exercises.size).map { (from + it) % exercises.size } }
         .firstOrNull { i -> exercises[i].sets.any { it.isOpen } }
+    /** Nothing left to do or correct. It still goes on until the user finishes it. */
+    val isAllDone get() = exercises.all { e -> e.sets.all { it.isLocked } }
     val totalSets get() = exercises.sumOf { it.sets.size }
     val doneSets get() = exercises.sumOf { it.completed.size }
     val openSets get() = exercises.sumOf { e -> e.sets.count { it.isOpen } }
+    val reps get() = exercises.sumOf { e -> e.completed.filterNot { it.isTimed }.sumOf { it.confirmedReps ?: it.reps } }
     val volume get() = exercises.sumOf { e ->
         e.completed.filterNot { it.isTimed }.sumOf { (it.confirmedWeight ?: it.weight) * (it.confirmedReps ?: it.reps) }
     }
 
+    /** The Exercise made from a Program's Block. A Workout saved by an older version only has its order to go by. */
+    fun ofBlock(block: Int) = exercises.withIndex().find { (i, e) -> (e.block ?: i) == block }?.value
     fun setAt(at: SetRef) = exercises.getOrNull(at.exercise)?.sets?.getOrNull(at.set)
 }
 
@@ -96,9 +107,9 @@ sealed interface Action {
     data class Expand(val exercise: Int, val set: Int? = null) : Action
     data class Change(val at: SetRef, val reps: Int, val weight: Double) : Action
     data class ChangeHold(val at: SetRef, val seconds: Int) : Action
-    /** Confirms a Set, then starts the prescribed Rest or finishes the Workout. */
+    /** Confirms a Set, then starts the prescribed Rest if anything is left to do. */
     data class Confirm(val at: SetRef, val now: Long, val heldSeconds: Int? = null) : Action
-    data class Skip(val at: SetRef, val now: Long) : Action
+    data class Skip(val at: SetRef) : Action
     data class Edit(val at: SetRef) : Action
     /** Puts a completed or skipped Set back to do. */
     data class Reopen(val at: SetRef) : Action
@@ -127,7 +138,7 @@ fun reduce(state: WorkoutState, action: Action): WorkoutState = when (action) {
         val target = state.setAt(action.at)
         if (target == null || target.isLocked) state
         else resolveAndAdvance(state, action.at) { it.copy(status = SetStatus.Skipped) }
-            .let { if (it.openSets == 0) finish(it, action.now) else it }
+            .let { if (it.openSets == 0) it.copy(rest = null) else it }
     }
 
     is Action.Edit ->
@@ -153,7 +164,13 @@ fun reduce(state: WorkoutState, action: Action): WorkoutState = when (action) {
             sets = exercise.sets + WorkoutSet(last?.reps ?: 0, last?.weight ?: 0.0,
                 durationSeconds = last?.durationSeconds, restMs = last?.restMs)
         )
-    })
+    }).let { next ->
+        // With nothing under way, the new Set is the one to do.
+        if (next.exercises.any { e -> e.sets.any { it.status == SetStatus.Active || it.status == SetStatus.Editing } }) next
+        else next.exercises.activate(action.exercise, null).let { exercises ->
+            next.copy(exercises = exercises, exerciseIndex = action.exercise, setIndex = exercises[action.exercise].sets.indexOfFirst { it.status == SetStatus.Active })
+        }
+    }
 
     is Action.Move -> {
         val from = state.exercises.getOrNull(action.from)
@@ -212,7 +229,7 @@ private fun confirm(state: WorkoutState, action: Action.Confirm): WorkoutState {
         )
     }
     if (wasEdit) return confirmed
-    if (confirmed.openSets == 0) return finish(confirmed, action.now)
+    if (confirmed.openSets == 0) return confirmed.copy(rest = null)
     val restMs = if (confirmed.exerciseIndex == action.at.exercise) {
         target.restMs ?: state.exercises[action.at.exercise].restMs
     } else {
@@ -226,7 +243,8 @@ private fun finish(state: WorkoutState, now: Long) = state.copy(
         if (set.isOpen) set.copy(status = SetStatus.Skipped) else set
     },
     rest = null,
-    completedAt = now
+    // With every Set done the training ended there, however long the user took to say so.
+    completedAt = if (state.openSets > 0) now else state.exercises.flatMap { it.completed }.mapNotNull { it.completedAt }.maxOrNull() ?: now
 )
 
 private fun reopen(state: WorkoutState, at: SetRef): WorkoutState {
@@ -258,7 +276,8 @@ fun nextPending(exercises: List<WorkoutExercise>, from: SetRef): SetRef? {
 }
 
 private fun resolveAndAdvance(state: WorkoutState, at: SetRef, mark: (WorkoutSet) -> WorkoutSet): WorkoutState {
-    val exercises = state.exercises.mapSets { ref, set -> if (ref == at) mark(set) else set }
+    // Any other Set still being corrected goes back to what was logged.
+    val exercises = state.exercises.mapSets { ref, set -> if (ref == at) mark(set) else set }.revertEditing()
     // Skipping a Set further down leaves the current one current.
     val current = exercises.indices.firstNotNullOfOrNull { e ->
         exercises[e].sets.indexOfFirst { it.status == SetStatus.Active }.takeIf { it >= 0 }?.let { SetRef(e, it) }
@@ -294,10 +313,12 @@ private fun List<WorkoutExercise>.activate(exercise: Int, set: Int?): List<Worko
     }
 }
 
+/** What an Exercise was last done with. */
 data class Prefill(val reps: Int, val weight: Double)
 
+/** The Program decides the reps, and the last time only fills in where it has none; the weight is always last time's. */
 fun startWorkout(program: Program, names: Map<String, String>, prefill: Map<String, Prefill>, now: Long): WorkoutState {
-    val exercises = program.blocks.map { block ->
+    val exercises = program.blocks.mapIndexed { i, block ->
         fun rest(set: Int) = (block.restBetweenSets?.get(set)?.times(1000L)) ?: DEFAULT_REST_MS
         val last = prefill[block.exerciseId]
         WorkoutExercise(
@@ -305,9 +326,10 @@ fun startWorkout(program: Program, names: Map<String, String>, prefill: Map<Stri
             name = names[block.exerciseId] ?: block.exerciseId,
             restMs = rest(0),
             note = block.note,
+            block = i,
             sets = List(block.setCount) {
                 WorkoutSet(
-                    reps = last?.reps ?: block.targetReps?.get(it) ?: 0,
+                    reps = block.targetReps?.get(it) ?: last?.reps ?: 0,
                     weight = last?.weight ?: 0.0,
                     durationSeconds = block.durationSeconds,
                     restMs = rest(it)
@@ -341,16 +363,34 @@ fun WorkoutState.toLog(): Log? {
     return if (sets.isEmpty()) null else Log(id, programId, programName, startedAt, finishedAt, sets)
 }
 
-/** [top] is the best weight or hold, ready to show: "160 kg" or "1:10". */
-data class RecapRow(val name: String, val done: Int, val skipped: Int, val top: String, val isPR: Boolean)
+/**
+ * This Program with the reps done in [workout] as its targets, or null when they already are.
+ * Skipped Sets keep theirs, and added Sets, holds and Blocks without a target are left alone.
+ */
+fun Program.withRepsOf(workout: WorkoutState): Program? {
+    val next = blocks.mapIndexed { i, block ->
+        val target = block.targetReps ?: return@mapIndexed block
+        // The Program may have been edited since the Workout started.
+        val done = workout.ofBlock(i)?.takeIf { it.exerciseId == block.exerciseId && !it.isTimed } ?: return@mapIndexed block
+        val old = List(block.setCount) { target[it] }
+        val reps = old.mapIndexed { s, was ->
+            done.sets.getOrNull(s)?.takeIf { it.status == SetStatus.Completed }?.let { it.confirmedReps ?: it.reps }?.takeIf { it > 0 } ?: was
+        }
+        if (reps == old) block
+        else block.copy(targetReps = if (target.varies || reps.distinct().size > 1) PerSet(reps, true) else PerSet(reps[0]))
+    }
+    return if (next == blocks) null else copy(blocks = next)
+}
+
+data class RecapRow(val exercise: WorkoutExercise, val done: Int, val skipped: Int, val isPR: Boolean)
 
 /** One line per Exercise. An Exercise with no earlier best scores no PR. */
 fun WorkoutState.recap(bests: List<PR>): List<RecapRow> = exercises.map { exercise ->
     val done = exercise.completed.size
     val skipped = exercise.sets.count { it.status == SetStatus.Skipped }
     fun best(kind: PRKind) = bests.find { it.exerciseId == exercise.exerciseId && it.kind == kind }?.value
-    val top = if (exercise.isTimed) formatClock(exercise.topHold * 1000L) else "${formatKg(exercise.topWeight)} kg"
     val isPR = if (exercise.isTimed) best(PRKind.LongestHold)?.let { exercise.topHold > it } ?: false
-    else best(PRKind.Weight)?.let { exercise.topWeight > it } ?: false
-    RecapRow(exercise.name, done, skipped, top, isPR)
+    else if (exercise.topWeight > 0) best(PRKind.Weight)?.let { exercise.topWeight > it } ?: false
+    else best(PRKind.Reps)?.let { exercise.topReps > it } ?: false
+    RecapRow(exercise, done, skipped, isPR)
 }

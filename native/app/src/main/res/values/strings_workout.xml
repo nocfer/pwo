@@ -27,9 +27,8 @@
     <string name="workout_next">Next: %1$s</string>
     <string name="workout_set_of">Set %1$d of %2$d · %3$s</string>
     <string name="workout_log_set">Log set</string>
-    <string name="workout_log_and_finish">Log and finish</string>
     <string name="workout_next_exercise">Next exercise</string>
-    <string name="workout_pick_next">Pick the next exercise</string>
+    <string name="workout_finish">Finish workout</string>
     <string name="workout_all_sets_done">All sets done</string>
     <string name="workout_pause">Pause</string>
     <string name="workout_resume">Resume</string>
@@ -41,6 +40,12 @@
     <string name="workout_end_question">End workout?</string>
     <string name="workout_end_nothing">Nothing is logged yet, so this workout won\'t be saved.</string>
     <string name="workout_end_all_done">Everything you logged is saved.</string>
+    <string name="workout_keep_going">Keep going</string>
+    <string name="workout_discard_question">Discard workout?</string>
+    <plurals name="workout_discard_sets">
+        <item quantity="one">The %1$d set you logged will be lost.</item>
+        <item quantity="other">The %1$d sets you logged will be lost.</item>
+    </plurals>
     <plurals name="workout_end_sets_left">
         <item quantity="one">%1$d set still to do. Only what you logged is saved.</item>
         <item quantity="other">%1$d sets still to do. Only what you logged is saved.</item>
@@ -102,10 +107,14 @@
         <item quantity="one">%1$d set skipped</item>
         <item quantity="other">%1$d sets skipped</item>
     </plurals>
+    <string name="workout_update_program">Update the program?</string>
+    <string name="workout_update_program_text">You did different reps from the ones in %1$s. Use them from now on?</string>
+    <string name="workout_update">Update</string>
+    <string name="workout_leave_program">Leave as is</string>
     <!-- Statistics -->
     <string name="workout_share_title">My training, %1$s</string>
     <string name="workout_share_week">This week: %1$s, %2$s</string>
-    <string name="workout_share_all">All time: %1$s, %2$s reps, %3$s kg</string>
+    <string name="workout_share_all">All time: %1$s, %2$s reps</string>
     <string name="workout_share_report">Share report</string>
     <string name="workout_empty_title">Nothing to show yet</string>
     <string name="workout_empty_text">Finish a workout and your progress starts here.</string>

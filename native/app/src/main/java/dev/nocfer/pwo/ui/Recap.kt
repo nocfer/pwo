@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,20 +34,26 @@ import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun Recap(workout: WorkoutState, data: Data?, onDone: () -> Unit) {
+fun Recap(workout: WorkoutState, data: Data?, nav: Nav, onDone: () -> Unit) {
+    val app = rememberApp()
     val context = LocalContext.current
     val resources = LocalResources.current
     // Compared with every earlier Workout; this one's own Log would hide its PRs.
     val rows = remember(workout.id, data == null) { workout.recap(data?.logs.orEmpty().filter { it.id != workout.id }.prs()) }
     val prs = rows.count { it.isPR }
+    // Follows the store, so it is null again once the Program is updated.
+    val program = data?.programs?.find { it.id == workout.programId }
+    val updated = program?.withRepsOf(workout)
+    var asked by rememberSaveable(workout.id) { mutableStateOf(false) }
     val seconds = ((workout.completedAt ?: workout.startedAt) - workout.startedAt) / 1000
     androidx.activity.compose.BackHandler(onBack = onDone)
     Box(Modifier.fillMaxSize().background(Pwo.Ink)) {
         Screen("", onBack = onDone, bottomBar = {
             Row(Modifier.background(Pwo.Ink).navigationBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp)) {
                 QuietButton(stringResource(R.string.share), {
-                    val text = (listOf("${workout.programName}: ${resources.minutes(seconds)}, ${resources.count(R.plurals.sets, workout.doneSets)}, ${"%,.0f".format(workout.volume)} kg") +
-                        rows.map { (if (it.isPR) "★ " else "• ") + "${it.name}: ${resources.detail(it)}" }).joinToString("\n")
+                    val total = if (workout.volume > 0) "%,.0f kg".format(workout.volume) else workout.reps.takeIf { it > 0 }?.let { resources.getString(R.string.workout_reps_short, it) }
+                    val text = (listOf("${workout.programName}: " + listOfNotNull(resources.minutes(seconds), resources.count(R.plurals.sets, workout.doneSets), total).joinToString()) +
+                        rows.map { (if (it.isPR) "★ " else "• ") + "${it.exercise.name}: ${resources.detail(it)}" }).joinToString("\n")
                     shareText(context, text)
                 }, Modifier.heightIn(min = 56.dp), Icons.Rounded.Share)
                 BigButton(stringResource(R.string.done), onDone, Modifier.weight(1f))
@@ -69,27 +76,36 @@ fun Recap(workout: WorkoutState, data: Data?, onDone: () -> Unit) {
             item {
                 Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
                     StatTile(Icons.Rounded.Schedule, Pwo.Cyan, resources.minutes(seconds), stringResource(R.string.workout_time), Modifier.weight(1f))
-                    StatTile(Icons.Rounded.FitnessCenter, Pwo.Lime, "%,.0f".format(workout.volume), stringResource(R.string.workout_kg_lifted), Modifier.weight(1f))
+                    if (workout.volume == 0.0 && workout.reps > 0) StatTile(Icons.Rounded.Repeat, Pwo.Lime, "${workout.reps}", pluralStringResource(R.plurals.workout_total_reps, workout.reps), Modifier.weight(1f))
+                    if (workout.volume > 0) StatTile(Icons.Rounded.FitnessCenter, Pwo.Lime, "%,.0f".format(workout.volume), stringResource(R.string.workout_kg_lifted), Modifier.weight(1f))
                     StatTile(Icons.Rounded.Check, Pwo.Green, "${workout.doneSets}", pluralStringResource(R.plurals.workout_sets_label, workout.doneSets), Modifier.weight(1f))
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     rows.forEachIndexed { i, row ->
-                        GroupedRow(i, rows.size, row.name, subtitle = resources.detail(row), trailing = if (row.isPR) ({ PRBadge() }) else null)
+                        GroupedRow(i, rows.size, row.exercise.name, subtitle = resources.detail(row), trailing = if (row.isPR) ({ PRBadge() }) else null)
                     }
                 }
             }
         }
         if (prs > 0) Confetti()
     }
+    if (updated != null && !asked) Confirm(
+        stringResource(R.string.workout_update_program),
+        stringResource(R.string.workout_update_program_text, program.name) + "\n\n" + program.blocks.zip(updated.blocks).withIndex().filter { (_, b) -> b.first != b.second }
+            .joinToString("\n") { (i, b) -> "${workout.ofBlock(i)?.name}: ${resources.summary(b.first)} → ${resources.summary(b.second)}" },
+        stringResource(R.string.workout_update),
+        onConfirm = { nav.save { app.store.save(updated.copy(updatedAt = System.currentTimeMillis())) } }, onDismiss = { asked = true },
+        destructive = false, dismiss = stringResource(R.string.workout_leave_program)
+    )
 }
 
-/** "3 sets · top 100 kg · 1 skipped" */
+/** "3 sets · top 100 kg · 1 skipped", or "top 12 reps" at bodyweight */
 private fun Resources.detail(row: RecapRow): String =
     if (row.done == 0) count(R.plurals.workout_sets_skipped, row.skipped)
     else listOfNotNull(
-        count(R.plurals.sets, row.done), getString(R.string.workout_top, row.top),
+        count(R.plurals.sets, row.done), top(row.exercise),
         if (row.skipped > 0) count(R.plurals.workout_skipped, row.skipped) else null
     ).joinToString(" · ")
 

@@ -66,6 +66,13 @@ class WorkoutOwner(private val store: Store, private val alerts: RestAlerts, pri
         else dispatch(Action.Confirm(shown.at, System.currentTimeMillis()))
     }
 
+    /** Ends the Workout without a Log. */
+    fun discard(): Job {
+        _state.value = null
+        alerts.sync(null)
+        return scope.launch { writes.withLock { store.discardActive() } }
+    }
+
     fun closeRecap() { _finished.value = null }
 
     private fun set(next: WorkoutState): Job {

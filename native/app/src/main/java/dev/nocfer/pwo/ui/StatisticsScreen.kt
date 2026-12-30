@@ -57,7 +57,7 @@ fun StatisticsScreen() {
             shareText(context, buildString {
                 appendLine(resources.getString(R.string.workout_share_title, today.format(dateFormat("yMMMMd"))))
                 appendLine(resources.getString(R.string.workout_share_week, resources.count(R.plurals.workouts, week.size), resources.minutes(week.sumOf { it.seconds })))
-                appendLine(resources.getString(R.string.workout_share_all, resources.count(R.plurals.workouts, logs.size), "%,d".format(logs.sumOf { it.reps }), "%,.0f".format(logs.sumOf { it.volume })))
+                appendLine(resources.getString(R.string.workout_share_all, resources.count(R.plurals.workouts, logs.size), "%,d".format(logs.sumOf { it.reps })) + (logs.sumOf { it.volume }.takeIf { it > 0 }?.let { ", %,.0f kg".format(it) } ?: ""))
                 data!!.prs.take(5).forEach { appendLine("★ ${it.exerciseName}: ${resources.getString(it.kind.label).lowercase()} ${resources.prValue(it)}") }
             }.trim())
         }) { Icon(Icons.Rounded.Share, stringResource(R.string.workout_share_report)) }
@@ -75,7 +75,8 @@ fun StatisticsScreen() {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
                     val reps = logs.sumOf { it.reps }
                     StatTile(Icons.Rounded.Repeat, Pwo.Green, "%,d".format(reps), pluralStringResource(R.plurals.workout_total_reps, reps), Modifier.weight(1f))
-                    StatTile(Icons.Rounded.FitnessCenter, Pwo.Cyan, "%,.0f".format(logs.sumOf { it.volume }), stringResource(R.string.workout_kg_lifted), Modifier.weight(1f))
+                    val volume = logs.sumOf { it.volume }
+                    if (volume > 0) StatTile(Icons.Rounded.FitnessCenter, Pwo.Cyan, "%,.0f".format(volume), stringResource(R.string.workout_kg_lifted), Modifier.weight(1f))
                 }
             }
         }
