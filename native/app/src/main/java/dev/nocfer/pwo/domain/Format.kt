@@ -31,6 +31,9 @@ fun initials(name: String): String {
     }.uppercase()
 }
 
+/** Whether [block]'s own Rest is ever used: between its Sets, or before it when the Program has no Rest of its own between Blocks. */
+fun Program.usesRestOf(block: Block) = block.setCount > 1 || defaultRestBetweenExercises == null
+
 private const val SECONDS_PER_REP = 4
 
 /** Rough length of a Workout: work, Rest between Sets, Rest between Blocks, Warm-up. */

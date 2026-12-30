@@ -95,7 +95,7 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
         itemsIndexed(draft.blocks, key = { i, _ -> keys[i] }) { i, block ->
             val key = keys[i]
             BlockEditor(
-                data.names[block.exerciseId] ?: stringResource(R.string.library_unknown_exercise), block, open == key, { open = if (open == key) -1 else key }, { change(i, it) },
+                data.names[block.exerciseId] ?: stringResource(R.string.library_unknown_exercise), block, draft.usesRestOf(block), open == key, { open = if (open == key) -1 else key }, { change(i, it) },
                 onUp = if (i > 0) ({ move(i, i - 1) }) else null, onDown = if (i < draft.blocks.lastIndex) ({ move(i, i + 1) }) else null,
                 onRemove = { draft = draft.copy(blocks = draft.blocks.filterIndexed { j, _ -> j != i }); keys = keys - key; open = -1 },
                 with(reorder) { row(key) }, reorder.handle(key), lifted = reorder.dragged == key
@@ -120,20 +120,20 @@ private fun PerSet.sized(n: Int) = if (varies) PerSet(List(n) { this[it] }, true
 private fun PerSet.with(i: Int, value: Int) = PerSet(values.toMutableList().also { it[i] = value }, true)
 private fun PerSet.varying(on: Boolean, n: Int) = if (on) PerSet(List(n) { this[it] }, true) else PerSet(this[0])
 
-/** Changes the Set count, keeping any per-Set lists the right length. */
-internal fun Block.withSets(n: Int) = copy(sets = n, targetReps = targetReps?.sized(n), restBetweenSets = restBetweenSets?.sized(n - 1))
+/** Changes the Set count, keeping any per-Set lists the right length. A single Set still has one Rest, the one before it. */
+internal fun Block.withSets(n: Int) = copy(sets = n, targetReps = targetReps?.sized(n), restBetweenSets = restBetweenSets?.let { if (n == 1) PerSet(it[0]) else it.sized(n - 1) })
 
 @Composable
-private fun BlockEditor(name: String, block: Block, open: Boolean, onToggle: () -> Unit, onChange: (Block) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onRemove: () -> Unit, modifier: Modifier, handle: Modifier, lifted: Boolean) {
+private fun BlockEditor(name: String, block: Block, usesRest: Boolean, open: Boolean, onToggle: () -> Unit, onChange: (Block) -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, onRemove: () -> Unit, modifier: Modifier, handle: Modifier, lifted: Boolean) {
     val res = LocalResources.current
     val n = block.setCount
-    val rest = block.restBetweenSets ?: PerSet(60)
+    val rest = (block.restBetweenSets ?: PerSet(60)).let { if (n == 1) PerSet(it[0]) else it }
     Surface(modifier, MaterialTheme.shapes.large, if (lifted) Pwo.Raised else Pwo.Surface, Pwo.Text) {
         Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())) {
             Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (open) stringResource(R.string.close) else stringResource(R.string.edit), onClick = onToggle).heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleMedium)
-                    Text("${res.summary(block)} · ${if (rest.varies) stringResource(R.string.rest_varies) else stringResource(R.string.rest_length, formatClock(rest[0] * 1000L))}", color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
+                    Text(res.summary(block) + if (!usesRest) "" else " · " + if (rest.varies) stringResource(R.string.rest_varies) else stringResource(R.string.rest_length, formatClock(rest[0] * 1000L)), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
                 }
                 // An open card has buttons for this, which also work with a screen reader.
                 if (!open) Box(handle.size(48.dp), Alignment.Center) { Icon(Icons.Rounded.DragHandle, null, tint = Pwo.Muted) }
@@ -154,7 +154,7 @@ private fun BlockEditor(name: String, block: Block, open: Boolean, onToggle: () 
                     else Stepper(stringResource(R.string.library_reps), "${r[0]}", r[0].toDouble(), { onChange(block.copy(targetReps = PerSet(r[0] - 1))) }, { onChange(block.copy(targetReps = PerSet(r[0] + 1))) }, canLess = r[0] > 1)
                 }
                 if (rest.varies) repeat(n - 1) { i -> TimeStepper(stringResource(R.string.library_rest_after_set, i + 1), rest[i], 15) { onChange(block.copy(restBetweenSets = rest.sized(n - 1).with(i, it))) } }
-                else TimeStepper(stringResource(R.string.library_rest), rest[0], 15) { onChange(block.copy(restBetweenSets = PerSet(it))) }
+                else if (usesRest) TimeStepper(stringResource(R.string.library_rest), rest[0], 15) { onChange(block.copy(restBetweenSets = PerSet(it))) }
                 if (n > 1) {
                     if (hold == null) SwitchRow(stringResource(R.string.library_reps_per_set), reps?.varies == true) { onChange(block.copy(targetReps = (reps ?: PerSet(10)).varying(it, n))) }
                     SwitchRow(stringResource(R.string.library_rest_per_set), rest.varies) { onChange(block.copy(restBetweenSets = rest.varying(it, n - 1))) }

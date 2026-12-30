@@ -175,7 +175,7 @@ fun ProgramBlocks(program: Program, exercises: Map<String, Exercise>) = Column(v
     program.blocks.forEachIndexed { i, b ->
         val e = exercises[b.exerciseId]
         GroupedRow(i + n - program.blocks.size, n, e?.name ?: b.exerciseName ?: stringResource(R.string.library_unknown_exercise),
-            subtitle = listOfNotNull(res.summary(b), rest(b), b.note).joinToString(" · "),
+            subtitle = listOfNotNull(res.summary(b), if (program.usesRestOf(b)) rest(b) else null, b.note).joinToString(" · "),
             leading = { if (e != null) ExerciseTile(e) else IconTile(Icons.Rounded.FitnessCenter, Pwo.Lime) })
     }
     program.defaultRestBetweenExercises?.let { Text(stringResource(R.string.library_rest_between_length, formatClock(it * 1000L)), Modifier.padding(start = 4.dp, top = 8.dp), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall) }

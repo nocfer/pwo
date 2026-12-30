@@ -2,6 +2,7 @@ package dev.nocfer.pwo
 
 import dev.nocfer.pwo.domain.*
 import dev.nocfer.pwo.domain.SetStatus.*
+import dev.nocfer.pwo.ui.withSets
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.Locale
@@ -67,6 +68,17 @@ class WorkoutTest {
         assertEquals(120_000L, last.on(Action.Confirm(SetRef(0, 0), 0)).rest!!.durationMs)
         assertEquals(45_000L, last.copy(restBetweenExercisesMs = 45_000).on(Action.Confirm(SetRef(0, 0), 0)).rest!!.durationMs)
         assertNull(last.copy(restBetweenExercisesMs = 0).on(Action.Confirm(SetRef(0, 0), 0)).rest)
+    }
+
+    @Test fun aSingleSetHasOneRestThatOnlyCountsBetweenExercises() {
+        val three = Block("a", 3, PerSet(5), PerSet(listOf(90, 120), true))
+        val one = three.withSets(1)
+        assertEquals(PerSet(90), one.restBetweenSets)
+        val program = Program(name = "P", blocks = listOf(three, one))
+        assertTrue(program.usesRestOf(one))
+        val own = program.copy(defaultRestBetweenExercises = 60)
+        assertFalse(own.usesRestOf(one))
+        assertTrue(own.usesRestOf(three))
     }
 
     @Test fun editingKeepsTimeAndRestAndRevertsWhenAbandoned() {
