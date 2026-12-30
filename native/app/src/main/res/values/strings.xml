@@ -25,7 +25,6 @@
     <string name="rest_varies">rest varies</string>
     <string name="exercises_and_minutes">%1$s · about %2$d min</string>
     <string name="something_went_wrong">Something went wrong</string>
-    <string name="default_name">Athlete</string>
     <plurals name="exercises">
         <item quantity="one">%1$d exercise</item>
         <item quantity="other">%1$d exercises</item>

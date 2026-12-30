@@ -8,7 +8,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,14 +41,27 @@ fun HomeScreen(nav: Nav) {
     val scope = rememberCoroutineScope()
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val greeting = when (LocalTime.now().hour) { in 5..11 -> R.string.catalogue_morning; in 12..17 -> R.string.catalogue_afternoon; else -> R.string.catalogue_evening }
+    val name = app.displayName
+    val greeting = when (LocalTime.now().hour) {
+        in 5..11 -> if (name.isEmpty()) R.string.catalogue_morning_no_name else R.string.catalogue_morning
+        in 12..17 -> if (name.isEmpty()) R.string.catalogue_afternoon_no_name else R.string.catalogue_afternoon
+        else -> if (name.isEmpty()) R.string.catalogue_evening_no_name else R.string.catalogue_evening
+    }
+    var askName by remember { mutableStateOf(app.prefs.getBoolean("askName", true)) }
+    var naming by remember { mutableStateOf(false) }
 
     // Being read while they look around, so that opening a starter has its exercises' names at once.
     if (data?.programs?.isEmpty() == true) rememberCatalogue()
 
-    Screen(stringResource(greeting, app.displayName), spacing = 16.dp) {
+    if (naming) NameDialog { naming = false }
+    Screen(stringResource(greeting, name), spacing = 16.dp) {
         item { Text(today.format(dateFormat("EEEEMMMMd")).replaceFirstChar(Char::uppercase), color = Pwo.Subtext, style = MaterialTheme.typography.bodyMedium) }
         if (data == null) return@Screen
+        if (name.isEmpty() && askName) item {
+            GroupedRow(0, 1, stringResource(R.string.library_add_name), subtitle = stringResource(R.string.catalogue_add_name_hint), onClick = { naming = true },
+                leading = { IconTile(Icons.Rounded.Person, Pwo.Lime) },
+                trailing = { IconButton({ askName = false; app.prefs.edit().putBoolean("askName", false).apply() }) { Icon(Icons.Rounded.Close, stringResource(R.string.close), tint = Pwo.Muted) } })
+        }
         if (data.programs.isEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

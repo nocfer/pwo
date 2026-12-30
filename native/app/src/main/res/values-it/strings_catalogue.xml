@@ -20,6 +20,10 @@
     <string name="catalogue_morning">Buongiorno, %1$s</string>
     <string name="catalogue_afternoon">Buongiorno, %1$s</string>
     <string name="catalogue_evening">Buonasera, %1$s</string>
+    <string name="catalogue_morning_no_name">Buongiorno</string>
+    <string name="catalogue_afternoon_no_name">Buongiorno</string>
+    <string name="catalogue_evening_no_name">Buonasera</string>
+    <string name="catalogue_add_name_hint">Così PWO può salutarti per nome.</string>
     <string name="catalogue_pick_program">Scegli un programma per iniziare</string>
     <string name="catalogue_pick_program_hint">Dai un\'occhiata, aggiungilo e cambia quello che vuoi.</string>
     <string name="catalogue_create_program">Creane uno tuo</string>

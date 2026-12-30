@@ -52,8 +52,9 @@ class App : Application() {
     }
 
     private var savedName by mutableStateOf("")
+    /** Empty until they give one. */
     var displayName: String
-        get() = savedName.ifBlank { getString(R.string.default_name) }
+        get() = savedName
         set(value) { savedName = value.trim(); prefs.edit().putString("displayName", savedName).apply() }
 
     override fun onCreate() {

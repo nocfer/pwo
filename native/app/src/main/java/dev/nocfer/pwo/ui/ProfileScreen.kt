@@ -55,9 +55,11 @@ fun ProfileScreen(nav: Nav) {
         item {
             Panel(onClick = { naming = true }) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).clip(CircleShape).background(Pwo.LimeTint), Alignment.Center) { Text(initials(app.displayName), color = Pwo.Lime, style = MaterialTheme.typography.titleLarge) }
-                    Text(app.displayName, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    Icon(Icons.Rounded.Edit, stringResource(R.string.library_change_name), tint = Pwo.Muted)
+                    Box(Modifier.size(56.dp).clip(CircleShape).background(Pwo.LimeTint), Alignment.Center) {
+                        if (app.displayName.isEmpty()) Icon(Icons.Rounded.Person, null, tint = Pwo.Lime) else Text(initials(app.displayName), color = Pwo.Lime, style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text(app.displayName.ifEmpty { stringResource(R.string.library_add_name) }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Icon(Icons.Rounded.Edit, if (app.displayName.isEmpty()) null else stringResource(R.string.library_change_name), tint = Pwo.Muted)
                 }
             }
         }
@@ -81,11 +83,15 @@ fun ProfileScreen(nav: Nav) {
         item { Text(stringResource(R.string.library_about, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()), color = Pwo.Muted, style = MaterialTheme.typography.bodySmall) }
         item { TextButton({ nav.open(CatalogueLicences) }) { Text(stringResource(R.string.library_licences)) } }
     }
-    if (naming) {
-        var name by remember { mutableStateOf(app.prefs.getString("displayName", "").orEmpty()) }
-        AlertDialog({ naming = false }, title = { Text(stringResource(R.string.library_your_name)) }, text = { OutlinedTextField(name, { name = it.take(40) }, singleLine = true, placeholder = { Text(stringResource(R.string.default_name)) }) },
-            confirmButton = { TextButton({ app.displayName = name; naming = false }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton({ naming = false }) { Text(stringResource(R.string.cancel)) } })
-    }
+    if (naming) NameDialog { naming = false }
+}
+
+@Composable
+fun NameDialog(onClose: () -> Unit) {
+    val app = rememberApp()
+    var name by remember { mutableStateOf(app.displayName) }
+    AlertDialog(onClose, title = { Text(stringResource(R.string.library_your_name)) }, text = { OutlinedTextField(name, { name = it.take(40) }, singleLine = true) },
+        confirmButton = { TextButton({ app.displayName = name; onClose() }) { Text(stringResource(R.string.save)) } }, dismissButton = { TextButton(onClose) { Text(stringResource(R.string.cancel)) } })
 }
 
 @Composable

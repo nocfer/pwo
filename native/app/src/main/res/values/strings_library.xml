@@ -107,6 +107,7 @@
     <string name="library_cant_open_file">Couldn\'t open that file</string>
     <string name="library_up_to_date">Already up to date</string>
     <string name="library_restored">Restored %1$s, %2$s and %3$s</string>
+    <string name="library_add_name">Add your name</string>
     <string name="library_change_name">Change name</string>
     <string name="library_workout">Workout</string>
     <string name="library_rest_alert">Rest alert</string>

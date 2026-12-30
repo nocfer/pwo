@@ -107,6 +107,7 @@
     <string name="library_cant_open_file">Impossibile aprire il file</string>
     <string name="library_up_to_date">Già tutto aggiornato</string>
     <string name="library_restored">Ripristinati %1$s, %2$s e %3$s</string>
+    <string name="library_add_name">Aggiungi il tuo nome</string>
     <string name="library_change_name">Cambia nome</string>
     <string name="library_workout">Allenamento</string>
     <string name="library_rest_alert">Avviso di fine recupero</string>
