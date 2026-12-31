@@ -1,6 +1,7 @@
 package dev.nocfer.pwo.ui
 
-import androidx.compose.foundation.Canvas
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -8,15 +9,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -28,6 +28,9 @@ import com.google.zxing.WriterException
 import com.google.zxing.qrcode.QRCodeWriter
 import dev.nocfer.pwo.R
 import dev.nocfer.pwo.domain.*
+import java.util.Optional
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Opens Google's scanner, which needs no camera permission, then the import preview. */
 @Composable
@@ -45,23 +48,27 @@ fun rememberScanner(nav: Nav): () -> Unit {
     }
 }
 
+private fun qrCode(text: String): ImageBitmap? = try {
+    val cells = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.CHARACTER_SET to "UTF-8"))
+    val pixels = IntArray(cells.width * cells.height) { if (cells[it % cells.width, it / cells.width]) android.graphics.Color.BLACK else android.graphics.Color.WHITE }
+    Bitmap.createBitmap(pixels, cells.width, cells.height, Bitmap.Config.ARGB_8888).asImageBitmap()
+} catch (_: WriterException) { null }
+
 @Composable
 fun ProgramShareScreen(id: String, nav: Nav) {
     val data = rememberData() ?: return
     val program = data.programs.find { it.id == id } ?: return
-    val code = remember(program) {
-        try { QRCodeWriter().encode(encodeShare(program, data.names), BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.CHARACTER_SET to "UTF-8")) } catch (_: WriterException) { null }
-    }
+    // Null while it's made, off the main thread; empty when the Program is too big for one.
+    val code by produceState<Optional<ImageBitmap>?>(null, program) { value = withContext(Dispatchers.Default) { Optional.ofNullable(qrCode(encodeShare(program, data.names))) } }
     Screen(stringResource(R.string.library_share_program), onBack = nav::back) {
-        if (code == null) item { Empty(Icons.Rounded.QrCode, stringResource(R.string.library_qr_too_big), stringResource(R.string.library_qr_too_big_hint)) }
+        if (code?.isEmpty == true) item { Empty(Icons.Rounded.QrCode, stringResource(R.string.library_qr_too_big), stringResource(R.string.library_qr_too_big_hint)) }
         else item {
             val label = stringResource(R.string.library_qr_for, program.name)
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                 Surface(shape = MaterialTheme.shapes.extraLarge, color = Color.White) {
-                    Canvas(Modifier.padding(24.dp).fillMaxWidth().aspectRatio(1f).semantics { contentDescription = label }) {
-                        val cell = size.width / code.width
-                        // A hair of overlap, or rounding leaves white seams between cells.
-                        for (y in 0 until code.height) for (x in 0 until code.width) if (code[x, y]) drawRect(Color.Black, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
+                    Box(Modifier.padding(24.dp).fillMaxWidth().aspectRatio(1f)) {
+                        // One pixel a cell, enlarged with hard edges.
+                        code?.let { Image(it.get(), label, Modifier.fillMaxSize(), filterQuality = FilterQuality.None) }
                     }
                 }
                 Text(program.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)

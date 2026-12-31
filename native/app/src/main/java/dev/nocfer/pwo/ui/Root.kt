@@ -10,12 +10,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -96,13 +100,16 @@ fun rememberData(): Data? = rememberApp().data.collectAsStateWithLifecycle().val
 @Composable
 fun rememberWorkout(): WorkoutState? = rememberApp().workout.state.collectAsStateWithLifecycle().value
 
-/** The time now, refreshed on every multiple of [everyMs]. */
+/** The time now, refreshed on every multiple of [everyMs]. Stands still while the screen is off or covered. */
 @Composable
 fun rememberNow(everyMs: Long, anchor: Long = 0): Long {
-    val now by produceState(System.currentTimeMillis(), everyMs, anchor) {
-        while (true) {
-            delay(everyMs - Math.floorMod(System.currentTimeMillis() - anchor, everyMs))
-            value = System.currentTimeMillis()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val now by produceState(System.currentTimeMillis(), lifecycle, everyMs, anchor) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = System.currentTimeMillis()
+                delay(everyMs - Math.floorMod(System.currentTimeMillis() - anchor, everyMs))
+            }
         }
     }
     return now
@@ -130,6 +137,8 @@ fun Root(openWorkout: Boolean, onOpened: () -> Unit) {
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 
     Scaffold(
+        // Every screen paints its own background, for the fades between them.
+        containerColor = Color.Transparent, contentColor = Pwo.Text,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar, if (onTab) Modifier else Modifier.navigationBarsPadding().padding(bottom = 72.dp)) },
         bottomBar = {

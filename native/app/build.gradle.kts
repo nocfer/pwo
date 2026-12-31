@@ -45,6 +45,9 @@ android {
     androidResources { generateLocaleConfig = true }
 }
 
+// Compose compares these by value, so what did not change in a Workout is not drawn again.
+composeCompiler { stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stable.conf")) }
+
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {

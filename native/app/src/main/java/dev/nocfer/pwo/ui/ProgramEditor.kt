@@ -98,7 +98,7 @@ private fun ProgramEditor(original: Program, data: Data, nav: Nav) {
                 data.names[block.exerciseId] ?: stringResource(R.string.library_unknown_exercise), block, draft.usesRestOf(block), open == key, { open = if (open == key) -1 else key }, { change(i, it) },
                 onUp = if (i > 0) ({ move(i, i - 1) }) else null, onDown = if (i < draft.blocks.lastIndex) ({ move(i, i + 1) }) else null,
                 onRemove = { draft = draft.copy(blocks = draft.blocks.filterIndexed { j, _ -> j != i }); keys = keys - key; open = -1 },
-                with(reorder) { row(key) }, reorder.handle(key), lifted = reorder.dragged == key
+                with(reorder) { row(key) }, remember(reorder, key) { reorder.handle(key) }, lifted = reorder.dragged == key
             )
         }
         item { QuietButton(stringResource(R.string.library_add_exercises), { picking = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp), Icons.Rounded.Add) }

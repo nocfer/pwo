@@ -131,7 +131,8 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
             // The same Exercise can appear twice in a Program, so its place among its own kind is part of the key.
             itemsIndexed(state.exercises, key = { i, e -> e.exerciseId + state.exercises.take(i).count { it.exerciseId == e.exerciseId } }) { i, exercise ->
                 val entry = data?.exerciseById?.get(exercise.exerciseId)?.let { catalogue?.of(it) }
-                ExerciseCard(i, exercise, state, data, dispatch, entry?.let { { nav.open(CatalogueDetail(it.exerciseId)) } }, Modifier.animateItem())
+                fun canMove(to: Int) = i != state.exerciseIndex && exercise.isUntouched && to != state.exerciseIndex && state.exercises.getOrNull(to)?.isUntouched == true
+                ExerciseCard(i, exercise, state.takeIf { i == it.exerciseIndex }, canMove(i - 1), canMove(i + 1), data, dispatch, entry?.let { { nav.open(CatalogueDetail(it.exerciseId)) } }, Modifier.animateItem())
             }
             if (state.isAllDone) item(key = "finish") { BigButton(stringResource(R.string.workout_finish), { ending = true }, Modifier.fillMaxWidth().animateItem()) }
         }
@@ -161,11 +162,12 @@ private fun InWorkout(state: WorkoutState, data: Data?, nav: Nav) {
     )
 }
 
+// The waves here stand still: a moving one draws the screen 120 times a second for as long as it's shown.
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Progress(state: WorkoutState) = Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
     val done by animateFloatAsState(1f - state.openSets / maxOf(1, state.totalSets).toFloat(), MaterialTheme.motionScheme.slowSpatialSpec(), label = "progress")
-    LinearWavyProgressIndicator({ done.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), trackColor = Pwo.Raised)
+    LinearWavyProgressIndicator({ done.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), trackColor = Pwo.Raised, waveSpeed = 0.dp)
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         Text(pluralStringResource(R.plurals.workout_done_of, state.doneSets, state.doneSets, state.totalSets), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
         if (state.volume > 0) Text(stringResource(R.string.workout_lifted, "%,.0f".format(state.volume)), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
@@ -203,10 +205,10 @@ private fun AlertWarning(state: WorkoutState) {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RestBar(rest: RestTimer, state: WorkoutState, onPause: () -> Unit, onExtend: () -> Unit, onSkip: () -> Unit) {
-    val left = rest.leftMs(rememberNow(100, rest.endsAt ?: 0))
+    val left = rest.leftMs(if (rest.isPaused) 0 else rememberNow(1000, rest.endsAt ?: 0))
     Surface(color = Color(0xFF0F1A1E), shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), border = BorderStroke(1.dp, Color(0xFF163038))) {
         Column(Modifier.navigationBarsPadding().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
-            LinearWavyProgressIndicator({ (left / rest.durationMs.toFloat()).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Pwo.Cyan, trackColor = Pwo.CyanTint)
+            LinearWavyProgressIndicator({ (left / rest.durationMs.toFloat()).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = Pwo.Cyan, trackColor = Pwo.CyanTint, waveSpeed = 0.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatCountdown(left), color = if (rest.isPaused) Pwo.Subtext else Pwo.Cyan, style = MaterialTheme.typography.displaySmall)
                 val next = state.nextUp(LocalResources.current)
@@ -227,12 +229,12 @@ private fun RestBar(rest: RestTimer, state: WorkoutState, onPause: () -> Unit, o
     }
 }
 
+/** [state] only for the open one, so that a change in it leaves the others alone. */
 @Composable
-private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutState, data: Data?, dispatch: (Action) -> Unit, onHowTo: (() -> Unit)?, modifier: Modifier) {
-    val open = index == state.exerciseIndex
+private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutState?, canUp: Boolean, canDown: Boolean, data: Data?, dispatch: (Action) -> Unit, onHowTo: (() -> Unit)?, modifier: Modifier) {
+    val open = state != null
     val allDone = exercise.sets.none { it.isOpen }
     var menu by remember { mutableStateOf(false) }
-    fun canMove(to: Int) = !open && exercise.isUntouched && to != state.exerciseIndex && state.exercises.getOrNull(to)?.isUntouched == true
     Surface(
         modifier.fillMaxWidth(), MaterialTheme.shapes.large, Pwo.Surface,
         border = if (open) BorderStroke(1.dp, Color(0xFF4A5626)) else null
@@ -249,18 +251,18 @@ private fun ExerciseCard(index: Int, exercise: WorkoutExercise, state: WorkoutSt
                     else exercise.note?.let { Text(it, color = Pwo.Subtext, style = MaterialTheme.typography.bodyMedium) }
                 }
                 if (!open && allDone) Icon(Icons.Rounded.CheckCircle, stringResource(R.string.done), tint = Pwo.Green)
-                val current = if (open && state.set?.isOpen == true) SetRef(index, state.setIndex) else null
-                if (current != null || onHowTo != null || canMove(index - 1) || canMove(index + 1)) Box {
+                val current = if (state?.set?.isOpen == true) SetRef(index, state.setIndex) else null
+                if (current != null || onHowTo != null || canUp || canDown) Box {
                     IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.workout_more_for, exercise.name), tint = Pwo.Subtext) }
                     DropdownMenu(menu, { menu = false }) {
                         if (onHowTo != null) DropdownMenuItem({ Text(stringResource(R.string.workout_how_to)) }, { menu = false; onHowTo() })
                         if (current != null) DropdownMenuItem({ Text(stringResource(R.string.workout_skip_set, current.set + 1)) }, { menu = false; dispatch(Action.Skip(current)) })
-                        if (canMove(index - 1)) DropdownMenuItem({ Text(stringResource(R.string.workout_move_up)) }, { menu = false; dispatch(Action.Move(index, index - 1)) })
-                        if (canMove(index + 1)) DropdownMenuItem({ Text(stringResource(R.string.workout_move_down)) }, { menu = false; dispatch(Action.Move(index, index + 1)) })
+                        if (canUp) DropdownMenuItem({ Text(stringResource(R.string.workout_move_up)) }, { menu = false; dispatch(Action.Move(index, index - 1)) })
+                        if (canDown) DropdownMenuItem({ Text(stringResource(R.string.workout_move_down)) }, { menu = false; dispatch(Action.Move(index, index + 1)) })
                     }
                 } else Spacer(Modifier.width(12.dp))
             }
-            if (open) Sets(index, exercise, state, data?.lastSets?.get(exercise.exerciseId).orEmpty(), dispatch)
+            if (state != null) Sets(index, exercise, state, data?.lastSets?.get(exercise.exerciseId).orEmpty(), dispatch)
         }
     }
 }
@@ -430,7 +432,7 @@ private fun HoldTimer(target: Int, onDone: (Int) -> Unit) {
 
     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center) {
-            CircularWavyProgressIndicator({ (held / (maxOf(1, target) * 1000f)).coerceIn(0f, 1f) }, Modifier.size(168.dp), trackColor = Pwo.Raised)
+            CircularWavyProgressIndicator({ (held / (maxOf(1, target) * 1000f)).coerceIn(0f, 1f) }, Modifier.size(168.dp), trackColor = Pwo.Raised, waveSpeed = 0.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (held > 0) formatClock(held) else formatClock(target * 1000L), style = MaterialTheme.typography.displaySmall)
                 Text(if (held > 0) stringResource(R.string.workout_hold_of, formatClock(target * 1000L)) else stringResource(R.string.workout_to_hold), color = Pwo.Subtext, style = MaterialTheme.typography.bodySmall)
